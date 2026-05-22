@@ -1,15 +1,25 @@
-import 'dart:async';
+import 'dart:math';
 
 import '../vocabulary_repository.dart';
 import '../../models/vocabulary_item_model.dart';
 import '../../models/vocabulary_filter.dart';
 import '../../models/user_progress_model.dart';
 import '../../models/block_progress_model.dart';
+import '../../models/system_update_model.dart';
 import '../../datasources/vocabulary_local_datasource.dart';
 import '../../datasources/vocabulary_remote_datasource.dart';
 import '../../datasources/system_update_datasource.dart';
 import '../../../../../core/constants/app_constants.dart';
 import '../../../../../core/utils/logger.dart';
+
+enum _LevelSyncStatus { updated, skipped, cacheFallback, failed }
+
+class _LevelSyncOutcome {
+  const _LevelSyncOutcome(this.level, this.status);
+
+  final String level;
+  final _LevelSyncStatus status;
+}
 
 /// Implementation of VocabularyRepository
 /// Handles data fetching with remote/cache fallback behavior
@@ -27,29 +37,151 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
        _remoteDataSource = remoteDataSource,
        _systemUpdateDataSource = systemUpdateDataSource;
 
-  Future<bool> _hasCompleteCache(String level, int cachedCount) async {
-    if (cachedCount == 0) return false;
+  @override
+  Future<VocabularySyncResult> syncVocabularyIfNeeded({
+    bool force = false,
+  }) async {
+    final updatedLevels = <String>[];
+    final skippedLevels = <String>[];
+    final cacheFallbackLevels = <String>[];
+    final failedLevels = <String>[];
 
-    try {
-      final remoteCount = await _remoteDataSource.getVocabularyCountByLevel(
-        level,
-      );
-      final isComplete = cachedCount >= remoteCount;
+    for (final level in AppConstants.jlptLevels) {
+      final outcome = await _syncVocabularyLevelIfNeeded(level, force: force);
 
-      if (!isComplete) {
-        AppLogger.info(
-          'Cache for $level is incomplete: cached $cachedCount of $remoteCount',
+      switch (outcome.status) {
+        case _LevelSyncStatus.updated:
+          updatedLevels.add(outcome.level);
+          break;
+        case _LevelSyncStatus.skipped:
+          skippedLevels.add(outcome.level);
+          break;
+        case _LevelSyncStatus.cacheFallback:
+          cacheFallbackLevels.add(outcome.level);
+          break;
+        case _LevelSyncStatus.failed:
+          failedLevels.add(outcome.level);
+          break;
+      }
+    }
+
+    return VocabularySyncResult(
+      updatedLevels: updatedLevels,
+      skippedLevels: skippedLevels,
+      cacheFallbackLevels: cacheFallbackLevels,
+      failedLevels: failedLevels,
+    );
+  }
+
+  Future<_LevelSyncOutcome> _syncVocabularyLevelIfNeeded(
+    String level, {
+    required bool force,
+  }) async {
+    final normalizedLevel = _normalizeLevel(level);
+    final cachedCount = await _localDataSource.getCachedVocabularyCountByLevel(
+      normalizedLevel,
+    );
+
+    var shouldFetch = force || cachedCount == 0;
+    SystemUpdateModel? serverUpdate;
+
+    if (!shouldFetch && _systemUpdateDataSource != null) {
+      try {
+        serverUpdate = await _systemUpdateDataSource.getSystemUpdateByTag(
+          normalizedLevel,
+        );
+
+        if (serverUpdate == null) {
+          AppLogger.info(
+            'No update record for $normalizedLevel, keeping local cache',
+            'VocabRepository',
+          );
+          return _LevelSyncOutcome(normalizedLevel, _LevelSyncStatus.skipped);
+        }
+
+        final localUpdate = await _systemUpdateDataSource.getLocalSystemUpdate(
+          normalizedLevel,
+        );
+        shouldFetch =
+            localUpdate == null ||
+            serverUpdate.needsUpdate(localUpdate.lastUpdatedAt);
+      } catch (e) {
+        AppLogger.warning(
+          'Update check failed for $normalizedLevel, using cache if available: $e',
           'VocabRepository',
         );
+        if (cachedCount > 0) {
+          return _LevelSyncOutcome(
+            normalizedLevel,
+            _LevelSyncStatus.cacheFallback,
+          );
+        }
+        shouldFetch = true;
       }
+    }
 
-      return isComplete;
+    if (!shouldFetch) {
+      return _LevelSyncOutcome(normalizedLevel, _LevelSyncStatus.skipped);
+    }
+
+    try {
+      await _fetchAndReplaceLevel(normalizedLevel, serverUpdate: serverUpdate);
+      return _LevelSyncOutcome(normalizedLevel, _LevelSyncStatus.updated);
     } catch (e) {
       AppLogger.warning(
-        'Unable to verify vocabulary cache completeness for $level: $e',
+        'Vocabulary sync failed for $normalizedLevel: $e',
         'VocabRepository',
       );
-      return true;
+      return _LevelSyncOutcome(
+        normalizedLevel,
+        cachedCount > 0
+            ? _LevelSyncStatus.cacheFallback
+            : _LevelSyncStatus.failed,
+      );
+    }
+  }
+
+  Future<List<VocabularyItemModel>> _fetchAndReplaceLevel(
+    String level, {
+    SystemUpdateModel? serverUpdate,
+  }) async {
+    final normalizedLevel = _normalizeLevel(level);
+    final vocabularyFromApi = await _remoteDataSource.getVocabularyByLevel(
+      normalizedLevel,
+    );
+
+    if (vocabularyFromApi.isEmpty) {
+      throw Exception('API returned empty list for $normalizedLevel');
+    }
+
+    AppLogger.data(
+      'Saving ${vocabularyFromApi.length} $normalizedLevel items from API to cache',
+      operation: 'SAVE',
+    );
+    await _localDataSource.saveVocabulary(vocabularyFromApi);
+    await _saveSystemUpdateAfterFetch(normalizedLevel, serverUpdate);
+    return vocabularyFromApi;
+  }
+
+  Future<void> _saveSystemUpdateAfterFetch(
+    String level,
+    SystemUpdateModel? serverUpdate,
+  ) async {
+    final systemUpdateDataSource = _systemUpdateDataSource;
+    if (systemUpdateDataSource == null) return;
+
+    try {
+      final update =
+          serverUpdate ??
+          await systemUpdateDataSource.getSystemUpdateByTag(level);
+      if (update != null) {
+        await systemUpdateDataSource.saveLocalSystemUpdate(update);
+      }
+    } catch (e) {
+      AppLogger.warning(
+        'Error saving system update timestamp for $level: $e',
+        'VocabRepository',
+      );
     }
   }
 
@@ -57,123 +189,37 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
   Future<List<VocabularyItemModel>> getVocabularyByLevelAndType(
     VocabularyFilter filter,
   ) async {
-    List<VocabularyItemModel> vocabulary = [];
+    final normalizedLevel = _normalizeLevel(filter.level);
+    var cachedVocabulary = <VocabularyItemModel>[];
 
-    // Check if we need to update vocabulary from server
-    bool shouldFetchFromServer = true;
-    if (_systemUpdateDataSource != null) {
-      try {
-        final tag = filter.level
-            .toUpperCase(); // Use N5, N4, N3, N2, N1 directly
-        shouldFetchFromServer = await _systemUpdateDataSource
-            .needsVocabularyUpdate(tag);
-
-        if (!shouldFetchFromServer) {
-          AppLogger.info(
-            'Vocabulary for ${filter.level} is up to date, using cache',
-            'VocabRepository',
-          );
-          // Try to get from cache first
-          final cachedVocabulary = await _localDataSource.getVocabularyByLevel(
-            filter.level.toUpperCase(),
-          );
-          final hasCompleteCache = await _hasCompleteCache(
-            filter.level,
-            cachedVocabulary.length,
-          );
-          if (hasCompleteCache) {
-            return cachedVocabulary;
-          }
-          // If cache is empty or incomplete, fetch from server anyway
-          shouldFetchFromServer = true;
-          AppLogger.warning(
-            'Cache is empty or incomplete despite update check, fetching from server',
-            'VocabRepository',
-          );
-        }
-      } catch (e) {
-        AppLogger.warning(
-          'Error checking for updates, will fetch from server: $e',
+    try {
+      cachedVocabulary = await _localDataSource.getVocabularyByLevel(
+        normalizedLevel,
+      );
+      if (cachedVocabulary.isNotEmpty) {
+        AppLogger.info(
+          'Using ${cachedVocabulary.length} cached $normalizedLevel items',
           'VocabRepository',
         );
-        shouldFetchFromServer = true;
+        return _filterVocabulary(cachedVocabulary, filter.wordType);
       }
+    } catch (e) {
+      AppLogger.warning(
+        'Error reading $normalizedLevel vocabulary cache: $e',
+        'VocabRepository',
+      );
     }
 
     try {
-      // Fetch from API if needed
-      if (shouldFetchFromServer) {
-        final vocabularyFromApi = await _remoteDataSource.getVocabularyByLevel(
-          filter.level,
-        );
-
-        if (vocabularyFromApi.isNotEmpty) {
-          // Save to cache
-          AppLogger.data(
-            'Saving ${vocabularyFromApi.length} items from API to cache',
-            operation: 'SAVE',
-          );
-          await _localDataSource.saveVocabulary(vocabularyFromApi);
-
-          // Update system update timestamp
-          if (_systemUpdateDataSource != null) {
-            try {
-              final tag = filter.level
-                  .toUpperCase(); // Use N5, N4, N3, N2, N1 directly
-              final serverUpdate = await _systemUpdateDataSource
-                  .getSystemUpdateByTag(tag);
-              if (serverUpdate != null) {
-                await _systemUpdateDataSource.saveLocalSystemUpdate(
-                  serverUpdate,
-                );
-              }
-            } catch (e) {
-              AppLogger.warning(
-                'Error saving system update timestamp: $e',
-                'VocabRepository',
-              );
-            }
-          }
-
-          // Verify what was actually saved
-          final savedCount = await _localDataSource.getVocabularyByLevel(
-            filter.level.toUpperCase(),
-          );
-          AppLogger.info(
-            'API: ${vocabularyFromApi.length} items, Cached: ${savedCount.length} items',
-            'VocabRepository',
-          );
-          vocabulary = vocabularyFromApi;
-        } else {
-          // Treat empty API as failure to trigger fallback
-          throw Exception('API returned empty list');
-        }
-      }
+      final vocabularyFromApi = await _fetchAndReplaceLevel(normalizedLevel);
+      return _filterVocabulary(vocabularyFromApi, filter.wordType);
     } catch (apiError) {
       AppLogger.warning(
-        'Remote vocabulary load failed, checking cache: $apiError',
+        'Remote vocabulary load failed for $normalizedLevel: $apiError',
         'VocabRepository',
       );
-      final cachedVocabulary = await _localDataSource.getVocabularyByLevel(
-        filter.level.toUpperCase(),
-      );
-
-      if (cachedVocabulary.isNotEmpty) {
-        AppLogger.data(
-          'Using ${cachedVocabulary.length} items from cache',
-          operation: 'READ',
-        );
-        vocabulary = cachedVocabulary;
-      } else {
-        AppLogger.warning(
-          'No vocabulary found for level: ${filter.level}',
-          'VocabRepository',
-        );
-        return [];
-      }
+      return _filterVocabulary(cachedVocabulary, filter.wordType);
     }
-
-    return vocabulary;
   }
 
   @override
@@ -184,23 +230,80 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
 
   @override
   Future<int> getVocabularyCountByLevel(String level) async {
+    final normalizedLevel = _normalizeLevel(level);
+    final cachedCount = await _localDataSource.getCachedVocabularyCountByLevel(
+      normalizedLevel,
+    );
+
+    if (cachedCount > 0) {
+      return cachedCount;
+    }
+
     try {
-      final count = await _remoteDataSource.getVocabularyCountByLevel(level);
+      final count = await _remoteDataSource.getVocabularyCountByLevel(
+        normalizedLevel,
+      );
       AppLogger.data(
-        'Retrieved count from remote: $count for level $level',
+        'Retrieved count from remote: $count for level $normalizedLevel',
         operation: 'READ',
       );
       return count;
     } catch (e) {
-      // If remote fails, fall back to counting local cache
       AppLogger.warning(
         'Failed to get count from remote, using local cache: $e',
         'VocabRepository',
       );
-      return _localDataSource.getCachedVocabularyCountByLevel(
-        level.toUpperCase(),
-      );
+      return cachedCount;
     }
+  }
+
+  @override
+  Future<int> getQuizVocabularyCountByLevel(String? level) async {
+    final cachedCount = await _localDataSource
+        .getCachedQuizVocabularyCountByLevel(level);
+
+    if (cachedCount > 0) {
+      return cachedCount;
+    }
+
+    if (_isAllLevel(level)) {
+      var totalCount = 0;
+      for (final jlptLevel in AppConstants.jlptLevels) {
+        totalCount += await getVocabularyCountByLevel(jlptLevel);
+      }
+      return totalCount;
+    }
+
+    return getVocabularyCountByLevel(level!);
+  }
+
+  @override
+  Future<List<VocabularyItemModel>> getQuizVocabularyByLevel(
+    String? level, {
+    required int limit,
+  }) async {
+    if (limit <= 0) return [];
+
+    final cachedVocabulary = await _localDataSource.getQuizVocabularyByLevel(
+      level,
+      limit: limit,
+    );
+
+    if (cachedVocabulary.isNotEmpty) {
+      return cachedVocabulary;
+    }
+
+    if (_isAllLevel(level)) {
+      final vocabulary = <VocabularyItemModel>[];
+      for (final jlptLevel in AppConstants.jlptLevels) {
+        final levelVocabulary = await getVocabularyByLevel(jlptLevel);
+        vocabulary.addAll(levelVocabulary);
+      }
+      return _sampleQuizVocabulary(vocabulary, limit);
+    }
+
+    final vocabulary = await getVocabularyByLevel(level!);
+    return _sampleQuizVocabulary(vocabulary, limit);
   }
 
   @override
@@ -228,7 +331,6 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
           'Using cached range for $normalizedLevel (offset: $safeOffset, limit: $limit)',
           'VocabRepository',
         );
-        _refreshVocabularyRangeInBackground(normalizedLevel, safeOffset, limit);
         return cachedVocabulary;
       }
 
@@ -263,24 +365,6 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
 
       return cachedVocabulary;
     }
-  }
-
-  void _refreshVocabularyRangeInBackground(
-    String level,
-    int offset,
-    int limit,
-  ) {
-    unawaited(() async {
-      try {
-        await _fetchVocabularyRangeFromRemote(level, offset, limit);
-      } catch (e) {
-        AppLogger.warning(
-          'Background vocabulary refresh failed for $level '
-              '(offset: $offset, limit: $limit): $e',
-          'VocabRepository',
-        );
-      }
-    }());
   }
 
   Future<List<VocabularyItemModel>> _fetchVocabularyRangeFromRemote(
@@ -425,6 +509,8 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
     int totalWords, {
     String? wordType,
     bool isCompleted = false,
+    int hardCount = 0,
+    int easyCount = 0,
   }) async {
     // Get existing progress or create new one
     var progress = await _localDataSource.getBlockProgress(blockId);
@@ -439,6 +525,8 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
         startIndex: startIndex,
         completedWords: completedWords,
         totalWords: totalWords,
+        hardCount: hardCount,
+        easyCount: easyCount,
         lastStudied: DateTime.now(),
         isCompleted: isCompleted,
         completionCount: isCompleted ? 1 : 0,
@@ -451,6 +539,8 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
       progress = progress.copyWith(
         completedWords: completedWords,
         totalWords: totalWords,
+        hardCount: hardCount,
+        easyCount: easyCount,
         lastStudied: DateTime.now(),
         isCompleted: nowCompleted,
         // Increment completion count if transitioning from incomplete to complete
@@ -483,6 +573,8 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
       // Reset progress while keeping completion history
       final resetProgress = progress.copyWith(
         completedWords: 0,
+        hardCount: 0,
+        easyCount: 0,
         lastStudied: DateTime.now(),
         isCompleted: false,
         // Keep completion count to track how many times user has completed this block
@@ -495,5 +587,60 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
         'VocabRepository',
       );
     }
+  }
+
+  String _normalizeLevel(String level) {
+    return level.toUpperCase();
+  }
+
+  bool _isAllLevel(String? level) {
+    return level == null || level.toUpperCase() == 'ALL';
+  }
+
+  bool _isAllWordType(String? wordType) {
+    return wordType == null || wordType.toLowerCase() == 'all';
+  }
+
+  List<VocabularyItemModel> _filterVocabulary(
+    List<VocabularyItemModel> vocabulary,
+    String? wordType,
+  ) {
+    if (_isAllWordType(wordType)) {
+      return vocabulary;
+    }
+
+    final normalizedWordType = wordType!.toLowerCase();
+    return vocabulary
+        .where((item) => item.partOfSpeech.toLowerCase() == normalizedWordType)
+        .toList();
+  }
+
+  List<VocabularyItemModel> _sampleQuizVocabulary(
+    Iterable<VocabularyItemModel> vocabulary,
+    int limit,
+  ) {
+    if (limit <= 0) return [];
+
+    final random = Random();
+    final selectedItems = <VocabularyItemModel>[];
+    var validItemCount = 0;
+
+    for (final item in vocabulary) {
+      if (item.quizzes == null) continue;
+
+      validItemCount++;
+      if (selectedItems.length < limit) {
+        selectedItems.add(item);
+        continue;
+      }
+
+      final replacementIndex = random.nextInt(validItemCount);
+      if (replacementIndex < selectedItems.length) {
+        selectedItems[replacementIndex] = item;
+      }
+    }
+
+    selectedItems.shuffle(random);
+    return selectedItems;
   }
 }

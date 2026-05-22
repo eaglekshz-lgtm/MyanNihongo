@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:hive/hive.dart';
 import '../models/vocabulary_item_model.dart';
 import '../models/user_progress_model.dart';
@@ -73,6 +75,48 @@ class VocabularyLocalDataSource {
   Future<int> getCachedVocabularyCountByLevel(String level) async {
     final ids = await _getOrBuildLevelIndex(level.toUpperCase());
     return ids.length;
+  }
+
+  /// Count locally cached quiz-capable vocabulary items.
+  Future<int> getCachedQuizVocabularyCountByLevel(String? level) async {
+    var count = 0;
+    await _forEachVocabularyItem(level, (item) {
+      if (item.quizzes != null) count++;
+    });
+    return count;
+  }
+
+  /// Return a bounded random sample of locally cached quiz-capable items.
+  ///
+  /// Reservoir sampling keeps memory use capped by [limit], even if the local
+  /// vocabulary cache grows significantly.
+  Future<List<VocabularyItemModel>> getQuizVocabularyByLevel(
+    String? level, {
+    required int limit,
+  }) async {
+    if (limit <= 0) return [];
+
+    final random = Random();
+    final selectedItems = <VocabularyItemModel>[];
+    var validItemCount = 0;
+
+    await _forEachVocabularyItem(level, (item) {
+      if (item.quizzes == null) return;
+
+      validItemCount++;
+      if (selectedItems.length < limit) {
+        selectedItems.add(item);
+        return;
+      }
+
+      final replacementIndex = random.nextInt(validItemCount);
+      if (replacementIndex < selectedItems.length) {
+        selectedItems[replacementIndex] = item;
+      }
+    });
+
+    selectedItems.shuffle(random);
+    return selectedItems;
   }
 
   /// Get a single vocabulary item by ID
@@ -233,5 +277,26 @@ class VocabularyLocalDataSource {
       }
     }
     return items;
+  }
+
+  Future<void> _forEachVocabularyItem(
+    String? level,
+    void Function(VocabularyItemModel item) onItem,
+  ) async {
+    final normalizedLevel = level?.toUpperCase();
+
+    if (normalizedLevel != null && normalizedLevel != 'ALL') {
+      final ids = await _getOrBuildLevelIndex(normalizedLevel);
+      for (final id in ids) {
+        final item = await _vocabularyBox.get(id);
+        if (item != null) onItem(item);
+      }
+      return;
+    }
+
+    for (final key in _vocabularyBox.keys) {
+      final item = await _vocabularyBox.get(key);
+      if (item != null) onItem(item);
+    }
   }
 }

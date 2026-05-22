@@ -47,6 +47,16 @@ class BlockProgressModel extends BlockProgress {
   @override
   bool get isCompleted => super.isCompleted;
 
+  @HiveField(10, defaultValue: 0)
+  @JsonKey(defaultValue: 0)
+  @override
+  int get hardCount => super.hardCount;
+
+  @HiveField(11, defaultValue: 0)
+  @JsonKey(defaultValue: 0)
+  @override
+  int get easyCount => super.easyCount;
+
   const BlockProgressModel({
     required super.blockId,
     required super.blockNumber,
@@ -56,6 +66,8 @@ class BlockProgressModel extends BlockProgress {
     required super.totalWords,
     required super.completedWords,
     required super.completionCount,
+    super.hardCount = 0,
+    super.easyCount = 0,
     required super.lastStudied,
     required super.isCompleted,
   });
@@ -75,6 +87,8 @@ class BlockProgressModel extends BlockProgress {
       totalWords: entity.totalWords,
       completedWords: entity.completedWords,
       completionCount: entity.completionCount,
+      hardCount: entity.hardCount,
+      easyCount: entity.easyCount,
       lastStudied: entity.lastStudied,
       isCompleted: entity.isCompleted,
     );
@@ -90,6 +104,8 @@ class BlockProgressModel extends BlockProgress {
       totalWords: totalWords,
       completedWords: completedWords,
       completionCount: completionCount,
+      hardCount: hardCount,
+      easyCount: easyCount,
       lastStudied: lastStudied,
       isCompleted: isCompleted,
     );
@@ -105,6 +121,8 @@ class BlockProgressModel extends BlockProgress {
     int? totalWords,
     int? completedWords,
     int? completionCount,
+    int? hardCount,
+    int? easyCount,
     DateTime? lastStudied,
     bool? isCompleted,
   }) {
@@ -117,6 +135,8 @@ class BlockProgressModel extends BlockProgress {
       totalWords: totalWords ?? this.totalWords,
       completedWords: completedWords ?? this.completedWords,
       completionCount: completionCount ?? this.completionCount,
+      hardCount: hardCount ?? this.hardCount,
+      easyCount: easyCount ?? this.easyCount,
       lastStudied: lastStudied ?? this.lastStudied,
       isCompleted: isCompleted ?? this.isCompleted,
     );

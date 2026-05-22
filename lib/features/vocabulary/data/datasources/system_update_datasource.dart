@@ -143,11 +143,10 @@ class SystemUpdateDataSource {
       return needsUpdate;
     } catch (e) {
       AppLogger.warning(
-        'Error checking for updates, defaulting to fetch: $e',
+        'Error checking for updates, keeping local cache if available: $e',
         'SystemUpdateDataSource',
       );
-      // On error, default to fetching to be safe
-      return true;
+      return false;
     }
   }
 

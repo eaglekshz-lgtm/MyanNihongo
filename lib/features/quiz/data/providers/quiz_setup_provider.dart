@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:equatable/equatable.dart';
 import '../../../../core/enums/app_enums.dart';
 import '../../../vocabulary/data/providers/vocabulary_provider.dart';
-import '../../../vocabulary/data/models/vocabulary_filter.dart';
 
 /// Sentinel value to distinguish between "not passed" and "explicitly null"
 class _Undefined {
@@ -123,11 +122,10 @@ final quizCountsProvider = FutureProvider.autoDispose<Map<String?, int>>((
   final results = await Future.wait(
     JLPTLevel.values.map((level) async {
       try {
-        final vocab = await repository.getVocabularyByLevelAndType(
-          VocabularyFilter(level: level.code, wordType: 'all'),
+        final count = await repository.getQuizVocabularyCountByLevel(
+          level.code,
         );
-        final quizCount = vocab.where((item) => item.quizzes != null).length;
-        return MapEntry(level.code, quizCount);
+        return MapEntry(level.code, count);
       } catch (e) {
         // Fallback for individual level failure
         return MapEntry(level.code, 0);

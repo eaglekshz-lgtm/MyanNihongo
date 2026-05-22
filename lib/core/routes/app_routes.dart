@@ -6,9 +6,10 @@ import '../../features/vocabulary/presentation/pages/learning_mode_config_page.d
 import '../../features/vocabulary/presentation/pages/batch_selection_page.dart';
 import '../../features/vocabulary/presentation/pages/vocabulary_learning_page.dart';
 import '../../features/vocabulary/presentation/pages/bookmarked_vocabulary_page.dart';
-import '../../features/vocabulary/presentation/pages/learning_mode_selection_page.dart';
+import '../../features/vocabulary/presentation/pages/listening_mode_page.dart';
+import '../../features/vocabulary/presentation/pages/srs_due_review_page.dart';
+import '../../features/vocabulary/presentation/pages/weak_words_page.dart';
 import '../../features/quiz/presentation/pages/quiz_setup_page.dart';
-import '../../features/quiz/presentation/pages/quiz_page.dart';
 import '../../features/quiz/presentation/pages/quiz_result_page.dart';
 import '../../features/quiz/presentation/pages/vocabulary_quiz_page.dart';
 
@@ -42,14 +43,17 @@ class AppRoutes {
       case RouteNames.bookmarkedVocabulary:
         return _buildRoute(const BookmarkedVocabularyPage(), settings);
 
-      case RouteNames.learningModeSelection:
-        return _buildRoute(const LearningModeSelectionPage(), settings);
+      case RouteNames.listeningMode:
+        return _buildRoute(const ListeningModePage(), settings);
+
+      case RouteNames.srsDueReview:
+        return _buildRoute(const SrsDueReviewPage(), settings);
+
+      case RouteNames.weakWords:
+        return _buildRoute(const WeakWordsPage(), settings);
 
       case RouteNames.quizSetup:
         return _buildRoute(const QuizSetupPage(), settings);
-
-      case RouteNames.quiz:
-        return _buildRoute(const QuizPage(), settings);
 
       case RouteNames.quizResult:
         return _buildRoute(const QuizResultPage(), settings);

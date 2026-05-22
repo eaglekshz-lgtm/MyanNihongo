@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/logger.dart';
 import '../../../vocabulary/data/models/vocabulary_item_model.dart';
+import '../../../vocabulary/data/providers/srs_progress_provider.dart';
 import '../../../vocabulary/data/providers/vocabulary_provider.dart';
+import '../../../vocabulary/domain/services/srs_scheduler.dart';
 import '../../domain/models/vocabulary_quiz_args.dart';
 import 'quiz_providers.dart';
 
@@ -167,7 +169,10 @@ class VocabularyQuizController
   Future<void> _loadQuiz() async {
     try {
       final vocabulary = await _ref.read(
-        quizVocabularyProvider(_config.level).future,
+        quizVocabularyProvider((
+          level: _config.level,
+          limit: max(_config.numberOfQuestions * 3, _config.numberOfQuestions),
+        )).future,
       );
       final questions = _buildQuestions(vocabulary);
 
@@ -303,6 +308,23 @@ class VocabularyQuizController
       _ref.invalidate(userProgressProvider(item.id.toString()));
     } catch (e) {
       AppLogger.warning('Progress save error: $e', 'VocabularyQuiz');
+    }
+
+    await _saveSrsReview(item, isCorrect);
+  }
+
+  Future<void> _saveSrsReview(VocabularyItemModel item, bool isCorrect) async {
+    try {
+      await _ref
+          .read(srsReviewRecorderProvider)
+          .record(
+            vocabularyId: item.id.toString(),
+            rating: isCorrect ? SrsRating.easy : SrsRating.hard,
+            level: item.tag,
+            wordType: item.partOfSpeech,
+          );
+    } catch (e) {
+      AppLogger.warning('SRS save error: $e', 'VocabularyQuiz');
     }
   }
 }

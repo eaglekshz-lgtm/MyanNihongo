@@ -216,7 +216,7 @@ class JapaneseSide extends StatelessWidget {
     return Center(
       child: Text(
         japaneseWord,
-        style: AppTheme.japaneseText.copyWith(
+        style: AppTheme.japaneseMinchoText.copyWith(
           fontSize: 60,
           fontWeight: FontWeight.w900,
           height: 1.1,

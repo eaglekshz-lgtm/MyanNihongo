@@ -62,24 +62,32 @@ class VocabularyLearningState extends Equatable {
     required this.lastCompletedCount,
     required this.isFinishing,
     required this.hasPlayedCompletionSound,
+    required this.hardCount,
+    required this.easyCount,
   });
 
   const VocabularyLearningState.initial()
     : viewingIndex = 0,
       lastCompletedCount = 0,
       isFinishing = false,
-      hasPlayedCompletionSound = false;
+      hasPlayedCompletionSound = false,
+      hardCount = 0,
+      easyCount = 0;
 
   final int viewingIndex;
   final int lastCompletedCount;
   final bool isFinishing;
   final bool hasPlayedCompletionSound;
+  final int hardCount;
+  final int easyCount;
 
   VocabularyLearningState copyWith({
     int? viewingIndex,
     int? lastCompletedCount,
     bool? isFinishing,
     bool? hasPlayedCompletionSound,
+    int? hardCount,
+    int? easyCount,
   }) {
     return VocabularyLearningState(
       viewingIndex: viewingIndex ?? this.viewingIndex,
@@ -87,6 +95,8 @@ class VocabularyLearningState extends Equatable {
       isFinishing: isFinishing ?? this.isFinishing,
       hasPlayedCompletionSound:
           hasPlayedCompletionSound ?? this.hasPlayedCompletionSound,
+      hardCount: hardCount ?? this.hardCount,
+      easyCount: easyCount ?? this.easyCount,
     );
   }
 
@@ -96,6 +106,8 @@ class VocabularyLearningState extends Equatable {
     lastCompletedCount,
     isFinishing,
     hasPlayedCompletionSound,
+    hardCount,
+    easyCount,
   ];
 }
 
@@ -170,6 +182,8 @@ class VocabularyLearningController
         lastCompletedCount: blockProgress.completedWords,
         isFinishing: false,
         hasPlayedCompletionSound: false,
+        hardCount: blockProgress.hardCount,
+        easyCount: blockProgress.easyCount,
       );
     }
 
@@ -210,18 +224,27 @@ class VocabularyLearningController
     );
   }
 
-  Future<void> goNext(int totalVocabularyLength) async {
+  Future<void> goNext(int totalVocabularyLength, {bool? isHard}) async {
     final currentState = state.valueOrNull;
     if (currentState == null || currentState.isFinishing) return;
+
+    final newHardCount = currentState.hardCount + (isHard == true ? 1 : 0);
+    final newEasyCount = currentState.easyCount + (isHard == false ? 1 : 0);
 
     if (currentState.viewingIndex == totalVocabularyLength - 1) {
       state = AsyncValue.data(
         currentState.copyWith(
           isFinishing: true,
           lastCompletedCount: totalVocabularyLength,
+          hardCount: newHardCount,
+          easyCount: newEasyCount,
         ),
       );
-      await _updateBlockProgress(totalVocabularyLength);
+      await _updateBlockProgress(
+        totalVocabularyLength,
+        hardCount: newHardCount,
+        easyCount: newEasyCount,
+      );
       await Future.delayed(
         VocabularyLearningConstants.successAnimationDuration,
       );
@@ -232,6 +255,8 @@ class VocabularyLearningController
           viewingIndex: totalVocabularyLength,
           lastCompletedCount: totalVocabularyLength,
           isFinishing: false,
+          hardCount: newHardCount,
+          easyCount: newEasyCount,
         ),
       );
       return;
@@ -241,19 +266,29 @@ class VocabularyLearningController
     var nextState = currentState.copyWith(
       viewingIndex: nextIndex,
       isFinishing: false,
+      hardCount: newHardCount,
+      easyCount: newEasyCount,
     );
 
     if (nextIndex > currentState.lastCompletedCount) {
       nextState = nextState.copyWith(lastCompletedCount: nextIndex);
       state = AsyncValue.data(nextState);
-      await _updateBlockProgress(nextIndex);
+      await _updateBlockProgress(
+        nextIndex,
+        hardCount: newHardCount,
+        easyCount: newEasyCount,
+      );
       return;
     }
 
     state = AsyncValue.data(nextState);
   }
 
-  Future<void> _updateBlockProgress(int completedCount) async {
+  Future<void> _updateBlockProgress(
+    int completedCount, {
+    required int hardCount,
+    required int easyCount,
+  }) async {
     if (!_config.hasBlock) return;
 
     final repository = _ref.read(vocabularyRepositoryProvider);
@@ -265,6 +300,8 @@ class VocabularyLearningController
         blockProgress,
         completedCount,
         _config.batchSize!,
+        hardCount,
+        easyCount,
       ),
     );
     _ref.invalidate(blockProgressProvider);
@@ -274,6 +311,8 @@ class VocabularyLearningController
     BlockProgressModel currentProgress,
     int completedCount,
     int batchSize,
+    int hardCount,
+    int easyCount,
   ) {
     final wasCompleted = currentProgress.isCompleted;
     final isCompleted = completedCount >= batchSize;
@@ -281,6 +320,8 @@ class VocabularyLearningController
     if (wasCompleted && isCompleted) {
       return currentProgress.copyWith(
         completionCount: currentProgress.completionCount + 1,
+        hardCount: hardCount,
+        easyCount: easyCount,
         lastStudied: DateTime.now(),
       );
     }
@@ -288,6 +329,8 @@ class VocabularyLearningController
     if (!wasCompleted) {
       return currentProgress.copyWith(
         completedWords: completedCount,
+        hardCount: hardCount,
+        easyCount: easyCount,
         completionCount: isCompleted
             ? currentProgress.completionCount + 1
             : currentProgress.completionCount,

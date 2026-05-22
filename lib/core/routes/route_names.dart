@@ -15,11 +15,12 @@ class RouteNames {
   static const String vocabularyLearning = '/vocabulary-learning';
   static const String vocabularyQuiz = '/vocabulary-quiz';
   static const String bookmarkedVocabulary = '/bookmarked-vocabulary';
-  static const String learningModeSelection = '/learning-mode-selection';
+  static const String listeningMode = '/listening-mode';
+  static const String srsDueReview = '/srs-due-review';
+  static const String weakWords = '/weak-words';
 
   // Quiz routes
   static const String quizSetup = '/quiz-setup';
-  static const String quiz = '/quiz';
   static const String quizResult = '/quiz-result';
 
   // Multiplayer routes (moved to backup)

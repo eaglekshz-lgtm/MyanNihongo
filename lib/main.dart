@@ -17,6 +17,7 @@ import 'features/vocabulary/data/models/block_progress_model.dart';
 import 'features/vocabulary/data/models/bookmark_model.dart';
 import 'features/vocabulary/data/models/user_streak_model.dart';
 import 'features/vocabulary/data/models/system_update_model.dart';
+import 'features/vocabulary/data/models/srs_progress_model.dart';
 
 void main() async {
   // Ensure Flutter binding is initialized
@@ -79,6 +80,7 @@ Future<void> _initializeApp() async {
     Hive.registerAdapter(TranslationModelAdapter());
     Hive.registerAdapter(UserStreakModelAdapter());
     Hive.registerAdapter(SystemUpdateModelAdapter());
+    Hive.registerAdapter(SrsProgressModelAdapter());
 
     // Open Hive boxes with error handling
     await Future.wait([
@@ -89,6 +91,7 @@ Future<void> _initializeApp() async {
       Hive.openBox<BookmarkModel>(AppConstants.bookmarksBoxName),
       Hive.openBox<UserStreakModel>(AppConstants.userStreakBoxName),
       Hive.openBox<SystemUpdateModel>(AppConstants.systemUpdateBoxName),
+      Hive.openBox<SrsProgressModel>(AppConstants.srsProgressBoxName),
     ]);
 
     AppLogger.info('App initialization completed successfully', 'Hive');
@@ -150,7 +153,9 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.primary,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? Theme.of(context).colorScheme.learningPageScaffold
+          : Theme.of(context).colorScheme.primary,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

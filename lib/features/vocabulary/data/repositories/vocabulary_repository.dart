@@ -3,9 +3,31 @@ import '../models/vocabulary_filter.dart';
 import '../models/user_progress_model.dart';
 import '../models/block_progress_model.dart';
 
+/// Result of a vocabulary sync attempt.
+class VocabularySyncResult {
+  const VocabularySyncResult({
+    required this.updatedLevels,
+    required this.skippedLevels,
+    required this.cacheFallbackLevels,
+    required this.failedLevels,
+  });
+
+  final List<String> updatedLevels;
+  final List<String> skippedLevels;
+  final List<String> cacheFallbackLevels;
+  final List<String> failedLevels;
+
+  bool get didUpdate => updatedLevels.isNotEmpty;
+  bool get usedCacheFallback => cacheFallbackLevels.isNotEmpty;
+  bool get hasBlockingFailures => failedLevels.isNotEmpty;
+}
+
 /// Repository interface for vocabulary data access
 /// This interface defines the contract for vocabulary data operations
 abstract class VocabularyRepository {
+  /// Check server update metadata and refresh local Hive data when needed.
+  Future<VocabularySyncResult> syncVocabularyIfNeeded({bool force = false});
+
   /// Get vocabulary items by level and optional word type
   Future<List<VocabularyItemModel>> getVocabularyByLevelAndType(
     VocabularyFilter filter,
@@ -17,6 +39,15 @@ abstract class VocabularyRepository {
   /// Get the count of vocabulary items by level
   /// More efficient than fetching all data when you only need the count
   Future<int> getVocabularyCountByLevel(String level);
+
+  /// Get the count of locally cached quiz-capable vocabulary items.
+  Future<int> getQuizVocabularyCountByLevel(String? level);
+
+  /// Get a bounded local-first sample of quiz-capable vocabulary items.
+  Future<List<VocabularyItemModel>> getQuizVocabularyByLevel(
+    String? level, {
+    required int limit,
+  });
 
   /// Get vocabulary items by level with range (offset and limit)
   /// This allows lazy loading of vocabulary data
@@ -71,6 +102,8 @@ abstract class VocabularyRepository {
     int totalWords, {
     String? wordType,
     bool isCompleted = false,
+    int hardCount = 0,
+    int easyCount = 0,
   });
 
   /// Reset block progress to start over

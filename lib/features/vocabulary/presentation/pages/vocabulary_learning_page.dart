@@ -6,10 +6,14 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/logger.dart';
 
 import '../../../../core/routes/arguments/vocabulary_learning_args.dart';
+import '../../../../core/routes/route_names.dart';
 import '../../data/models/vocabulary_filter.dart';
 import '../../data/models/vocabulary_item_model.dart';
+import '../../data/providers/srs_progress_provider.dart';
+import '../../data/providers/streak_provider.dart';
 import '../../data/providers/vocabulary_learning_controller.dart';
 import '../../data/providers/vocabulary_provider.dart';
+import '../../domain/services/srs_scheduler.dart';
 import '../constants/vocabulary_learning_constants.dart';
 import '../widgets/learning/learning_completion_screen.dart';
 import '../widgets/learning/learning_screen.dart';
@@ -176,9 +180,10 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
       swipeLeft: true,
     );
     _flipController.value = 0;
+    await _recordSrsReview(currentItem, SrsRating.hard);
     await ref
         .read(vocabularyLearningControllerProvider(config).notifier)
-        .goNext(totalVocabularyLength);
+        .goNext(totalVocabularyLength, isHard: true);
   }
 
   /// Swipe Right = Easy, then advance.
@@ -192,9 +197,29 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
       swipeLeft: false,
     );
     _flipController.value = 0;
+    await _recordSrsReview(currentItem, SrsRating.easy);
     await ref
         .read(vocabularyLearningControllerProvider(config).notifier)
-        .goNext(totalVocabularyLength);
+        .goNext(totalVocabularyLength, isHard: false);
+  }
+
+  Future<void> _recordSrsReview(
+    VocabularyItemModel item,
+    SrsRating rating,
+  ) async {
+    try {
+      await ref
+          .read(srsReviewRecorderProvider)
+          .record(
+            vocabularyId: item.id.toString(),
+            rating: rating,
+            level: item.tag,
+            wordType: item.partOfSpeech,
+          );
+      await ref.read(userStreakProvider.notifier).recordStudySession();
+    } catch (e) {
+      AppLogger.warning('SRS review save error: $e', 'VocabLearning');
+    }
   }
 
   @override
@@ -266,7 +291,13 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
         children: [
           // Base background
           Positioned.fill(child: Container(color: learningBackground)),
-          SafeArea(child: _buildBody(config, vocabularyAsync, learningAsync)),
+          SafeArea(
+            child: _buildBody(
+              config,
+              vocabularyAsync,
+              learningAsync,
+            ),
+          ),
           // Flash overlay
           Positioned.fill(child: _buildFlashOverlay()),
         ],
@@ -385,6 +416,8 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
     return LearningCompletionScreen(
       totalCards: totalCards,
       blockNumber: config.blockNumber,
+      hardCount: learningState.hardCount,
+      easyCount: learningState.easyCount,
       hasPlayedCompletionSound: learningState.hasPlayedCompletionSound,
       onSoundPlayed: () {
         if (!learningState.hasPlayedCompletionSound) {
@@ -401,6 +434,11 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
             .restart();
       },
       onExit: () => Navigator.pop(context),
+      onHome: () {
+        Navigator.of(
+          context,
+        ).pushNamedAndRemoveUntil(RouteNames.home, (route) => false);
+      },
     );
   }
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:myan_nihongo/core/enums/app_enums.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/routes/route_names.dart';
 import '../../../../core/routes/arguments/batch_selection_args.dart';
@@ -159,6 +160,13 @@ class BatchSelectionPage extends ConsumerWidget {
     int startIndex,
     int count,
   ) {
+    final prefs = ref.read(appPreferencesBoxProvider);
+    unawaited(prefs.put(PreferenceKeys.selectedLevel, level));
+    unawaited(prefs.put(PreferenceKeys.lastStudyLevel, level));
+    unawaited(prefs.put(PreferenceKeys.lastLearningMode, learningMode));
+    unawaited(prefs.put(PreferenceKeys.lastStudyStartIndex, startIndex));
+    unawaited(prefs.put(PreferenceKeys.lastStudyBatchSize, count));
+
     unawaited(
       ref
           .read(

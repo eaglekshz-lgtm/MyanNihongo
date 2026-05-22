@@ -21,6 +21,7 @@ class AppConstants {
   static const String bookmarksBoxName = 'bookmarks_box';
   static const String userStreakBoxName = 'user_streak_box';
   static const String systemUpdateBoxName = 'system_update_box';
+  static const String srsProgressBoxName = 'srs_progress_box';
 
   // Quiz Configuration
   static const int quizOptionsCount = 4;
@@ -56,6 +57,7 @@ class AppConstants {
   static const double largePadding = 24.0;
 
   // Progress Tracking
+  static const int defaultDailyGoalWords = 20;
   static const int maxSeenCount = 999;
   static const int maxAnswerCount = 999;
   static const double masteryThreshold = 0.8; // 80% success rate for mastery
@@ -107,6 +109,12 @@ class PreferenceKeys {
 
   static const String lastSyncDate = 'last_sync_date';
   static const String selectedLevel = 'selected_level';
+  static const String lastLearningMode = 'last_learning_mode';
+  static const String lastStudyLevel = 'last_study_level';
+  static const String lastStudyStartIndex = 'last_study_start_index';
+  static const String lastStudyBatchSize = 'last_study_batch_size';
+  static const String dailyGoalWords = 'daily_goal_words';
+  static const String meaningLanguage = 'meaning_language';
   static const String userName = 'user_name';
   static const String isFirstLaunch = 'is_first_launch';
   static const String soundEnabled = 'sound_enabled';

@@ -123,7 +123,7 @@ class RecallRevealCardContent extends StatelessWidget {
                           fit: BoxFit.scaleDown,
                           child: Text(
                             item.word,
-                            style: AppTheme.japaneseText.copyWith(
+                            style: AppTheme.japaneseMinchoText.copyWith(
                               color: cs.learningWordForeground,
                               fontSize: 54,
                               fontWeight: FontWeight.w900,

@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../core/enums/app_enums.dart';
 import '../../../../core/routes/route_names.dart';
@@ -81,8 +84,13 @@ class _LearningModeConfigPageState
     return '$totalBlocks ${totalBlocks == 1 ? 'set' : 'sets'}';
   }
 
-  void _startLearning() async {
+  void _startLearning() {
     final learningMode = _selectedCardStyle.code;
+    final prefs = ref.read(appPreferencesBoxProvider);
+
+    unawaited(prefs.put(PreferenceKeys.selectedLevel, _level ?? 'N5'));
+    unawaited(prefs.put(PreferenceKeys.lastStudyLevel, _level ?? 'N5'));
+    unawaited(prefs.put(PreferenceKeys.lastLearningMode, learningMode));
 
     // Always use fixed block size of 20 words
     Navigator.pushNamed(

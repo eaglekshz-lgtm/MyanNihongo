@@ -6,23 +6,20 @@ import '../../../vocabulary/data/models/vocabulary_item_model.dart';
 import '../../../vocabulary/data/providers/vocabulary_provider.dart';
 import '../../domain/entities/quiz_question.dart';
 
+typedef QuizVocabularyRequest = ({String? level, int limit});
+
 /// Provider for quiz-enabled vocabulary items
 /// Uses autoDispose to clean up when widget is disposed
 final quizVocabularyProvider = FutureProvider.family
-    .autoDispose<List<VocabularyItemModel>, String?>((ref, level) async {
-      final allVocabulary = await ref.read(allVocabularyProvider.future);
-
-      // Filter vocabulary items that have quiz data
-      var quizVocabulary = allVocabulary.where((item) => item.quizzes != null);
-
-      // Apply level filtering if a specific level is requested
-      if (level != null && level != 'all') {
-        quizVocabulary = quizVocabulary.where(
-          (item) => item.tag.toUpperCase() == level.toUpperCase(),
-        );
-      }
-
-      return quizVocabulary.toList();
+    .autoDispose<List<VocabularyItemModel>, QuizVocabularyRequest>((
+      ref,
+      request,
+    ) async {
+      final repository = ref.read(vocabularyRepositoryProvider);
+      return repository.getQuizVocabularyByLevel(
+        request.level,
+        limit: request.limit,
+      );
     });
 
 /// Provider for generating quiz questions using embedded quiz data
@@ -31,7 +28,10 @@ final quizQuestionsProvider = FutureProvider.family
     .autoDispose<List<QuizQuestion>, QuizConfig>((ref, config) async {
       // Get vocabulary items with quiz data
       final quizVocabulary = await ref.read(
-        quizVocabularyProvider(config.level).future,
+        quizVocabularyProvider((
+          level: config.level,
+          limit: max(config.numberOfQuestions * 3, config.numberOfQuestions),
+        )).future,
       );
 
       if (quizVocabulary.isEmpty) {

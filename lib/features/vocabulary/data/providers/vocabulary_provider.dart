@@ -101,6 +101,92 @@ final vocabularyRepositoryProvider = Provider<VocabularyRepository>((ref) {
 });
 
 // ============================================================================
+// Vocabulary Sync Provider
+// ============================================================================
+
+enum VocabularySyncPhase { idle, syncing, success, cacheFallback, error }
+
+class VocabularySyncState {
+  const VocabularySyncState({
+    required this.phase,
+    this.result,
+    this.error,
+    this.stackTrace,
+  });
+
+  const VocabularySyncState.idle()
+    : phase = VocabularySyncPhase.idle,
+      result = null,
+      error = null,
+      stackTrace = null;
+
+  final VocabularySyncPhase phase;
+  final VocabularySyncResult? result;
+  final Object? error;
+  final StackTrace? stackTrace;
+
+  bool get isSyncing => phase == VocabularySyncPhase.syncing;
+}
+
+final vocabularySyncControllerProvider =
+    StateNotifierProvider<VocabularySyncController, VocabularySyncState>((ref) {
+      return VocabularySyncController(ref);
+    });
+
+class VocabularySyncController extends StateNotifier<VocabularySyncState> {
+  VocabularySyncController(this._ref) : super(const VocabularySyncState.idle());
+
+  final Ref _ref;
+
+  Future<void> syncIfNeeded({bool force = false}) async {
+    if (state.isSyncing) return;
+
+    state = VocabularySyncState(
+      phase: VocabularySyncPhase.syncing,
+      result: state.result,
+    );
+
+    try {
+      final result = await _ref
+          .read(vocabularyRepositoryProvider)
+          .syncVocabularyIfNeeded(force: force);
+
+      if (result.didUpdate) {
+        _ref.invalidate(vocabularyByLevelProvider);
+        _ref.invalidate(vocabularyRangeProvider);
+        _ref.invalidate(prefetchVocabularyRangeProvider);
+        _ref.invalidate(prefetchVocabularyProvider);
+        _ref.invalidate(vocabularyByLevelAndTypeProvider);
+        _ref.invalidate(vocabularyCountByLevelProvider);
+        _ref.invalidate(allVocabularyProvider);
+      }
+
+      state = VocabularySyncState(
+        phase: result.hasBlockingFailures
+            ? VocabularySyncPhase.error
+            : result.usedCacheFallback
+            ? VocabularySyncPhase.cacheFallback
+            : VocabularySyncPhase.success,
+        result: result,
+      );
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        'Vocabulary sync failed',
+        tag: 'VocabularySync',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      state = VocabularySyncState(
+        phase: VocabularySyncPhase.error,
+        result: state.result,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+}
+
+// ============================================================================
 // Vocabulary Data Providers
 // ============================================================================
 

@@ -10,6 +10,8 @@ class BlockProgress extends Equatable {
   final int totalWords;
   final int completedWords;
   final int completionCount; // Number of times this block has been completed
+  final int hardCount;
+  final int easyCount;
   final DateTime lastStudied;
   final bool isCompleted;
 
@@ -22,6 +24,8 @@ class BlockProgress extends Equatable {
     required this.totalWords,
     required this.completedWords,
     required this.completionCount,
+    this.hardCount = 0,
+    this.easyCount = 0,
     required this.lastStudied,
     required this.isCompleted,
   });
@@ -40,6 +44,8 @@ class BlockProgress extends Equatable {
     int? totalWords,
     int? completedWords,
     int? completionCount,
+    int? hardCount,
+    int? easyCount,
     DateTime? lastStudied,
     bool? isCompleted,
   }) {
@@ -52,6 +58,8 @@ class BlockProgress extends Equatable {
       totalWords: totalWords ?? this.totalWords,
       completedWords: completedWords ?? this.completedWords,
       completionCount: completionCount ?? this.completionCount,
+      hardCount: hardCount ?? this.hardCount,
+      easyCount: easyCount ?? this.easyCount,
       lastStudied: lastStudied ?? this.lastStudied,
       isCompleted: isCompleted ?? this.isCompleted,
     );
@@ -67,6 +75,8 @@ class BlockProgress extends Equatable {
     totalWords,
     completedWords,
     completionCount,
+    hardCount,
+    easyCount,
     lastStudied,
     isCompleted,
   ];

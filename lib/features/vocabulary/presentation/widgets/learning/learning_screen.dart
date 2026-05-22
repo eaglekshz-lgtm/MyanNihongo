@@ -94,7 +94,7 @@ class _LearningScreenState extends ConsumerState<LearningScreen> {
       margin: const EdgeInsets.symmetric(horizontal: 24),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: cs.surface,
+        color: cs.learningActionBarSurface,
         borderRadius: BorderRadius.circular(28),
       ),
       child: Row(

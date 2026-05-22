@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:myan_nihongo/core/theme/app_theme.dart';
 import '../../../../core/routes/route_names.dart';
 import '../../../../core/routes/arguments/learning_mode_config_args.dart';
+import '../../../../core/widgets/mesh_background.dart';
 import '../widgets/level_card_widget.dart';
 
 class LevelSelectionPage extends StatelessWidget {
@@ -12,67 +13,69 @@ class LevelSelectionPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(title: const Text('Select JLPT Level'), centerTitle: true),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 8),
-              Center(
-                child: Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        Theme.of(context).colorScheme.bannerGradientStart,
-                        Theme.of(context).colorScheme.bannerGradientEnd,
-                      ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(22),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Theme.of(context).colorScheme.bannerGradientStart
-                            .withValues(alpha: 0.3),
-                        blurRadius: 20,
-                        offset: const Offset(0, 8),
+      body: MeshBackground(
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 8),
+                Center(
+                  child: Container(
+                    width: 72,
+                    height: 72,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          Theme.of(context).colorScheme.bannerGradientStart,
+                          Theme.of(context).colorScheme.bannerGradientEnd,
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
                       ),
-                    ],
+                      borderRadius: BorderRadius.circular(22),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Theme.of(context).colorScheme.bannerGradientStart
+                              .withValues(alpha: 0.3),
+                          blurRadius: 20,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: Icon(
+                      Icons.school,
+                      color: Theme.of(context).colorScheme.fixedWhite,
+                      size: 36,
+                    ),
                   ),
-                  child: Icon(
-                    Icons.school,
-                    color: Theme.of(context).colorScheme.fixedWhite,
-                    size: 36,
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  'Choose Your Level',
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
+                  textAlign: TextAlign.center,
                 ),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                'Choose Your Level',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: Theme.of(context).colorScheme.onSurface,
+                const SizedBox(height: 8),
+                Text(
+                  'Select the JLPT level you want to practice',
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.5),
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Select the JLPT level you want to practice',
-                style: TextStyle(
-                  fontSize: 15,
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.5),
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 32),
-              const Expanded(child: _LevelsList()),
-            ],
+                const SizedBox(height: 32),
+                const Expanded(child: _LevelsList()),
+              ],
+            ),
           ),
         ),
       ),

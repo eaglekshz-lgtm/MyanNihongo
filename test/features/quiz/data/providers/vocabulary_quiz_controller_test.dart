@@ -2,13 +2,18 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:myan_nihongo/features/quiz/data/providers/quiz_providers.dart';
 import 'package:myan_nihongo/features/quiz/data/providers/vocabulary_quiz_controller.dart';
 import 'package:myan_nihongo/features/vocabulary/data/models/block_progress_model.dart';
+import 'package:myan_nihongo/features/vocabulary/data/models/srs_progress_model.dart';
 import 'package:myan_nihongo/features/vocabulary/data/models/user_progress_model.dart';
 import 'package:myan_nihongo/features/vocabulary/data/models/vocabulary_filter.dart';
 import 'package:myan_nihongo/features/vocabulary/data/models/vocabulary_item_model.dart';
+import 'package:myan_nihongo/features/vocabulary/data/providers/srs_progress_provider.dart';
 import 'package:myan_nihongo/features/vocabulary/data/providers/vocabulary_provider.dart';
+import 'package:myan_nihongo/features/vocabulary/data/repositories/srs_progress_repository.dart';
 import 'package:myan_nihongo/features/vocabulary/data/repositories/vocabulary_repository.dart';
+import 'package:myan_nihongo/features/vocabulary/domain/services/srs_scheduler.dart';
 
 const config = VocabularyQuizConfig(
   level: 'N5',
@@ -39,11 +44,13 @@ void main() {
       expect(updated.showBurmeseMeaning, isTrue);
     });
 
-    test('selectAnswer scores once and saves progress', () async {
+    test('selectAnswer scores once and saves progress plus easy SRS', () async {
       final repository = _FakeVocabularyRepository();
+      final srsRepository = _FakeSrsProgressRepository();
       final container = _createContainer(
         vocabulary: _vocabularyItems(),
         repository: repository,
+        srsRepository: srsRepository,
       );
       addTearDown(container.dispose);
 
@@ -67,6 +74,45 @@ void main() {
       expect(repository.updatedVocabularyIds, [
         state.currentQuestion!.item.id.toString(),
       ]);
+      expect(srsRepository.reviews, hasLength(1));
+      expect(
+        srsRepository.reviews.single.vocabularyId,
+        state.currentQuestion!.item.id.toString(),
+      );
+      expect(srsRepository.reviews.single.rating, SrsRating.easy);
+      expect(srsRepository.reviews.single.level, 'N5');
+      expect(srsRepository.reviews.single.wordType, 'noun');
+    });
+
+    test('wrong answer saves hard SRS review', () async {
+      final repository = _FakeVocabularyRepository();
+      final srsRepository = _FakeSrsProgressRepository();
+      final container = _createContainer(
+        vocabulary: _vocabularyItems(),
+        repository: repository,
+        srsRepository: srsRepository,
+      );
+      addTearDown(container.dispose);
+
+      final notifier = container.read(
+        vocabularyQuizControllerProvider(config).notifier,
+      );
+      final loaded = await _readLoaded(container);
+      final itemId = loaded.currentQuestion!.item.id.toString();
+
+      final isCorrect = await notifier.selectAnswer('__wrong__');
+
+      final state = container
+          .read(vocabularyQuizControllerProvider(config))
+          .value!;
+
+      expect(isCorrect, isFalse);
+      expect(state.correctAnswers, 0);
+      expect(state.wrongAnswers, 1);
+      expect(repository.updatedVocabularyIds, [itemId]);
+      expect(srsRepository.reviews, hasLength(1));
+      expect(srsRepository.reviews.single.vocabularyId, itemId);
+      expect(srsRepository.reviews.single.rating, SrsRating.hard);
     });
 
     test('goToNextQuestion advances and reports completion', () async {
@@ -122,12 +168,19 @@ Future<VocabularyQuizState> _readLoaded(ProviderContainer container) async {
 ProviderContainer _createContainer({
   required List<VocabularyItemModel> vocabulary,
   _FakeVocabularyRepository? repository,
+  _FakeSrsProgressRepository? srsRepository,
 }) {
   return ProviderContainer(
     overrides: [
-      allVocabularyProvider.overrideWith((ref) async => vocabulary),
+      quizVocabularyProvider((
+        level: config.level,
+        limit: config.numberOfQuestions * 3,
+      )).overrideWith((ref) async => vocabulary),
       vocabularyRepositoryProvider.overrideWithValue(
         repository ?? _FakeVocabularyRepository(),
+      ),
+      srsProgressRepositoryProvider.overrideWithValue(
+        srsRepository ?? _FakeSrsProgressRepository(),
       ),
     ],
   );
@@ -175,6 +228,16 @@ class _FakeVocabularyRepository implements VocabularyRepository {
   final updatedVocabularyIds = <String>[];
 
   @override
+  Future<VocabularySyncResult> syncVocabularyIfNeeded({
+    bool force = false,
+  }) async => const VocabularySyncResult(
+    updatedLevels: [],
+    skippedLevels: [],
+    cacheFallbackLevels: [],
+    failedLevels: [],
+  );
+
+  @override
   Future<UserProgressModel> updateUserProgress(
     String vocabularyId,
     bool isCorrect,
@@ -202,6 +265,16 @@ class _FakeVocabularyRepository implements VocabularyRepository {
   @override
   Future<int> getVocabularyCountByLevel(String level) async =>
       throw UnimplementedError();
+
+  @override
+  Future<int> getQuizVocabularyCountByLevel(String? level) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<List<VocabularyItemModel>> getQuizVocabularyByLevel(
+    String? level, {
+    required int limit,
+  }) async => throw UnimplementedError();
 
   @override
   Future<List<VocabularyItemModel>> getVocabularyByLevelWithRange(
@@ -254,9 +327,69 @@ class _FakeVocabularyRepository implements VocabularyRepository {
     int totalWords, {
     String? wordType,
     bool isCompleted = false,
+    int hardCount = 0,
+    int easyCount = 0,
   }) async => throw UnimplementedError();
 
   @override
   Future<void> resetBlockProgress(String blockId) async =>
       throw UnimplementedError();
+}
+
+class _SrsReview {
+  const _SrsReview({
+    required this.vocabularyId,
+    required this.rating,
+    required this.level,
+    required this.wordType,
+  });
+
+  final String vocabularyId;
+  final SrsRating rating;
+  final String? level;
+  final String? wordType;
+}
+
+class _FakeSrsProgressRepository implements SrsProgressRepository {
+  final reviews = <_SrsReview>[];
+
+  @override
+  Future<SrsProgressModel?> getProgress(String vocabularyId) async => null;
+
+  @override
+  Future<List<SrsProgressModel>> getAllProgress() async => const [];
+
+  @override
+  Future<Map<String, SrsProgressModel>> getProgressMap() async => const {};
+
+  @override
+  Future<List<SrsProgressModel>> getDueProgress(DateTime now) async => const [];
+
+  @override
+  Future<int> getDueCount(DateTime now) async => 0;
+
+  @override
+  Future<SrsProgressModel> recordReview({
+    required String vocabularyId,
+    required SrsRating rating,
+    String? level,
+    String? wordType,
+    DateTime? now,
+  }) async {
+    reviews.add(
+      _SrsReview(
+        vocabularyId: vocabularyId,
+        rating: rating,
+        level: level,
+        wordType: wordType,
+      ),
+    );
+
+    return SrsProgressModel.newWord(
+      vocabularyId: vocabularyId,
+      level: level,
+      wordType: wordType,
+      now: now,
+    );
+  }
 }

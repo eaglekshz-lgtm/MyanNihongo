@@ -74,7 +74,9 @@ class MeaningLanguageSection extends ConsumerWidget {
               padding: const EdgeInsets.only(bottom: 12),
               child: InkWell(
                 onTap: () {
-                  ref.read(meaningLanguageProvider.notifier).state = language;
+                  ref
+                      .read(meaningLanguageProvider.notifier)
+                      .setLanguage(language);
                 },
                 borderRadius: BorderRadius.circular(8),
                 child: Container(

@@ -276,6 +276,12 @@ class AppTheme {
     letterSpacing: 0,
   );
 
+  static final TextStyle japaneseMinchoText = GoogleFonts.notoSerifJp(
+    fontSize: 24,
+    fontWeight: FontWeight.w500,
+    letterSpacing: 0,
+  );
+
   static final TextStyle burmeseText = GoogleFonts.notoSansMyanmar(
     fontSize: 20,
     fontWeight: FontWeight.w500,
@@ -1310,7 +1316,12 @@ extension ColorSchemeExtension on ColorScheme {
   Color get learningRecallHard => bookmarkActive;
 
   /// Recall choice "Easy" action color.
-  Color get learningRecallEasy => const Color(0xFF2E7D32);
+  Color get learningRecallEasy =>
+      brightness == Brightness.dark ? learningEasyFlash : const Color(0xFF2E7D32);
+
+  /// Bottom action bar background for learning screens.
+  Color get learningActionBarSurface =>
+      brightness == Brightness.dark ? const Color(0xFF111827) : surface;
 
   /// Learning swipe primary lift shadow alpha.
   double get learningSwipeLiftShadowAlpha =>

@@ -224,7 +224,7 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
                 fit: StackFit.expand,
                 children: [
                   // Static background slot — stays in place while card moves
-                  if (_isSwiping && _swipeProgress > 0.06)
+                  if (_isSwiping && _swipeProgress > 0.06 && widget.nextItem != null)
                     _buildBackgroundSlot(activeColor, cs),
                   // Moving card
                   Transform(
@@ -286,7 +286,7 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
   Widget _buildBackgroundSlot(Color color, ColorScheme cs) {
     final slotScale = 0.93 + (_swipeProgress * 0.07);
     final verticalOffset = 14.0 - (_swipeProgress * 14.0);
-    final nextItem = widget.nextItem;
+    final nextItem = widget.nextItem!;
 
     return Positioned.fill(
       child: Transform(
@@ -316,9 +316,7 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
               ),
             ],
           ),
-          child: nextItem != null
-              ? _buildNextCardPreview(nextItem)
-              : _buildEmptySlot(cs),
+          child: _buildNextCardPreview(nextItem),
         ),
       ),
     );
@@ -332,7 +330,7 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
       child: Center(
         child: Text(
           nextItem.word,
-          style: AppTheme.japaneseText.copyWith(
+          style: AppTheme.japaneseMinchoText.copyWith(
             fontSize: 52,
             fontWeight: FontWeight.w900,
             height: 1.1,
@@ -349,16 +347,6 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
     );
   }
 
-  /// Fallback empty slot when there's no next card.
-  Widget _buildEmptySlot(ColorScheme cs) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: cs.learningSwipeEmptySlotSurface,
-        borderRadius: BorderRadius.circular(_cardRadius),
-      ),
-      child: const SizedBox.expand(),
-    );
-  }
 
   Widget _buildDirectionOverlay(Color color, ColorScheme cs) {
     final overlayOpacity = _swipeProgress * cs.learningSwipeOverlayAlpha;
