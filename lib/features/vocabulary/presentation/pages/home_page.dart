@@ -2,15 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:hugeicons/hugeicons.dart';
+
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/enums/app_enums.dart';
 import '../../../../core/routes/arguments/listening_mode_args.dart';
 import '../../../../core/routes/arguments/vocabulary_learning_args.dart';
 import '../../../../core/routes/route_names.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/widgets/glass_container.dart';
-import '../../../../core/widgets/mesh_background.dart';
 import '../../data/models/block_progress_model.dart';
 import '../../data/providers/learning_stats_provider.dart';
 import '../../data/providers/srs_progress_provider.dart';
@@ -21,6 +19,14 @@ import '../widgets/streak_card_widget.dart';
 
 const int _homeDefaultBatchSize = 20;
 const String _homeDefaultLevel = 'N5';
+
+const Color _homeBackground = Color(0xFFEFF4FC);
+const Color _homeSurface = Color(0xFFFFFFFF);
+const Color _homePrimary = Color(0xFF121A7D);
+const Color _homeBlue = Color(0xFF3357D6);
+const Color _homeMuted = Color(0xFF6272B3);
+const Color _homeDivider = Color(0xFFE5EAF7);
+const double _homeMaxContentWidth = 430;
 
 final _continueStudySnapshotProvider =
     FutureProvider.autoDispose<_ContinueStudySnapshot?>((ref) async {
@@ -97,7 +103,6 @@ class _HomePageState extends ConsumerState<HomePage> {
   @override
   void initState() {
     super.initState();
-    // Check streak status when home page loads
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(userStreakProvider.notifier).checkStreakStatus();
       ref.read(vocabularySyncControllerProvider.notifier).syncIfNeeded();
@@ -213,68 +218,74 @@ class _HomePageState extends ConsumerState<HomePage> {
     final dailyStatsAsync = ref.watch(dailyLearningStatsProvider);
 
     return Scaffold(
-      body: MeshBackground(
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const _WelcomeHeader(),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Streak Card
-                    const StreakCardWidget(),
-                    const SizedBox(height: 24),
-                    const _HomeSectionHeader(title: 'Today', label: 'Goal'),
-                    const SizedBox(height: 12),
-                    _DailyGoalCard(
-                      statsAsync: dailyStatsAsync,
-                      onTap: () => unawaited(
-                        _showDailyGoalPicker(
-                          dailyStatsAsync.valueOrNull?.dailyGoalWords ??
-                              AppConstants.defaultDailyGoalWords,
+      backgroundColor: _homeBackground,
+      bottomNavigationBar: const _HomeBottomNavigation(),
+      body: SafeArea(
+        bottom: false,
+        child: LayoutBuilder(
+          builder: (context, _) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 104),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: _homeMaxContentWidth,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const _WelcomeHeader(),
+                      const SizedBox(height: 18),
+                      const StreakCardWidget(),
+                      const SizedBox(height: 16),
+                      const _HomeSectionHeader(title: 'Today'),
+                      const SizedBox(height: 10),
+                      _DailyGoalCard(
+                        statsAsync: dailyStatsAsync,
+                        onTap: () => unawaited(
+                          _showDailyGoalPicker(
+                            dailyStatsAsync.valueOrNull?.dailyGoalWords ??
+                                AppConstants.defaultDailyGoalWords,
+                          ),
                         ),
                       ),
-                    ),
-                    if (continueSnapshot.valueOrNull != null) ...[
-                      const SizedBox(height: 14),
-                      _ContinueStudyingCard(
-                        snapshot: continueSnapshot.valueOrNull!,
-                        onTap: () => unawaited(
-                          _openContinueStudy(continueSnapshot.valueOrNull!),
+                      if (continueSnapshot.valueOrNull != null) ...[
+                        const SizedBox(height: 14),
+                        _ContinueStudyingCard(
+                          snapshot: continueSnapshot.valueOrNull!,
+                          onTap: () => unawaited(
+                            _openContinueStudy(continueSnapshot.valueOrNull!),
+                          ),
                         ),
+                      ],
+                      const SizedBox(height: 26),
+                      const _HomeSectionHeader(title: 'Review'),
+                      const SizedBox(height: 10),
+                      _DueReviewCard(
+                        dueCountAsync: dueCountAsync,
+                        onTap: () => unawaited(_openDueReview()),
+                      ),
+                      const SizedBox(height: 12),
+                      _WeakWordsCard(
+                        weakCountAsync: weakWordsCountAsync,
+                        onTap: () => unawaited(_openWeakWords()),
+                      ),
+                      const SizedBox(height: 22),
+                      _StudyModesSection(
+                        onFlashcards: () => unawaited(_openFlashcards()),
+                        onQuiz: () => unawaited(_openQuiz()),
+                        onListening: () => unawaited(_openListening()),
+                      ),
+                      const SizedBox(height: 22),
+                      _LibrarySection(
+                        onBookmarks: () => unawaited(_openBookmarks()),
                       ),
                     ],
-                    const SizedBox(height: 26),
-                    const _HomeSectionHeader(title: 'Review', label: 'SRS'),
-                    const SizedBox(height: 12),
-                    _DueReviewCard(
-                      dueCountAsync: dueCountAsync,
-                      onTap: () => unawaited(_openDueReview()),
-                    ),
-                    const SizedBox(height: 12),
-                    _WeakWordsCard(
-                      weakCountAsync: weakWordsCountAsync,
-                      onTap: () => unawaited(_openWeakWords()),
-                    ),
-                    const SizedBox(height: 28),
-                    _StudyModesSection(
-                      onFlashcards: () => unawaited(_openFlashcards()),
-                      onQuiz: () => unawaited(_openQuiz()),
-                      onListening: () => unawaited(_openListening()),
-                    ),
-                    const SizedBox(height: 28),
-                    _LibrarySection(
-                      onBookmarks: () => unawaited(_openBookmarks()),
-                    ),
-                    const SizedBox(height: 34),
-                  ],
+                  ),
                 ),
               ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
@@ -286,12 +297,10 @@ class _WelcomeHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusBarHeight = MediaQuery.of(context).padding.top;
     final hour = DateTime.now().hour;
-    final cs = Theme.of(context).colorScheme;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, statusBarHeight + 24, 20, 24),
+      padding: const EdgeInsets.only(top: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -299,37 +308,36 @@ class _WelcomeHeader extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
-                padding: const EdgeInsets.all(10),
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
-                  color: cs.surfaceContainerHigh.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: cs.outlineVariant.withValues(alpha: 0.3),
-                    width: 1,
-                  ),
+                  color: _homeSurface,
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: _softShadow,
                 ),
-                child: const Text('👋', style: TextStyle(fontSize: 20)),
+                alignment: Alignment.center,
+                child: const Text('👋', style: TextStyle(fontSize: 22)),
               ),
               _TimeBasedGreetingBadge(hour: hour),
             ],
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 18),
           Text(
-            'Welcome Back! 🎌',
-            style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-              color: cs.onSurface,
-              fontWeight: FontWeight.w800,
-              fontSize: 32,
-              letterSpacing: -1.0,
+            'Welcome back! 🎯',
+            style: AppTheme.titleLarge.copyWith(
+              color: _homePrimary,
+              fontSize: 25,
+              fontWeight: FontWeight.w900,
+              height: 1.1,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 4),
           Text(
             'Ready to continue your Japanese journey',
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              color: cs.onSurfaceVariant.withValues(alpha: 0.85),
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
+            style: AppTheme.bodyMedium.copyWith(
+              color: _homeMuted,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
@@ -351,105 +359,31 @@ class _TimeBasedGreetingBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
       decoration: BoxDecoration(
-        color: cs.surfaceContainerHigh.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: cs.outlineVariant.withValues(alpha: 0.3),
-          width: 1,
-        ),
+        color: _homeSurface,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: _softShadow,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _PulsingDot(color: cs.primary),
-          const SizedBox(width: 8),
-          Text(
-            _greeting,
-            style: AppTheme.bodyMedium.copyWith(
-              color: cs.onSurface,
-              fontWeight: FontWeight.w700,
-              fontSize: 13,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PulsingDot extends StatefulWidget {
-  final Color color;
-
-  const _PulsingDot({required this.color});
-
-  @override
-  State<_PulsingDot> createState() => _PulsingDotState();
-}
-
-class _PulsingDotState extends State<_PulsingDot>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2000),
-    )..repeat();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 12,
-      height: 12,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          AnimatedBuilder(
-            animation: _controller,
-            builder: (context, child) {
-              return Transform.scale(
-                scale: 1.0 + (_controller.value * 1.5),
-                child: Opacity(
-                  opacity: (1.0 - _controller.value) * 0.7,
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: widget.color.withValues(alpha: 0.6),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
           Container(
             width: 7,
             height: 7,
-            decoration: BoxDecoration(
-              color: widget.color,
+            decoration: const BoxDecoration(
+              color: Color(0xFF2C9BFF),
               shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: widget.color.withValues(alpha: 0.4),
-                  blurRadius: 3,
-                  spreadRadius: 0.5,
-                ),
-              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            _greeting,
+            style: AppTheme.bodySmall.copyWith(
+              color: _homePrimary,
+              fontSize: 13,
+              fontWeight: FontWeight.w900,
             ),
           ),
         ],
@@ -460,44 +394,19 @@ class _PulsingDotState extends State<_PulsingDot>
 
 class _HomeSectionHeader extends StatelessWidget {
   final String title;
-  final String label;
 
-  const _HomeSectionHeader({required this.title, required this.label});
+  const _HomeSectionHeader({required this.title});
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            style: AppTheme.titleLarge.copyWith(
-              color: cs.onSurface,
-              fontSize: 22,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: cs.homeFeatureSurface,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.5)),
-          ),
-          child: Text(
-            label,
-            style: AppTheme.bodySmall.copyWith(
-              color: cs.onSurfaceVariant,
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-      ],
+    return Text(
+      title,
+      style: AppTheme.titleMedium.copyWith(
+        color: _homePrimary,
+        fontSize: 19,
+        fontWeight: FontWeight.w900,
+        height: 1.1,
+      ),
     );
   }
 }
@@ -510,147 +419,117 @@ class _DailyGoalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     final stats = statsAsync.valueOrNull;
     final isLoading = statsAsync.isLoading && stats == null;
     final studiedToday = stats?.studiedToday ?? 0;
     final dailyGoal =
         stats?.dailyGoalWords ?? AppConstants.defaultDailyGoalWords;
-    final progress = stats?.dailyProgress ?? 0.0;
     final hasMetGoal = stats?.hasMetGoal ?? false;
     final dueCount = stats?.dueReviewCount ?? 0;
     final trackedWords = stats?.trackedWords ?? 0;
-    final accent = hasMetGoal ? cs.success : cs.primary;
-    final title = hasMetGoal ? 'Daily Goal Complete' : 'Daily Goal';
+    final remaining = dailyGoal - studiedToday > 0
+        ? dailyGoal - studiedToday
+        : 0;
     final subtitle = isLoading
         ? 'Checking today\'s progress...'
         : hasMetGoal
         ? 'Nice work. You reached today\'s target.'
-        : '${dailyGoal - studiedToday > 0 ? dailyGoal - studiedToday : 0} more ${dailyGoal - studiedToday == 1 ? 'word' : 'words'} to reach today\'s goal';
+        : '$remaining more ${remaining == 1 ? 'word' : 'words'} to reach today\'s goal';
 
-    return GlassContainer(
-      borderRadius: BorderRadius.circular(24),
-      tintColor: accent,
-      tintOpacity: 0.06,
-      borderColor: accent.withValues(alpha: 0.22),
-      borderWidth: 1.1,
-      shadow: true,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(24),
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+    return _FlatCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const _IconTile(
+                icon: Icons.track_changes_rounded,
+                color: _homeBlue,
+                background: Color(0xFFE9EEFF),
+              ),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        color: accent.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(17),
-                      ),
-                      child: Center(
-                        child: HugeIcon(
-                          icon: hasMetGoal
-                              ? HugeIcons.strokeRoundedCheckmarkCircle01
-                              : HugeIcons.strokeRoundedTarget02,
-                          color: accent,
-                          size: 28,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            style: AppTheme.titleMedium.copyWith(
-                              color: cs.onSurface,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            subtitle,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTheme.bodySmall.copyWith(
-                              color: cs.onSurfaceVariant.withValues(alpha: 0.72),
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 12),
                     Text(
-                      '$studiedToday/$dailyGoal',
-                      style: AppTheme.titleLarge.copyWith(
-                        color: accent,
-                        fontSize: 22,
+                      hasMetGoal ? 'Daily Goal Complete' : 'Daily Goal',
+                      style: AppTheme.titleMedium.copyWith(
+                        color: _homePrimary,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                        height: 1.1,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.bodySmall.copyWith(
+                        color: _homeMuted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        height: 1.15,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              RichText(
+                text: TextSpan(
+                  style: AppTheme.titleMedium.copyWith(
+                    color: _homePrimary,
+                    fontSize: 23,
+                    fontWeight: FontWeight.w900,
+                    height: 1,
+                  ),
+                  children: [
+                    TextSpan(text: studiedToday.toString()),
+                    TextSpan(
+                      text: '/$dailyGoal',
+                      style: AppTheme.bodySmall.copyWith(
+                        color: _homeMuted,
+                        fontSize: 13,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 18),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(99),
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween<double>(begin: 0, end: progress),
-                    duration: const Duration(milliseconds: 500),
-                    curve: Curves.easeOutCubic,
-                    builder: (context, value, _) {
-                      return LinearProgressIndicator(
-                        value: value,
-                        minHeight: 8,
-                        backgroundColor: cs.surfaceContainerHighest,
-                        valueColor: AlwaysStoppedAnimation<Color>(accent),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _DailyGoalMetric(
-                        label: 'Today',
-                        value: studiedToday.toString(),
-                        color: accent,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _DailyGoalMetric(
-                        label: 'Due',
-                        value: dueCount.toString(),
-                        color: dueCount > 0 ? cs.warning : cs.primary,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _DailyGoalMetric(
-                        label: 'Tracked',
-                        value: trackedWords.toString(),
-                        color: cs.primary,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: _DailyGoalMetric(
+                  label: 'Today',
+                  value: studiedToday.toString(),
+                  color: _homePrimary,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _DailyGoalMetric(
+                  label: 'Due',
+                  value: dueCount.toString(),
+                  color: const Color(0xFFFF9800),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _DailyGoalMetric(
+                  label: 'Tracked',
+                  value: trackedWords.toString(),
+                  color: _homePrimary,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -706,15 +585,14 @@ class _DailyGoalMetric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      height: 58,
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(16),
+        color: const Color(0xFFF4F6FE),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
             value,
@@ -722,19 +600,21 @@ class _DailyGoalMetric extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: AppTheme.titleMedium.copyWith(
               color: color,
-              fontSize: 17,
+              fontSize: 19,
               fontWeight: FontWeight.w900,
+              height: 1,
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 5),
           Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTheme.bodySmall.copyWith(
-              color: cs.onSurfaceVariant.withValues(alpha: 0.70),
+              color: _homeMuted,
               fontSize: 11,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
+              height: 1,
             ),
           ),
         ],
@@ -751,115 +631,79 @@ class _ContinueStudyingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     final data = snapshot;
     final safeTotal = data.totalWords <= 0
         ? _homeDefaultBatchSize
         : data.totalWords;
-    final progress = (data.completedWords / safeTotal).clamp(0.0, 1.0);
     final modeName =
         CardStyle.fromCode(data.learningMode)?.displayName ?? 'Recall Mode';
 
-    return GlassContainer(
-      borderRadius: BorderRadius.circular(24),
-      tintColor: cs.primary,
-      tintOpacity: 0.06,
-      borderColor: cs.primary.withValues(alpha: 0.26),
-      borderWidth: 1.2,
-      shadow: true,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(24),
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Row(
+    return _FlatCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          const _IconTile(
+            icon: Icons.space_dashboard_outlined,
+            color: _homeBlue,
+            background: Color(0xFFE9EEFF),
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 58,
-                  height: 58,
-                  decoration: BoxDecoration(
-                    color: cs.primary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: Center(
-                    child: HugeIcon(
-                      icon: HugeIcons.strokeRoundedBookOpen01,
-                      color: cs.primary,
-                      size: 30,
-                    ),
+                Text(
+                  'CONTINUE STUDYING',
+                  style: AppTheme.bodySmall.copyWith(
+                    color: _homeBlue,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900,
+                    height: 1,
                   ),
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Continue Studying',
-                        style: AppTheme.bodySmall.copyWith(
-                          color: cs.onSurface.withValues(alpha: 0.62),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        'Set ${data.blockNumber} · ${data.completedWords}/$safeTotal words · ${data.level}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.titleMedium.copyWith(
-                          color: cs.onSurface,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        modeName,
-                        style: AppTheme.bodySmall.copyWith(
-                          color: cs.onSurfaceVariant.withValues(alpha: 0.72),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(99),
-                        child: Container(
-                          height: 6,
-                          color: cs.surfaceContainerHighest,
-                          alignment: Alignment.centerLeft,
-                          child: FractionallySizedBox(
-                            widthFactor: progress,
-                            child: Container(color: cs.primary),
-                          ),
-                        ),
-                      ),
-                    ],
+                const SizedBox(height: 4),
+                Text(
+                  'Set ${data.blockNumber} · ${data.completedWords}/$safeTotal words · ${data.level}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.titleMedium.copyWith(
+                    color: _homePrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                    height: 1.05,
                   ),
                 ),
-                const SizedBox(width: 14),
-                Container(
-                  width: 58,
-                  height: 58,
-                  decoration: BoxDecoration(
-                    color: cs.primary.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: HugeIcon(
-                      icon: HugeIcons.strokeRoundedPlay,
-                      color: cs.primary,
-                      size: 34,
-                    ),
+                const SizedBox(height: 4),
+                Text(
+                  modeName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.bodySmall.copyWith(
+                    color: _homeMuted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    height: 1,
                   ),
                 ),
               ],
             ),
           ),
-        ),
+          const SizedBox(width: 12),
+          Container(
+            width: 42,
+            height: 42,
+            decoration: const BoxDecoration(
+              color: _homePrimary,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.play_arrow_rounded,
+              color: Colors.white,
+              size: 28,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -873,109 +717,24 @@ class _DueReviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     final dueCount = dueCountAsync.valueOrNull ?? 0;
     final isLoading = dueCountAsync.isLoading;
     final hasDueWords = dueCount > 0;
-    final accent = hasDueWords ? cs.warning : cs.primary;
-    final title = hasDueWords ? 'Review Due Words' : 'Review Queue';
     final subtitle = isLoading
         ? 'Checking due words...'
         : hasDueWords
         ? '$dueCount ${dueCount == 1 ? 'word' : 'words'} ready for review'
         : 'All caught up for now';
 
-    return GlassContainer(
-      borderRadius: BorderRadius.circular(24),
-      tintColor: accent,
-      tintOpacity: 0.06,
-      borderColor: accent.withValues(alpha: 0.25),
-      borderWidth: 1.1,
-      shadow: true,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(24),
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Row(
-              children: [
-                Container(
-                  width: 58,
-                  height: 58,
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.22),
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: Center(
-                    child: HugeIcon(
-                      icon: HugeIcons.strokeRoundedNotebook,
-                      color: accent,
-                      size: 30,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: AppTheme.titleMedium.copyWith(
-                          color: cs.onSurface,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        subtitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.bodySmall.copyWith(
-                          color: cs.onSurfaceVariant.withValues(alpha: 0.72),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 14),
-                if (isLoading)
-                  SizedBox(
-                    width: 30,
-                    height: 30,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.4,
-                      color: accent,
-                    ),
-                  )
-                else
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.18),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Center(
-                      child: HugeIcon(
-                        icon: hasDueWords
-                            ? HugeIcons.strokeRoundedPlay
-                            : HugeIcons.strokeRoundedCheckmarkCircle02,
-                        color: accent,
-                        size: 28,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return _ActionListCard(
+      icon: Icons.grid_view_rounded,
+      title: hasDueWords ? 'Review Due Words' : 'Review Queue',
+      subtitle: subtitle,
+      color: const Color(0xFFFF6A00),
+      background: const Color(0xFFFFF3E4),
+      iconBackground: const Color(0xFFFFDDA9),
+      onTap: onTap,
+      isLoading: isLoading,
     );
   }
 }
@@ -988,108 +747,24 @@ class _WeakWordsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     final weakCount = weakCountAsync.valueOrNull ?? 0;
     final isLoading = weakCountAsync.isLoading;
     final hasWeakWords = weakCount > 0;
-    final accent = hasWeakWords ? cs.error : cs.primary;
     final subtitle = isLoading
         ? 'Checking mistake history...'
         : hasWeakWords
         ? '$weakCount ${weakCount == 1 ? 'word' : 'words'} need attention'
         : 'No repeated mistakes yet';
 
-    return GlassContainer(
-      borderRadius: BorderRadius.circular(24),
-      tintColor: accent,
-      tintOpacity: 0.06,
-      borderColor: accent.withValues(alpha: 0.25),
-      borderWidth: 1.1,
-      shadow: true,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(24),
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Row(
-              children: [
-                Container(
-                  width: 58,
-                  height: 58,
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.20),
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: Center(
-                    child: HugeIcon(
-                      icon: HugeIcons.strokeRoundedBrain,
-                      color: accent,
-                      size: 30,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Weak Words',
-                        style: AppTheme.titleMedium.copyWith(
-                          color: cs.onSurface,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        subtitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.bodySmall.copyWith(
-                          color: cs.onSurfaceVariant.withValues(alpha: 0.72),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 14),
-                if (isLoading)
-                  SizedBox(
-                    width: 30,
-                    height: 30,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.4,
-                      color: accent,
-                    ),
-                  )
-                else
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.18),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Center(
-                      child: HugeIcon(
-                        icon: hasWeakWords
-                            ? HugeIcons.strokeRoundedArrowRight01
-                            : HugeIcons.strokeRoundedCheckmarkCircle02,
-                        color: accent,
-                        size: 24,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return _ActionListCard(
+      icon: Icons.delete_outline_rounded,
+      title: 'Weak Words',
+      subtitle: subtitle,
+      color: const Color(0xFFD92735),
+      background: const Color(0xFFFFECEF),
+      iconBackground: const Color(0xFFFFD3D8),
+      onTap: onTap,
+      isLoading: isLoading,
     );
   }
 }
@@ -1107,128 +782,32 @@ class _StudyModesSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _HomeSectionHeader(title: 'Study Modes', label: '3 modes'),
-        const SizedBox(height: 14),
-        _FeaturedStudyModeCard(
-          icon: HugeIcons.strokeRoundedLayers01,
+        const _HomeSectionHeader(title: 'Study Modes'),
+        const SizedBox(height: 10),
+        _StudyModeRow(
+          icon: Icons.desktop_windows_outlined,
           title: 'Flashcards',
-          subtitle: 'Learn words with recall and absorb card modes',
-          accent: cs.primary,
+          subtitle: 'Learn with recall and absorb modes',
           onTap: onFlashcards,
         ),
-        const SizedBox(height: 12),
-        _FeaturedStudyModeCard(
-          icon: HugeIcons.strokeRoundedPencilEdit01,
+        const SizedBox(height: 10),
+        _StudyModeRow(
+          icon: Icons.edit_square,
           title: 'Quiz',
           subtitle: 'Test meaning and reading',
-          accent: cs.primary,
           onTap: onQuiz,
         ),
-        const SizedBox(height: 12),
-        _FeaturedStudyModeCard(
-          icon: HugeIcons.strokeRoundedVolumeHigh,
+        const SizedBox(height: 10),
+        _StudyModeRow(
+          icon: Icons.volume_up_outlined,
           title: 'Listening',
           subtitle: 'Train your ear',
-          accent: cs.primary,
           onTap: onListening,
         ),
       ],
-    );
-  }
-}
-
-class _FeaturedStudyModeCard extends StatelessWidget {
-  final List<List<dynamic>> icon;
-  final String title;
-  final String subtitle;
-  final Color accent;
-  final VoidCallback onTap;
-
-  const _FeaturedStudyModeCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.accent,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
-    return GlassContainer(
-      borderRadius: BorderRadius.circular(24),
-      tintColor: accent,
-      tintOpacity: 0.06,
-      borderColor: cs.outlineVariant.withValues(alpha: 0.4),
-      borderWidth: 1.1,
-      shadow: true,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(24),
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Row(
-              children: [
-                Container(
-                  width: 62,
-                  height: 62,
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Center(
-                    child: HugeIcon(icon: icon, color: accent, size: 32),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.titleMedium.copyWith(
-                          color: cs.onSurface,
-                          fontSize: 19,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        subtitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.bodySmall.copyWith(
-                          color: cs.onSurfaceVariant.withValues(alpha: 0.75),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                HugeIcon(
-                  icon: HugeIcons.strokeRoundedArrowRight01,
-                  color: accent,
-                  size: 24,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -1240,18 +819,15 @@ class _LibrarySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _HomeSectionHeader(title: 'Library', label: 'Saved'),
-        const SizedBox(height: 14),
-        _LibraryActionCard(
-          icon: HugeIcons.strokeRoundedBookmark01,
+        const _HomeSectionHeader(title: 'Library'),
+        const SizedBox(height: 10),
+        _StudyModeRow(
+          icon: Icons.bookmark_outline_rounded,
           title: 'Bookmarks',
           subtitle: 'Saved vocabulary for quick review',
-          accent: cs.secondary,
           onTap: onBookmarks,
         ),
       ],
@@ -1259,195 +835,256 @@ class _LibrarySection extends StatelessWidget {
   }
 }
 
-class _LibraryActionCard extends StatelessWidget {
-  final List<List<dynamic>> icon;
+class _ActionListCard extends StatelessWidget {
+  final IconData icon;
   final String title;
   final String subtitle;
-  final Color accent;
+  final Color color;
+  final Color background;
+  final Color iconBackground;
   final VoidCallback onTap;
+  final bool isLoading;
 
-  const _LibraryActionCard({
+  const _ActionListCard({
     required this.icon,
     required this.title,
     required this.subtitle,
-    required this.accent,
+    required this.color,
+    required this.background,
+    required this.iconBackground,
     required this.onTap,
+    required this.isLoading,
   });
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
-    return GlassContainer(
-      borderRadius: BorderRadius.circular(24),
-      tintColor: accent,
-      tintOpacity: 0.06,
-      borderColor: accent.withValues(alpha: 0.22),
-      borderWidth: 1.1,
-      shadow: true,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(24),
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Row(
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: Center(
-                    child: HugeIcon(icon: icon, color: accent, size: 29),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.titleMedium.copyWith(
-                          color: cs.onSurface,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        subtitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.bodySmall.copyWith(
-                          color: cs.onSurfaceVariant.withValues(alpha: 0.72),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 14),
-                HugeIcon(
-                  icon: HugeIcons.strokeRoundedArrowRight01,
-                  color: accent,
-                  size: 24,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _StudyModeCard extends StatelessWidget {
-  final List<List<dynamic>> icon;
-  final String title;
-  final String subtitle;
-  final Color accent;
-  final VoidCallback? onTap;
-
-  const _StudyModeCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.accent,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final effectiveAccent = accent;
-
-    return GlassContainer(
-      borderRadius: BorderRadius.circular(24),
-      tintColor: effectiveAccent,
-      tintOpacity: 0.06,
-      borderColor: cs.outlineVariant.withValues(alpha: 0.4),
-      borderWidth: 1.1,
-      shadow: true,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(24),
-          child: Padding(
-            padding: const EdgeInsets.all(18),
+    return _FlatCard(
+      color: background,
+      onTap: onTap,
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          _IconTile(icon: icon, color: color, background: iconBackground),
+          const SizedBox(width: 13),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            width: 56,
-                            height: 56,
-                            decoration: BoxDecoration(
-                              color: effectiveAccent.withValues(alpha: 0.10),
-                              borderRadius: BorderRadius.circular(18),
-                            ),
-                            child: Center(
-                              child: HugeIcon(
-                                icon: icon,
-                                color: effectiveAccent,
-                                size: 30,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const Spacer(),
                 Text(
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.titleMedium.copyWith(
-                    color: cs.onSurface,
-                    fontSize: 18,
+                    color: color,
+                    fontSize: 16,
                     fontWeight: FontWeight.w900,
+                    height: 1.1,
                   ),
                 ),
-                const SizedBox(height: 8),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        subtitle,
-                        maxLines: 2,
-                        softWrap: true,
-                        style: AppTheme.bodySmall.copyWith(
-                          color: cs.onSurfaceVariant.withValues(alpha: 0.72),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    HugeIcon(
-                      icon: HugeIcons.strokeRoundedArrowRight01,
-                      color: effectiveAccent,
-                      size: 20,
-                    ),
-                  ],
+                const SizedBox(height: 5),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.bodySmall.copyWith(
+                    color: const Color(0xFF8E8E98),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    height: 1,
+                  ),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          if (isLoading)
+            SizedBox(
+              width: 30,
+              height: 30,
+              child: CircularProgressIndicator(strokeWidth: 2, color: color),
+            )
+          else
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.14),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.chevron_right_rounded, color: color, size: 23),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StudyModeRow extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const _StudyModeRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return _FlatCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          _IconTile(
+            icon: icon,
+            color: _homeBlue,
+            background: const Color(0xFFE9EEFF),
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.titleMedium.copyWith(
+                    color: _homePrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                    height: 1.1,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.bodySmall.copyWith(
+                    color: _homeMuted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    height: 1,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          const Icon(Icons.chevron_right_rounded, color: _homeBlue, size: 23),
+        ],
+      ),
+    );
+  }
+}
+
+class _FlatCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final VoidCallback? onTap;
+  final Color color;
+
+  const _FlatCard({
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.onTap,
+    this.color = _homeSurface,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: color,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          width: double.infinity,
+          padding: padding,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: _softShadow,
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+class _IconTile extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final Color background;
+
+  const _IconTile({
+    required this.icon,
+    required this.color,
+    required this.background,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 46,
+      height: 46,
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(icon, color: color, size: 24),
+    );
+  }
+}
+
+class _HomeBottomNavigation extends StatelessWidget {
+  const _HomeBottomNavigation();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: _homeSurface,
+        border: Border(top: BorderSide(color: _homeDivider, width: 1)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 66,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _homeMaxContentWidth),
+              child: const Row(
+                children: [
+                  _BottomNavItem(
+                    icon: Icons.home_outlined,
+                    activeIcon: Icons.home_rounded,
+                    label: 'Home',
+                    isActive: true,
+                  ),
+                  _BottomNavItem(
+                    icon: Icons.menu_book_outlined,
+                    activeIcon: Icons.menu_book_rounded,
+                    label: 'Study',
+                  ),
+                  _BottomNavItem(
+                    icon: Icons.monitor_heart_outlined,
+                    activeIcon: Icons.monitor_heart_rounded,
+                    label: 'Progress',
+                  ),
+                  _BottomNavItem(
+                    icon: Icons.person_outline_rounded,
+                    activeIcon: Icons.person_rounded,
+                    label: 'Profile',
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -1455,3 +1092,59 @@ class _StudyModeCard extends StatelessWidget {
     );
   }
 }
+
+class _BottomNavItem extends StatelessWidget {
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+  final bool isActive;
+
+  const _BottomNavItem({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+    this.isActive = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isActive ? _homePrimary : _homeMuted;
+
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: isActive,
+        label: label,
+        child: InkWell(
+          onTap: () {},
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(isActive ? activeIcon : icon, color: color, size: 24),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTheme.bodySmall.copyWith(
+                  color: color,
+                  fontSize: 11,
+                  fontWeight: isActive ? FontWeight.w900 : FontWeight.w700,
+                  height: 1,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+List<BoxShadow> get _softShadow => [
+  BoxShadow(
+    color: const Color(0xFF7283B1).withValues(alpha: 0.08),
+    blurRadius: 14,
+    offset: const Offset(0, 6),
+  ),
+];

@@ -509,7 +509,7 @@ class _CompletionActions extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  HugeIcon(
+                  const HugeIcon(
                     icon: HugeIcons.strokeRoundedRefresh,
                     color: Colors.white,
                     size: 18,
