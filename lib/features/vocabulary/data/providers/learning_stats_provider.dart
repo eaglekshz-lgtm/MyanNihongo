@@ -34,6 +34,9 @@ class DailyLearningStats {
 
 final dailyLearningStatsProvider =
     FutureProvider.autoDispose<DailyLearningStats>((ref) async {
+      ref.watch(userProgressWatchProvider);
+      ref.watch(srsProgressWatchProvider);
+
       final prefs = ref.read(appPreferencesBoxProvider);
       final userProgressBox = ref.read(userProgressBoxProvider);
       final srsProgressBox = ref.read(srsProgressBoxProvider);

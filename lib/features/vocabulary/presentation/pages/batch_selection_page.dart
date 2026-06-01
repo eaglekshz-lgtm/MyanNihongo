@@ -3,14 +3,55 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:myan_nihongo/core/enums/app_enums.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/premium_surface.dart';
 import '../../../../core/routes/route_names.dart';
 import '../../../../core/routes/arguments/batch_selection_args.dart';
 import '../../../../core/routes/arguments/vocabulary_learning_args.dart';
 import '../../data/providers/vocabulary_provider.dart';
 import '../../data/models/block_progress_model.dart';
-import '../../../../core/widgets/mesh_background.dart';
+
+const Color _batchBackground = PremiumColors.ink;
+const Color _batchInk = PremiumColors.text;
+const Color _batchMuted = PremiumColors.textMuted;
+const Color _batchQuiet = PremiumColors.textMuted;
+const Color _batchDivider = PremiumColors.border;
+const Color _batchCompletedSurface = PremiumColors.panelElevated;
+const Color _batchCompletedBorder = Color(0xFF31542D);
+const Color _batchCompletedChip = Color(0xFF152A13);
+const Color _batchCompletedInk = AppColors.greenLight;
+const Color _batchActiveSurface = Color(0xFF151E12);
+const Color _batchActiveBorder = AppColors.greenLight;
+const Color _batchActiveChip = Color(0xFF203B1D);
+const Color _batchActiveInk = AppColors.greenLight;
+const Color _batchLockedSurface = PremiumColors.panel;
+const Color _batchLockedBorder = PremiumColors.border;
+const Color _batchLockedChip = PremiumColors.panelSoft;
+const Color _batchLockedTitle = PremiumColors.textMuted;
+const Color _batchLockedText = Color(0xFF5C554B);
+final String _batchDisplayFont = AppTheme.interFontFamily;
+final String _batchTextFont = AppTheme.interFontFamily;
+final List<String> _batchFontFallback = [
+  AppTheme.notoSansJpFontFamily,
+  AppTheme.notoSansMyanmarFontFamily,
+  'Arial',
+  'sans-serif',
+];
+const double _batchGridSpacing = 10;
+const double _batchGridCompactBreakpoint = 560;
+const double _batchGridTargetTileWidth = 174;
+
+int _batchGridColumnCount(double availableWidth) {
+  if (availableWidth < _batchGridCompactBreakpoint) return 2;
+
+  final count =
+      ((availableWidth + _batchGridSpacing) /
+              (_batchGridTargetTileWidth + _batchGridSpacing))
+          .floor();
+  return count < 2 ? 2 : count;
+}
 
 class BatchSelectionPage extends ConsumerWidget {
   const BatchSelectionPage({super.key});
@@ -35,115 +76,151 @@ class BatchSelectionPage extends ConsumerWidget {
       )),
     );
 
-    final cs = Theme.of(context).colorScheme;
-
-    return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      appBar: AppBar(
-        title: Text(
-          '${level.toUpperCase()} Vocabulary',
-          style: const TextStyle(fontWeight: FontWeight.bold),
+    return Theme(
+      data: Theme.of(context).copyWith(
+        textTheme: Theme.of(context).textTheme.apply(
+          fontFamily: _batchTextFont,
+          fontFamilyFallback: _batchFontFallback,
         ),
-        centerTitle: true,
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        elevation: 0,
-        leading: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: InkWell(
-            onTap: () => Navigator.of(context).pop(),
-            borderRadius: BorderRadius.circular(30),
-            child: Container(
-              decoration: BoxDecoration(
-                color: cs.batchBackButtonSurface,
-                shape: BoxShape.circle,
+      ),
+      child: DefaultTextStyle.merge(
+        style: TextStyle(
+          fontFamily: _batchTextFont,
+          fontFamilyFallback: _batchFontFallback,
+          letterSpacing: 0,
+        ),
+        child: Scaffold(
+          backgroundColor: _batchBackground,
+          appBar: AppBar(
+            title: Text(
+              '${level.toUpperCase()} Vocabulary',
+              style: AppTheme.titleLarge.copyWith(
+                fontFamily: _batchDisplayFont,
+                fontFamilyFallback: _batchFontFallback,
+                color: _batchInk,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0,
               ),
-              child: Icon(
-                Icons.chevron_left,
-                color: Theme.of(context).colorScheme.onSurface,
+            ),
+            centerTitle: true,
+            backgroundColor: _batchBackground,
+            foregroundColor: PremiumColors.text,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            toolbarHeight: 58,
+            leading: Padding(
+              padding: const EdgeInsets.only(left: 16, top: 9, bottom: 9),
+              child: InkWell(
+                onTap: () => Navigator.of(context).pop(),
+                borderRadius: BorderRadius.circular(15),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: PremiumColors.panelSoft.withValues(alpha: 0.82),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: _batchDivider),
+                  ),
+                  child: const Icon(
+                    Icons.chevron_left,
+                    color: _batchInk,
+                    size: 26,
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-      ),
-      body: MeshBackground(
-        child: vocabularyCountAsync.when(
-          data: (totalWords) {
-            if (totalWords == 0) {
-              return const Center(child: Text('No vocabulary items available'));
-            }
+          body: PremiumAtmosphere(
+            child: vocabularyCountAsync.when(
+              data: (totalWords) {
+                if (totalWords == 0) {
+                  return const Center(
+                    child: Text('No vocabulary items available'),
+                  );
+                }
 
-            final totalBlocks = (totalWords / blockSize).ceil();
+                final totalBlocks = (totalWords / blockSize).ceil();
 
-            return CustomScrollView(
-              physics: const BouncingScrollPhysics(),
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _TopBannerCard(
-                        totalWords: totalWords,
-                        totalBlocks: totalBlocks,
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
-                        child: Text(
-                          'YOUR PROGRESS',
-                          style: TextStyle(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurface.withValues(alpha: 0.5),
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.2,
+                return CustomScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _TopBannerCard(
+                            totalWords: totalWords,
+                            totalBlocks: totalBlocks,
                           ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
+                            child: Text(
+                              'YOUR PROGRESS',
+                              style: AppTheme.bodySmall.copyWith(
+                                fontFamily: _batchDisplayFont,
+                                fontFamilyFallback: _batchFontFallback,
+                                color: _batchQuiet,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0,
+                                height: 1,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+                      sliver: _BlocksGridWithProgress(
+                        level: level,
+                        totalBlocks: totalBlocks,
+                        blockSize: blockSize,
+                        totalWords: totalWords,
+                        learningMode: learningMode,
+                        onNavigate: (ctx, startIndex, count) =>
+                            _navigateToLearning(
+                              ctx,
+                              ref,
+                              level,
+                              learningMode,
+                              startIndex,
+                              count,
+                            ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, stack) => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.error_outline,
+                        size: 64,
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Error loading vocabulary',
+                        style: AppTheme.titleMedium.copyWith(
+                          color: PremiumColors.text,
                         ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        error.toString(),
+                        style: AppTheme.bodySmall.copyWith(
+                          color: PremiumColors.textMuted,
+                        ),
+                        textAlign: TextAlign.center,
                       ),
                     ],
                   ),
                 ),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-                  sliver: _BlocksGridWithProgress(
-                    level: level,
-                    totalBlocks: totalBlocks,
-                    blockSize: blockSize,
-                    totalWords: totalWords,
-                    learningMode: learningMode,
-                    onNavigate: (ctx, startIndex, count) => _navigateToLearning(
-                      ctx,
-                      ref,
-                      level,
-                      learningMode,
-                      startIndex,
-                      count,
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, stack) => Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.error_outline,
-                    size: 64,
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-                  const SizedBox(height: 16),
-                  Text('Error loading vocabulary', style: AppTheme.titleMedium),
-                  const SizedBox(height: 8),
-                  Text(
-                    error.toString(),
-                    style: AppTheme.bodySmall,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
               ),
             ),
           ),
@@ -152,14 +229,14 @@ class BatchSelectionPage extends ConsumerWidget {
     );
   }
 
-  void _navigateToLearning(
+  Future<void> _navigateToLearning(
     BuildContext context,
     WidgetRef ref,
     String level,
     String learningMode,
     int startIndex,
     int count,
-  ) {
+  ) async {
     final prefs = ref.read(appPreferencesBoxProvider);
     unawaited(prefs.put(PreferenceKeys.selectedLevel, level));
     unawaited(prefs.put(PreferenceKeys.lastStudyLevel, level));
@@ -180,7 +257,7 @@ class BatchSelectionPage extends ConsumerWidget {
     );
 
     if (context.mounted) {
-      Navigator.pushNamed(
+      await Navigator.pushNamed(
         context,
         RouteNames.vocabularyLearning,
         arguments: VocabularyLearningArgs(
@@ -191,6 +268,8 @@ class BatchSelectionPage extends ConsumerWidget {
           batchSize: count,
         ),
       );
+      if (!context.mounted) return;
+      ref.invalidate(blockProgressProvider((level: level, wordType: null)));
     }
   }
 }
@@ -224,66 +303,82 @@ class _BlocksGridWithProgress extends ConsumerWidget {
           for (var progress in progressList) progress.blockNumber: progress,
         };
 
-        return SliverGrid(
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-            childAspectRatio: 0.65,
-          ),
-          delegate: SliverChildBuilderDelegate((context, index) {
-            final blockNumber = index + 1;
-            final startIndex = index * blockSize;
-            final endIndex = (startIndex + blockSize > totalWords)
-                ? totalWords
-                : startIndex + blockSize;
-            final wordsInBlock = endIndex - startIndex;
-
-            final blockProgress = progressMap[blockNumber];
-
-            final prevCompleted = blockNumber == 1
-                ? true
-                : (progressMap[blockNumber - 1]?.isCompleted ?? false);
-
-            return _BlockCard(
-              blockNumber: blockNumber,
-              startIndex: startIndex,
-              wordCount: wordsInBlock,
-              totalWords: totalWords,
-              progress: blockProgress,
-              isLocked: !prevCompleted,
-              onTap: () => onNavigate(context, startIndex, wordsInBlock),
+        return SliverLayoutBuilder(
+          builder: (context, constraints) {
+            final crossAxisCount = _batchGridColumnCount(
+              constraints.crossAxisExtent,
             );
-          }, childCount: totalBlocks),
+
+            return SliverGrid(
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: crossAxisCount,
+                crossAxisSpacing: _batchGridSpacing,
+                mainAxisSpacing: _batchGridSpacing,
+                childAspectRatio: 1.02,
+              ),
+              delegate: SliverChildBuilderDelegate((context, index) {
+                final blockNumber = index + 1;
+                final startIndex = index * blockSize;
+                final endIndex = (startIndex + blockSize > totalWords)
+                    ? totalWords
+                    : startIndex + blockSize;
+                final wordsInBlock = endIndex - startIndex;
+
+                final blockProgress = progressMap[blockNumber];
+
+                final prevCompleted = blockNumber == 1
+                    ? true
+                    : (progressMap[blockNumber - 1]?.isCompleted ?? false);
+
+                return _BlockCard(
+                  blockNumber: blockNumber,
+                  startIndex: startIndex,
+                  wordCount: wordsInBlock,
+                  totalWords: totalWords,
+                  progress: blockProgress,
+                  isLocked: !prevCompleted,
+                  onTap: () => onNavigate(context, startIndex, wordsInBlock),
+                );
+              }, childCount: totalBlocks),
+            );
+          },
         );
       },
       loading: () => const SliverToBoxAdapter(
         child: Center(child: CircularProgressIndicator()),
       ),
-      error: (_, __) => SliverGrid(
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 3,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          childAspectRatio: 0.65,
-        ),
-        delegate: SliverChildBuilderDelegate((context, index) {
-          final blockNumber = index + 1;
-          final startIndex = index * blockSize;
-          final endIndex = (startIndex + blockSize > totalWords)
-              ? totalWords
-              : startIndex + blockSize;
-          final wordsInBlock = endIndex - startIndex;
-
-          return _BlockCard(
-            blockNumber: blockNumber,
-            startIndex: startIndex,
-            wordCount: wordsInBlock,
-            totalWords: totalWords,
-            progress: null,
-            onTap: () => onNavigate(context, startIndex, wordsInBlock),
+      error: (_, __) => SliverLayoutBuilder(
+        builder: (context, constraints) {
+          final crossAxisCount = _batchGridColumnCount(
+            constraints.crossAxisExtent,
           );
-        }, childCount: totalBlocks),
+
+          return SliverGrid(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: crossAxisCount,
+              crossAxisSpacing: _batchGridSpacing,
+              mainAxisSpacing: _batchGridSpacing,
+              childAspectRatio: 1.02,
+            ),
+            delegate: SliverChildBuilderDelegate((context, index) {
+              final blockNumber = index + 1;
+              final startIndex = index * blockSize;
+              final endIndex = (startIndex + blockSize > totalWords)
+                  ? totalWords
+                  : startIndex + blockSize;
+              final wordsInBlock = endIndex - startIndex;
+
+              return _BlockCard(
+                blockNumber: blockNumber,
+                startIndex: startIndex,
+                wordCount: wordsInBlock,
+                totalWords: totalWords,
+                progress: null,
+                onTap: () => onNavigate(context, startIndex, wordsInBlock),
+              );
+            }, childCount: totalBlocks),
+          );
+        },
       ),
     );
   }
@@ -313,44 +408,37 @@ class _BlockCard extends StatelessWidget {
     final isCompleted = progress?.isCompleted ?? false;
     final progressValue = progress?.progress ?? 0.0;
     final hasProgress = progress != null && progressValue > 0 && !isCompleted;
+    final isActive = !isLocked && !isCompleted;
     final cs = Theme.of(context).colorScheme;
 
     Color bgColor;
     Color borderColor;
     Color circleBgColor;
     Color circleTextColor;
-    Color badgeBgColor;
-    Color badgeIconColor;
     Color titleColor;
     Color subtitleColor;
 
     if (isLocked) {
-      bgColor = cs.batchLockedSurface;
-      borderColor = cs.batchLockedContainer;
-      circleBgColor = cs.batchLockedCircle;
-      circleTextColor = cs.batchLockedText;
-      badgeBgColor = circleBgColor;
-      badgeIconColor = circleTextColor;
-      titleColor = cs.batchLockedTitle;
-      subtitleColor = cs.batchLockedText;
+      bgColor = _batchLockedSurface;
+      borderColor = _batchLockedBorder;
+      circleBgColor = _batchLockedChip;
+      circleTextColor = _batchLockedText;
+      titleColor = _batchLockedTitle;
+      subtitleColor = _batchLockedText;
     } else if (isCompleted) {
-      bgColor = cs.batchCompletedSurface;
-      borderColor = cs.batchCompletedOutline;
-      circleBgColor = cs.batchCompletedContainer;
-      circleTextColor = cs.batchCompletedForeground;
-      badgeBgColor = cs.batchCompletedBadge;
-      badgeIconColor = cs.fixedWhite;
-      titleColor = cs.onSurface;
-      subtitleColor = cs.onSurface.withValues(alpha: 0.5);
+      bgColor = _batchCompletedSurface;
+      borderColor = _batchCompletedBorder;
+      circleBgColor = _batchCompletedChip;
+      circleTextColor = _batchCompletedInk;
+      titleColor = _batchInk;
+      subtitleColor = _batchMuted;
     } else {
-      bgColor = cs.batchActiveSurface;
-      borderColor = cs.batchActiveOutline;
-      circleBgColor = cs.batchActiveContainer;
-      circleTextColor = cs.batchActiveForeground;
-      badgeBgColor = circleBgColor;
-      badgeIconColor = circleTextColor;
-      titleColor = cs.onSurface;
-      subtitleColor = cs.onSurface.withValues(alpha: 0.5);
+      bgColor = _batchActiveSurface;
+      borderColor = _batchActiveBorder;
+      circleBgColor = _batchActiveChip;
+      circleTextColor = _batchActiveInk;
+      titleColor = _batchInk;
+      subtitleColor = _batchMuted;
     }
 
     return Material(
@@ -383,18 +471,18 @@ class _BlockCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: bgColor,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: borderColor, width: 1.5),
+            border: Border.all(color: borderColor, width: isActive ? 1.8 : 1),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 13),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Stack(
-                clipBehavior: Clip.none,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    width: 48,
-                    height: 48,
+                    width: 42,
+                    height: 42,
                     decoration: BoxDecoration(
                       color: circleBgColor,
                       shape: BoxShape.circle,
@@ -403,141 +491,194 @@ class _BlockCard extends StatelessWidget {
                       child: Text(
                         '$blockNumber',
                         style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: circleTextColor,
+                          fontFamily: _batchDisplayFont,
+                          fontFamilyFallback: _batchFontFallback,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0,
                           height: 1.0,
-                        ),
+                        ).copyWith(color: circleTextColor),
                       ),
                     ),
                   ),
-                  if (isLocked || isCompleted)
-                    Positioned(
-                      top: 0,
-                      right: 0,
-                      child: Container(
-                        padding: const EdgeInsets.all(3),
-                        decoration: BoxDecoration(
-                          color: badgeBgColor,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: bgColor, width: 2),
-                        ),
-                        child: Icon(
-                          isLocked ? Icons.lock_rounded : Icons.check_rounded,
-                          color: badgeIconColor,
-                          size: 12,
-                        ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.topRight,
+                      child: _SetStatusMark(
+                        isCompleted: isCompleted,
+                        isLocked: isLocked,
+                        isActive: isActive,
+                        activeColor: circleTextColor,
+                        completedColor: _batchCompletedInk,
+                        lockedColor: _batchLockedText,
                       ),
                     ),
-                ],
-              ),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Set $blockNumber',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: titleColor,
-                      height: 1.2,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '$wordCount words',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: subtitleColor,
-                      height: 1.2,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
+              const SizedBox(height: 12),
+              Text(
+                'Set $blockNumber',
+                style: TextStyle(
+                  fontFamily: _batchDisplayFont,
+                  fontFamilyFallback: _batchFontFallback,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0,
+                  height: 1.08,
+                ).copyWith(color: titleColor),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 5),
+              Text(
+                '$wordCount words',
+                style: TextStyle(
+                  fontFamily: _batchTextFont,
+                  fontFamilyFallback: _batchFontFallback,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0,
+                  height: 1.15,
+                ).copyWith(color: subtitleColor),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 10),
               if (isCompleted)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: cs.batchCompletedContainer,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    '${progress?.completionCount ?? 1}× done',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: cs.batchCompletedForeground,
-                    ),
-                  ),
+                _SetPill(
+                  text: '${progress?.completionCount ?? 1}× done',
+                  foreground: _batchCompletedInk,
+                  background: _batchCompletedChip,
                 )
               else if (hasProgress)
                 Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      height: 4,
-                      width: double.infinity,
-                      margin: const EdgeInsets.symmetric(horizontal: 8),
-                      decoration: BoxDecoration(
-                        color: circleBgColor,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(2),
-                        child: LinearProgressIndicator(
-                          value: progressValue,
-                          backgroundColor: Theme.of(
-                            context,
-                          ).colorScheme.transparent,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            circleTextColor,
-                          ),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: LinearProgressIndicator(
+                        minHeight: 5,
+                        value: progressValue,
+                        backgroundColor: circleBgColor,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          circleTextColor,
                         ),
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '${(progressValue * 100).toInt()}%',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: circleTextColor,
-                      ),
+                    const SizedBox(height: 8),
+                    _SetPill(
+                      text: '${(progressValue * 100).toInt()}%',
+                      foreground: circleTextColor,
+                      background: circleBgColor,
                     ),
                   ],
                 )
               else
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isLocked
-                        ? cs.batchLockedRangeSurface
-                        : circleBgColor,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    '${startIndex + 1}-${startIndex + wordCount}',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: isLocked
-                          ? cs.batchLockedRangeForeground
-                          : circleTextColor,
-                    ),
-                  ),
+                _SetPill(
+                  text: '${startIndex + 1}-${startIndex + wordCount}',
+                  foreground: isLocked ? _batchLockedText : circleTextColor,
+                  background: isLocked ? _batchLockedChip : circleBgColor,
                 ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SetStatusMark extends StatelessWidget {
+  final bool isCompleted;
+  final bool isLocked;
+  final bool isActive;
+  final Color activeColor;
+  final Color completedColor;
+  final Color lockedColor;
+
+  const _SetStatusMark({
+    required this.isCompleted,
+    required this.isLocked,
+    required this.isActive,
+    required this.activeColor,
+    required this.completedColor,
+    required this.lockedColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (isCompleted) {
+      return Icon(Icons.check_rounded, color: completedColor, size: 24);
+    }
+
+    if (isLocked) {
+      return Icon(Icons.lock_rounded, color: lockedColor, size: 20);
+    }
+
+    if (isActive) {
+      return ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 48),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerRight,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+            decoration: BoxDecoration(
+              color: activeColor.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(7),
+            ),
+            child: Text(
+              'Active',
+              maxLines: 1,
+              style: AppTheme.bodySmall.copyWith(
+                fontFamily: _batchDisplayFont,
+                fontFamilyFallback: _batchFontFallback,
+                color: activeColor,
+                fontSize: 10,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0,
+                height: 1,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return const SizedBox.shrink();
+  }
+}
+
+class _SetPill extends StatelessWidget {
+  final String text;
+  final Color foreground;
+  final Color background;
+
+  const _SetPill({
+    required this.text,
+    required this.foreground,
+    required this.background,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(7),
+      ),
+      child: Text(
+        text,
+        style: AppTheme.bodySmall.copyWith(
+          fontFamily: _batchDisplayFont,
+          fontFamilyFallback: _batchFontFallback,
+          color: foreground,
+          fontSize: 11,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0,
+          height: 1,
         ),
       ),
     );
@@ -552,103 +693,79 @@ class _TopBannerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      margin: const EdgeInsets.fromLTRB(16, 6, 16, 0),
       width: double.infinity,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: colorScheme.batchBannerGradientColors,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: PremiumColors.panelElevated,
         borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: PremiumColors.border, width: 0.8),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.34),
+            blurRadius: 34,
+            offset: const Offset(0, 18),
+          ),
+        ],
       ),
       child: Stack(
+        clipBehavior: Clip.hardEdge,
         children: [
-          Positioned(
-            right: -20,
-            top: -20,
-            child: Container(
-              width: 150,
-              height: 150,
+          Positioned.fill(
+            child: DecoratedBox(
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Theme.of(
-                  context,
-                ).colorScheme.fixedWhite.withValues(alpha: 0.1),
-              ),
-            ),
-          ),
-          Positioned(
-            right: 80,
-            bottom: -50,
-            child: Container(
-              width: 200,
-              height: 200,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Theme.of(
-                  context,
-                ).colorScheme.fixedWhite.withValues(alpha: 0.05),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    AppColors.greenLight.withValues(alpha: 0.12),
+                    PremiumColors.panelElevated.withValues(alpha: 0.0),
+                    AppColors.amber.withValues(alpha: 0.06),
+                  ],
+                ),
               ),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(24.0),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.fixedWhite.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.grid_view_rounded,
-                        color: Theme.of(context).colorScheme.fixedWhite,
-                        size: 14,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'SELECT SET',
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.fixedWhite,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ],
+                Text(
+                  'SELECT SET',
+                  style: AppTheme.bodySmall.copyWith(
+                    fontFamily: _batchDisplayFont,
+                    fontFamilyFallback: _batchFontFallback,
+                    color: PremiumColors.textMuted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0,
+                    height: 1,
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
                 Text(
-                  'Select a Vocabulary Set',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.fixedWhite,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
+                  '$totalWords words · $totalBlocks sets',
+                  style: AppTheme.headlineLarge.copyWith(
+                    fontFamily: _batchDisplayFont,
+                    fontFamilyFallback: _batchFontFallback,
+                    color: PremiumColors.text,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0,
+                    height: 1,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 7),
                 Text(
-                  '$totalWords words available · $totalBlocks total sets',
-                  style: TextStyle(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.fixedWhite.withValues(alpha: 0.8),
-                    fontSize: 14,
+                  'Choose a set to study today',
+                  style: AppTheme.titleMedium.copyWith(
+                    fontFamily: _batchTextFont,
+                    fontFamilyFallback: _batchFontFallback,
+                    color: PremiumColors.textMuted,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0,
                   ),
                 ),
               ],

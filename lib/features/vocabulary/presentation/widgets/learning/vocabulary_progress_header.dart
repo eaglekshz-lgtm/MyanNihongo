@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_theme.dart';
+import '../../../../../core/widgets/premium_surface.dart';
 
 class VocabularyProgressHeader extends StatelessWidget {
   final int displayIndex;
@@ -33,43 +35,60 @@ class VocabularyProgressHeader extends StatelessWidget {
     // This ensures progress bar updates when going back
     final progress = forcedProgress ?? (displayIndex + 1) / totalCount;
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(28, 18, 28, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [_buildProgressText(context), _buildLevel()],
-          ),
-          const SizedBox(height: 12),
-          _buildProgressBar(progress),
-          const SizedBox(height: 14),
-          _buildDifficultyLabels(context),
-        ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 6, 20, 14),
+      child: PremiumPanel(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        radius: 22,
+        color: PremiumColors.panel.withValues(alpha: 0.74),
+        borderColor: PremiumColors.border,
+        shadow: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [_buildProgressText(context), _buildLevel()],
+            ),
+            const SizedBox(height: 14),
+            _buildProgressBar(progress),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildProgressText(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final isDark = colorScheme.brightness == Brightness.dark;
+    final neutralText = isDark
+        ? PremiumColors.text
+        : colorScheme.learningWordForeground;
+
     return RichText(
       text: TextSpan(
-        style: TextStyle(
-          fontSize: colorScheme.learningProgressNumberFontSize,
-          fontWeight: colorScheme.learningProgressNumberFontWeight,
-          color: colorScheme.learningProgressForeground,
+        style: AppTheme.bodyMedium.copyWith(
+          fontSize: 13,
+          fontWeight: FontWeight.w900,
+          color: isDark
+              ? PremiumColors.textMuted
+              : neutralText.withValues(alpha: 0.42),
+          letterSpacing: 0,
+          height: 1,
         ),
         children: [
           TextSpan(
             text: '${displayIndex + 1}',
-            style: TextStyle(
-              color: colorScheme.learningProgressCurrentForeground,
-              fontSize: colorScheme.learningProgressCurrentFontSize,
+            style: AppTheme.titleMedium.copyWith(
+              color: isDark ? AppColors.greenLight : neutralText,
+              fontSize: 16,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0,
+              height: 1,
             ),
           ),
           const TextSpan(text: ' / '),
-          TextSpan(text: totalCount.toString()),
+          TextSpan(text: '$totalCount words'),
         ],
       ),
     );
@@ -80,22 +99,30 @@ class VocabularyProgressHeader extends StatelessWidget {
       builder: (context) {
         final colorScheme = Theme.of(context).colorScheme;
         return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          constraints: const BoxConstraints(minWidth: 58),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
           decoration: BoxDecoration(
-            color: colorScheme.learningLevelPillSurface,
+            color: colorScheme.brightness == Brightness.dark
+                ? AppColors.greenLight.withValues(alpha: 0.12)
+                : colorScheme.learningLevelPillSurface,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: colorScheme.learningLevelPillBorder,
-              width: 1.5,
+              color: colorScheme.brightness == Brightness.dark
+                  ? AppColors.greenLight.withValues(alpha: 0.26)
+                  : colorScheme.learningLevelPillBorder,
             ),
           ),
           child: Text(
             level,
             style: TextStyle(
-              color: colorScheme.learningLevelPillForeground,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.5,
+              color: colorScheme.brightness == Brightness.dark
+                  ? AppColors.greenLight
+                  : colorScheme.learningLevelPillForeground,
+              fontSize: 12,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0,
+              height: 1,
             ),
           ),
         );
@@ -112,6 +139,13 @@ class VocabularyProgressHeader extends StatelessWidget {
       curve: animate ? Curves.easeOutCubic : Curves.easeInOut,
       builder: (context, value, _) {
         final colorScheme = Theme.of(context).colorScheme;
+        final isDark = colorScheme.brightness == Brightness.dark;
+        final progressColor = isDark
+            ? AppColors.greenLight
+            : colorScheme.learningProgressFill(highlightSuccess);
+        final trackColor = isDark
+            ? PremiumColors.panelSoft.withValues(alpha: 0.82)
+            : colorScheme.learningProgressTrack;
         final segmentCount = totalCount < 5 ? totalCount : 5;
         final filledSegments = (value * segmentCount).ceil();
 
@@ -121,56 +155,19 @@ class VocabularyProgressHeader extends StatelessWidget {
             return Expanded(
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 220),
-                height: 4.5,
+                height: 4,
                 margin: EdgeInsets.only(
-                  right: index == segmentCount - 1 ? 0 : 10,
+                  right: index == segmentCount - 1 ? 0 : 6,
                 ),
                 decoration: BoxDecoration(
-                  color: isFilled
-                      ? colorScheme.learningProgressFill(highlightSuccess)
-                      : colorScheme.learningProgressTrack,
+                  color: isFilled ? progressColor : trackColor,
                   borderRadius: BorderRadius.circular(99),
-                  boxShadow: isFilled ? colorScheme.learningProgressGlow : null,
                 ),
               ),
             );
           }),
         );
       },
-    );
-  }
-
-  Widget _buildDifficultyLabels(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final mutedColor = cs.learningDifficultyMutedForeground;
-
-    final hardActive = isSwiping && !isSwipingRight;
-    final easyActive = isSwiping && isSwipingRight;
-
-    return Row(
-      children: [
-        AnimatedDefaultTextStyle(
-          duration: const Duration(milliseconds: 150),
-          style: AppTheme.bodyMedium.copyWith(
-            color: hardActive ? cs.error : mutedColor,
-            fontSize: 14,
-            fontWeight: hardActive ? FontWeight.w900 : FontWeight.w700,
-            letterSpacing: 1.0,
-          ),
-          child: const Text('‹ HARD'),
-        ),
-        const Spacer(),
-        AnimatedDefaultTextStyle(
-          duration: const Duration(milliseconds: 150),
-          style: AppTheme.bodyMedium.copyWith(
-            color: easyActive ? cs.success : mutedColor,
-            fontSize: 14,
-            fontWeight: easyActive ? FontWeight.w900 : FontWeight.w700,
-            letterSpacing: 1.0,
-          ),
-          child: const Text('EASY ›'),
-        ),
-      ],
     );
   }
 }

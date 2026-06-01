@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:myan_nihongo/core/theme/app_colors.dart';
 import 'package:myan_nihongo/core/theme/app_theme.dart';
-import 'package:myan_nihongo/core/widgets/glass_container.dart';
+import 'package:myan_nihongo/core/widgets/premium_surface.dart';
 
 class LearningCardShell extends StatelessWidget {
   final Widget child;
@@ -17,15 +18,34 @@ class LearningCardShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final isDark = cs.brightness == Brightness.dark;
 
-    return GlassContainer(
-      constraints: const BoxConstraints(maxWidth: 420, minHeight: 400),
-      blur: 0.0,
-      tintColor: cs.learningFlashcardSurface,
-      tintOpacity: 1.0,
-      borderRadius: BorderRadius.circular(28),
-      borderColor: cs.learningFlashcardTransparentBorder,
-      borderWidth: isBookmarked ? 1.8 : 1.1,
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 390, minHeight: 340),
+      decoration: BoxDecoration(
+        color: isDark
+            ? PremiumColors.panelElevated
+            : cs.learningFlashcardSurface,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(
+          color: isDark ? PremiumColors.border : cs.learningActionBarBorder,
+          width: 0.8,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: cs.fixedBlack.withValues(alpha: isDark ? 0.28 : 0.055),
+            blurRadius: isDark ? 26 : 32,
+            spreadRadius: -10,
+            offset: const Offset(0, 18),
+          ),
+          BoxShadow(
+            color: cs.fixedBlack.withValues(alpha: isDark ? 0.18 : 0.030),
+            blurRadius: 8,
+            spreadRadius: -4,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
       padding: padding,
       child: child,
     );
@@ -39,21 +59,24 @@ class CategoryBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
       decoration: BoxDecoration(
-        color: cs.categoryBadgeSurface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: cs.categoryBadgeBorder, width: 1.2),
+        color: AppColors.greenLight.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: AppColors.greenLight.withValues(alpha: 0.24),
+          width: 0.7,
+        ),
       ),
       child: Text(
-        category.toUpperCase(),
+        category,
         style: AppTheme.bodySmall.copyWith(
-          color: cs.categoryBadgeForeground,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.8,
+          color: AppColors.greenLight,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0,
           fontSize: 13,
+          height: 1,
         ),
       ),
     );
@@ -75,7 +98,7 @@ class BurmeseSide extends StatelessWidget {
     return Flexible(
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 18),
         child: _buildMainContent(context),
       ),
     );
@@ -84,8 +107,6 @@ class BurmeseSide extends StatelessWidget {
   Widget _buildMainContent(BuildContext context) {
     // Replace "၊ " with newline for proper line breaks
     final formattedText = burmeseWord.replaceAll('၊ ', '၊\n');
-    final cs = Theme.of(context).colorScheme;
-
     return SingleChildScrollView(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -94,27 +115,30 @@ class BurmeseSide extends StatelessWidget {
           Text(
             formattedText,
             style: AppTheme.burmeseText.copyWith(
-              fontSize: 32,
+              fontSize: 24,
               fontWeight: FontWeight.w800,
               height: 1.6,
               letterSpacing: 0.3,
-              color: Theme.of(context).colorScheme.onSurface,
+              color: PremiumColors.text,
             ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
             decoration: BoxDecoration(
-              color: cs.readingPillSurface,
+              color: AppColors.greenLight.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: cs.readingPillBorder, width: 1),
+              border: Border.all(
+                color: AppColors.greenLight.withValues(alpha: 0.24),
+                width: 1,
+              ),
             ),
             child: Text(
               japaneseReading,
               style: AppTheme.japaneseText.copyWith(
-                color: Theme.of(context).colorScheme.primary,
-                fontSize: 24,
+                color: AppColors.greenLight,
+                fontSize: 18,
                 fontWeight: FontWeight.w700,
                 height: 1.3,
                 letterSpacing: 1,
@@ -143,14 +167,13 @@ class EnglishSide extends StatelessWidget {
     return Flexible(
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 18),
         child: _buildMainContent(context),
       ),
     );
   }
 
   Widget _buildMainContent(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     return SingleChildScrollView(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -159,27 +182,30 @@ class EnglishSide extends StatelessWidget {
           Text(
             englishWord,
             style: AppTheme.bodyLarge.copyWith(
-              fontSize: 28,
+              fontSize: 21,
               fontWeight: FontWeight.w800,
               height: 1.4,
               letterSpacing: 0.3,
-              color: Theme.of(context).colorScheme.onSurface,
+              color: PremiumColors.text,
             ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
             decoration: BoxDecoration(
-              color: cs.readingPillSurface,
+              color: AppColors.greenLight.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: cs.readingPillBorder, width: 1),
+              border: Border.all(
+                color: AppColors.greenLight.withValues(alpha: 0.24),
+                width: 1,
+              ),
             ),
             child: Text(
               japaneseReading,
               style: AppTheme.japaneseText.copyWith(
-                color: Theme.of(context).colorScheme.primary,
-                fontSize: 24,
+                color: AppColors.greenLight,
+                fontSize: 18,
                 fontWeight: FontWeight.w700,
                 height: 1.3,
                 letterSpacing: 1,
@@ -195,7 +221,7 @@ class EnglishSide extends StatelessWidget {
 
 class JapaneseSide extends StatelessWidget {
   static const double kCardBorderRadius = 28.0;
-  static const double kJapaneseFontSize = 62.0;
+  static const double kJapaneseFontSize = 42.0;
 
   final String japaneseWord;
 
@@ -217,11 +243,11 @@ class JapaneseSide extends StatelessWidget {
       child: Text(
         japaneseWord,
         style: AppTheme.japaneseMinchoText.copyWith(
-          fontSize: 60,
+          fontSize: kJapaneseFontSize,
           fontWeight: FontWeight.w900,
           height: 1.1,
-          letterSpacing: 2,
-          color: Theme.of(context).colorScheme.onSurface,
+          letterSpacing: 0,
+          color: PremiumColors.text,
           shadows: [
             Shadow(
               color: Theme.of(

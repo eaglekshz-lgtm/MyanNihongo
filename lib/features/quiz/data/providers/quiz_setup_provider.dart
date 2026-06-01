@@ -64,6 +64,8 @@ class QuizSetupState extends Equatable {
 class QuizSetupNotifier extends StateNotifier<QuizSetupState> {
   QuizSetupNotifier() : super(QuizSetupState.initial());
 
+  static const int defaultQuestionCount = 50;
+
   /// Update selected JLPT level
   void setLevel(JLPTLevel? level) {
     state = state.copyWith(selectedLevel: level);
@@ -72,6 +74,11 @@ class QuizSetupNotifier extends StateNotifier<QuizSetupState> {
   /// Update number of questions
   void setNumberOfQuestions(int count) {
     state = state.copyWith(numberOfQuestions: count);
+  }
+
+  /// Restore the safe default count used when changing quiz levels.
+  void resetQuestionCountToDefault() {
+    state = state.copyWith(numberOfQuestions: defaultQuestionCount);
   }
 
   /// Update show Burmese meaning flag
@@ -87,8 +94,8 @@ class QuizSetupNotifier extends StateNotifier<QuizSetupState> {
   /// Adjust number of questions based on available vocabulary
   /// Returns true if adjustment was made
   bool adjustQuestionsForMaxAvailable(int maxQuestions) {
-    if (maxQuestions == 0 && state.numberOfQuestions != 50) {
-      state = state.copyWith(numberOfQuestions: 50);
+    if (maxQuestions == 0 && state.numberOfQuestions != defaultQuestionCount) {
+      state = state.copyWith(numberOfQuestions: defaultQuestionCount);
       return true;
     } else if (maxQuestions > 0 && state.numberOfQuestions > maxQuestions) {
       state = state.copyWith(numberOfQuestions: maxQuestions);

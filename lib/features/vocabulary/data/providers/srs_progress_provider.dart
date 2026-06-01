@@ -21,6 +21,12 @@ final srsProgressBoxProvider = Provider<Box<SrsProgressModel>>((ref) {
   return Hive.box<SrsProgressModel>(AppConstants.srsProgressBoxName);
 });
 
+/// Stream provider to watch SRS progress box changes reactively
+final srsProgressWatchProvider = StreamProvider<void>((ref) {
+  final box = ref.watch(srsProgressBoxProvider);
+  return box.watch();
+});
+
 final srsProgressLocalDataSourceProvider = Provider<SrsProgressLocalDataSource>(
   (ref) {
     return SrsProgressLocalDataSource(ref.read(srsProgressBoxProvider));

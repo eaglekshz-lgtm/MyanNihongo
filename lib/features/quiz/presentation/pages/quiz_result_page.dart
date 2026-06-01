@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/routes/route_names.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/widgets/mesh_background.dart';
+import '../../../../core/widgets/premium_surface.dart';
 import '../../domain/models/quiz_result_args.dart';
 import '../widgets/quiz_result_widgets.dart';
 
@@ -77,39 +77,45 @@ class _QuizResultPageState extends State<QuizResultPage>
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
-    return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        title: Text(
-          'Quiz Results',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.bold,
-            color: cs.onSurface,
-          ),
+    return Theme(
+      data: Theme.of(context).copyWith(
+        textTheme: Theme.of(context).textTheme.apply(
+          fontFamily: AppTheme.interFontFamily,
+          fontFamilyFallback: AppTheme.appFontFallback,
         ),
-        automaticallyImplyLeading: false,
-        elevation: 0,
-        backgroundColor: cs.transparent,
       ),
-      body: MeshBackground(
-        child: SafeArea(
-          child: Column(
-            children: [
-              Expanded(child: _buildScrollableContent()),
-              QuizResultActionBar(
-                animation: _fadeAnimation,
-                onRetakeQuiz: () => Navigator.pop(context),
-                onBackHome: () {
-                  Navigator.pushNamedAndRemoveUntil(
-                    context,
-                    RouteNames.home,
-                    (route) => false,
-                  );
-                },
-              ),
-            ],
+      child: Scaffold(
+        backgroundColor: PremiumColors.ink,
+        body: PremiumAtmosphere(
+          child: SafeArea(
+            child: Column(
+              children: [
+                // Custom app bar
+                _ResultAppBar(
+                  onClose: () {
+                    Navigator.pushNamedAndRemoveUntil(
+                      context,
+                      RouteNames.home,
+                      (route) => false,
+                    );
+                  },
+                ),
+                // Content
+                Expanded(child: _buildScrollableContent()),
+                // Action bar
+                QuizResultActionBar(
+                  animation: _fadeAnimation,
+                  onRetakeQuiz: () => Navigator.pop(context),
+                  onBackHome: () {
+                    Navigator.pushNamedAndRemoveUntil(
+                      context,
+                      RouteNames.home,
+                      (route) => false,
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -118,33 +124,50 @@ class _QuizResultPageState extends State<QuizResultPage>
 
   Widget _buildScrollableContent() {
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          QuizResultScoreCircle(
-            animation: _scoreAnimation,
-            scorePercentage: _scorePercentage,
-            isPassed: _isPassed,
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              QuizResultScoreCircle(
+                animation: _scoreAnimation,
+                scorePercentage: _scorePercentage,
+                isPassed: _isPassed,
+              ),
+              const SizedBox(height: 20),
+              QuizResultMessageCard(
+                animation: _fadeAnimation,
+                isPassed: _isPassed,
+                correctAnswers: _correctAnswers,
+                totalQuestions: _totalQuestions,
+              ),
+              const SizedBox(height: 20),
+              QuizResultInsightsHeader(animation: _fadeAnimation),
+              const SizedBox(height: 16),
+              QuizResultStatistics(
+                animation: _fadeAnimation,
+                scorePercentage: _scorePercentage,
+                isPassed: _isPassed,
+                level: _level,
+              ),
+            ],
           ),
-          const SizedBox(height: 20),
-          QuizResultMessageCard(
-            animation: _fadeAnimation,
-            isPassed: _isPassed,
-            correctAnswers: _correctAnswers,
-            totalQuestions: _totalQuestions,
-          ),
-          const SizedBox(height: 20),
-          QuizResultInsightsHeader(animation: _fadeAnimation),
-          const SizedBox(height: 16),
-          QuizResultStatistics(
-            animation: _fadeAnimation,
-            scorePercentage: _scorePercentage,
-            isPassed: _isPassed,
-            level: _level,
-          ),
-        ],
+        ),
       ),
     );
+  }
+}
+
+class _ResultAppBar extends StatelessWidget {
+  final VoidCallback onClose;
+
+  const _ResultAppBar({required this.onClose});
+
+  @override
+  Widget build(BuildContext context) {
+    return PremiumAppBar(title: 'Quiz Results', onBack: onClose);
   }
 }

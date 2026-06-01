@@ -34,6 +34,18 @@ final blockProgressBoxProvider = Provider<Box<BlockProgressModel>>((ref) {
   return Hive.box<BlockProgressModel>(AppConstants.blockProgressBoxName);
 });
 
+/// Stream provider to watch user progress box changes reactively
+final userProgressWatchProvider = StreamProvider<void>((ref) {
+  final box = ref.watch(userProgressBoxProvider);
+  return box.watch();
+});
+
+/// Stream provider to watch block progress box changes reactively
+final blockProgressWatchProvider = StreamProvider<void>((ref) {
+  final box = ref.watch(blockProgressBoxProvider);
+  return box.watch();
+});
+
 /// Provider for app preferences box
 final appPreferencesBoxProvider = Provider<Box<dynamic>>((ref) {
   return Hive.box<dynamic>(AppConstants.appPreferencesBoxName);
@@ -318,6 +330,7 @@ final blockProgressProvider = FutureProvider.family
       ref,
       params,
     ) async {
+      ref.watch(blockProgressWatchProvider);
       final repository = ref.read(vocabularyRepositoryProvider);
       return await repository.getBlockProgressByLevelAndType(
         params.level,

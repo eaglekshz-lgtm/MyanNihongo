@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'app_colors.dart';
+import 'app_text_styles.dart';
+
 /// Application theme configuration.
 ///
 /// Color ownership rule:
@@ -205,70 +208,82 @@ class AppTheme {
   static const Color _darkSecondaryEnd = Color(0xFF8A2BE2);
 
   // ============================================================
-  // TEXT STYLES — Manrope font system
+  // TEXT STYLES — Inter with Noto Sans JP for Japanese text
   // ============================================================
-  static final TextStyle headlineLarge = GoogleFonts.manrope(
+  static final String interFontFamily = GoogleFonts.inter().fontFamily!;
+  static final String notoSansJpFontFamily =
+      GoogleFonts.notoSansJp().fontFamily!;
+  static final String notoSansMyanmarFontFamily =
+      GoogleFonts.notoSansMyanmar().fontFamily!;
+  static final List<String> appFontFallback = [
+    notoSansJpFontFamily,
+    notoSansMyanmarFontFamily,
+    'Arial',
+    'sans-serif',
+  ];
+
+  static final TextStyle headlineLarge = GoogleFonts.inter(
     fontSize: 32,
     fontWeight: FontWeight.w700,
-    letterSpacing: -0.5,
+    letterSpacing: 0,
     height: 1.2,
-  );
+  ).copyWith(fontFamilyFallback: appFontFallback);
 
-  static final TextStyle headlineMedium = GoogleFonts.manrope(
+  static final TextStyle headlineMedium = GoogleFonts.inter(
     fontSize: 28,
     fontWeight: FontWeight.w700,
-    letterSpacing: -0.5,
+    letterSpacing: 0,
     height: 1.2,
-  );
+  ).copyWith(fontFamilyFallback: appFontFallback);
 
-  static final TextStyle headlineSmall = GoogleFonts.manrope(
+  static final TextStyle headlineSmall = GoogleFonts.inter(
     fontSize: 24,
     fontWeight: FontWeight.w600,
-    letterSpacing: -0.25,
+    letterSpacing: 0,
     height: 1.3,
-  );
+  ).copyWith(fontFamilyFallback: appFontFallback);
 
-  static final TextStyle titleLarge = GoogleFonts.manrope(
+  static final TextStyle titleLarge = GoogleFonts.inter(
     fontSize: 22,
     fontWeight: FontWeight.w600,
-    letterSpacing: -0.15,
+    letterSpacing: 0,
     height: 1.3,
-  );
+  ).copyWith(fontFamilyFallback: appFontFallback);
 
-  static final TextStyle titleMedium = GoogleFonts.manrope(
+  static final TextStyle titleMedium = GoogleFonts.inter(
     fontSize: 16,
     fontWeight: FontWeight.w600,
     letterSpacing: 0,
     height: 1.4,
-  );
+  ).copyWith(fontFamilyFallback: appFontFallback);
 
-  static final TextStyle bodyLarge = GoogleFonts.manrope(
+  static final TextStyle bodyLarge = GoogleFonts.inter(
     fontSize: 16,
     fontWeight: FontWeight.w400,
-    letterSpacing: 0.1,
+    letterSpacing: 0,
     height: 1.5,
-  );
+  ).copyWith(fontFamilyFallback: appFontFallback);
 
-  static final TextStyle bodyMedium = GoogleFonts.manrope(
+  static final TextStyle bodyMedium = GoogleFonts.inter(
     fontSize: 14,
     fontWeight: FontWeight.w400,
-    letterSpacing: 0.1,
+    letterSpacing: 0,
     height: 1.5,
-  );
+  ).copyWith(fontFamilyFallback: appFontFallback);
 
-  static final TextStyle bodySmall = GoogleFonts.manrope(
+  static final TextStyle bodySmall = GoogleFonts.inter(
     fontSize: 12,
     fontWeight: FontWeight.w400,
-    letterSpacing: 0.15,
+    letterSpacing: 0,
     height: 1.5,
-  );
+  ).copyWith(fontFamilyFallback: appFontFallback);
 
-  static final TextStyle labelLarge = GoogleFonts.manrope(
+  static final TextStyle labelLarge = GoogleFonts.inter(
     fontSize: 14,
     fontWeight: FontWeight.w600,
-    letterSpacing: 0.1,
+    letterSpacing: 0,
     height: 1.4,
-  );
+  ).copyWith(fontFamilyFallback: appFontFallback);
 
   static final TextStyle japaneseText = GoogleFonts.notoSansJp(
     fontSize: 24,
@@ -276,7 +291,7 @@ class AppTheme {
     letterSpacing: 0,
   );
 
-  static final TextStyle japaneseMinchoText = GoogleFonts.notoSerifJp(
+  static final TextStyle japaneseMinchoText = GoogleFonts.notoSansJp(
     fontSize: 24,
     fontWeight: FontWeight.w500,
     letterSpacing: 0,
@@ -288,10 +303,15 @@ class AppTheme {
     letterSpacing: 0,
   );
 
+  static TextTheme _interTextTheme(TextTheme base) =>
+      GoogleFonts.interTextTheme(
+        base,
+      ).apply(fontFamilyFallback: appFontFallback);
+
   // ============================================================
   // LIGHT THEME — ColorScheme mapping
   // ============================================================
-  static const ColorScheme _lightColorScheme = ColorScheme(
+  static const ColorScheme legacyLightColorScheme = ColorScheme(
     brightness: Brightness.light,
 
     // primary is the app's main blue brand action color. It is used for
@@ -432,72 +452,122 @@ class AppTheme {
   );
 
   static ThemeData get lightTheme {
-    const colorScheme = _lightColorScheme;
+    final colorScheme =
+        ColorScheme.fromSeed(
+          seedColor: AppColors.green,
+          brightness: Brightness.light,
+        ).copyWith(
+          primary: AppColors.green,
+          onPrimary: AppColors.textPrimaryInv,
+          primaryContainer: AppColors.greenTint,
+          onPrimaryContainer: AppColors.green,
+          secondary: AppColors.orange,
+          onSecondary: AppColors.textPrimaryInv,
+          secondaryContainer: AppColors.orangeTint,
+          onSecondaryContainer: AppColors.orange,
+          tertiary: AppColors.amber,
+          onTertiary: AppColors.textPrimary,
+          tertiaryContainer: AppColors.surfaceLight,
+          onTertiaryContainer: AppColors.textPrimary,
+          error: AppColors.red,
+          onError: AppColors.textPrimaryInv,
+          errorContainer: AppColors.redTint,
+          onErrorContainer: AppColors.red,
+          surface: AppColors.surfaceLight,
+          onSurface: AppColors.textPrimary,
+          surfaceContainerHighest: AppColors.pageBg,
+          surfaceContainerHigh: AppColors.surfaceLight,
+          surfaceContainer: AppColors.surfaceLight,
+          surfaceContainerLow: AppColors.pageBg,
+          surfaceContainerLowest: AppColors.pageBg,
+          onSurfaceVariant: AppColors.textSecondary,
+          outline: AppColors.borderLight,
+          outlineVariant: AppColors.divider,
+          shadow: AppColors.surfaceDark,
+          scrim: AppColors.surfaceDark,
+          inverseSurface: AppColors.surfaceDark,
+          onInverseSurface: AppColors.textPrimaryInv,
+          inversePrimary: AppColors.greenLight,
+        );
 
     return ThemeData(
       useMaterial3: true,
-      fontFamily: GoogleFonts.manrope().fontFamily,
+      fontFamily: GoogleFonts.inter().fontFamily,
       colorScheme: colorScheme,
-      splashColor: colorScheme.primary.withValues(alpha: 0.15),
-      highlightColor: colorScheme.primary.withValues(alpha: 0.05),
-      scaffoldBackgroundColor: colorScheme.surfaceContainerHighest,
-      textTheme: GoogleFonts.manropeTextTheme(ThemeData.light().textTheme),
+      dividerColor: AppColors.divider,
+      splashColor: AppColors.green.withValues(alpha: 0.10),
+      highlightColor: AppColors.green.withValues(alpha: 0.05),
+      scaffoldBackgroundColor: AppColors.pageBg,
+      textTheme: _interTextTheme(ThemeData.light().textTheme).apply(
+        bodyColor: colorScheme.onSurface,
+        displayColor: colorScheme.onSurface,
+      ),
       appBarTheme: AppBarTheme(
         elevation: 0,
         centerTitle: true,
-        backgroundColor: colorScheme.surfaceContainerHighest,
-        foregroundColor: colorScheme.onSurface,
-        titleTextStyle: GoogleFonts.manrope(
-          fontSize: 20,
-          fontWeight: FontWeight.w600,
-          color: colorScheme.onSurface,
-        ),
+        backgroundColor: AppColors.pageBg,
+        foregroundColor: AppColors.textTertiary,
+        surfaceTintColor: Colors.transparent,
+        shadowColor: Colors.transparent,
+        iconTheme: const IconThemeData(color: AppColors.textTertiary),
+        titleTextStyle: AppTextStyles.titleMedium,
       ),
       cardTheme: CardThemeData(
-        elevation: 2,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        color: colorScheme.surface,
+        elevation: 0,
+        shadowColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: AppColors.borderLight, width: 0.5),
+        ),
+        color: AppColors.surfaceLight,
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           elevation: 0,
+          backgroundColor: AppColors.surfaceDark,
+          foregroundColor: AppColors.textPrimaryInv,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: AppTextStyles.titleMedium,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.green,
+          side: const BorderSide(color: AppColors.greenBorder),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: AppTextStyles.titleMedium,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
+          foregroundColor: AppColors.green,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          textStyle: AppTextStyles.bodyMedium,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: colorScheme.surface,
+        fillColor: AppColors.surfaceLight,
+        hintStyle: AppTextStyles.bodySmall,
+        labelStyle: AppTextStyles.bodySmall,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
+          borderSide: const BorderSide(color: AppColors.borderLight),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
+          borderSide: const BorderSide(color: AppColors.borderLight),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.primary, width: 2),
+          borderSide: const BorderSide(color: AppColors.green, width: 1.5),
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
@@ -506,14 +576,32 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.surfaceDark,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        contentTextStyle: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w500,
+        contentTextStyle: AppTextStyles.bodyMedium.copyWith(
+          color: AppColors.textPrimaryInv,
         ),
       ),
-      progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: colorScheme.primary,
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: AppColors.green,
+        linearTrackColor: AppColors.borderLight,
+      ),
+      dividerTheme: const DividerThemeData(
+        color: AppColors.divider,
+        thickness: 0.5,
+        space: 0,
+      ),
+      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+        backgroundColor: AppColors.pageBg,
+        selectedItemColor: AppColors.green,
+        unselectedItemColor: AppColors.textDisabled,
+        selectedLabelStyle: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w500,
+        ),
+        unselectedLabelStyle: TextStyle(fontSize: 10),
+        elevation: 0,
+        type: BottomNavigationBarType.fixed,
       ),
     );
   }
@@ -655,12 +743,11 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
-      fontFamily: GoogleFonts.manrope().fontFamily,
       colorScheme: colorScheme,
       splashColor: colorScheme.primary.withValues(alpha: 0.15),
       highlightColor: colorScheme.primary.withValues(alpha: 0.05),
       scaffoldBackgroundColor: colorScheme.surfaceContainerLowest,
-      textTheme: GoogleFonts.manropeTextTheme(ThemeData.dark().textTheme).apply(
+      textTheme: _interTextTheme(ThemeData.dark().textTheme).apply(
         bodyColor: colorScheme.onSurface,
         displayColor: colorScheme.onSurface,
       ),
@@ -671,7 +758,7 @@ class AppTheme {
         foregroundColor: colorScheme.onSurface,
         surfaceTintColor: colorScheme.transparent,
         shadowColor: colorScheme.transparent,
-        titleTextStyle: GoogleFonts.manrope(
+        titleTextStyle: titleLarge.copyWith(
           fontSize: 20,
           fontWeight: FontWeight.w600,
           color: colorScheme.onSurface,
@@ -696,7 +783,7 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: titleMedium.copyWith(fontSize: 16),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -707,7 +794,7 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: titleMedium.copyWith(fontSize: 16),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -717,7 +804,7 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),
-          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          textStyle: labelLarge,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -746,7 +833,7 @@ class AppTheme {
         behavior: SnackBarBehavior.floating,
         backgroundColor: colorScheme.surfaceContainerHigh,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        contentTextStyle: TextStyle(
+        contentTextStyle: bodyMedium.copyWith(
           fontSize: 14,
           fontWeight: FontWeight.w500,
           color: colorScheme.onSurface,
@@ -769,8 +856,8 @@ class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: colorScheme.surfaceContainerHigh,
         selectedColor: colorScheme.primary.withValues(alpha: 0.2),
-        labelStyle: TextStyle(color: colorScheme.onSurface),
-        secondaryLabelStyle: TextStyle(color: colorScheme.primary),
+        labelStyle: bodyMedium.copyWith(color: colorScheme.onSurface),
+        secondaryLabelStyle: bodyMedium.copyWith(color: colorScheme.primary),
         side: BorderSide(color: colorScheme.outline),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
@@ -790,12 +877,12 @@ class AppTheme {
         backgroundColor: colorScheme.surfaceContainerHigh,
         surfaceTintColor: colorScheme.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        titleTextStyle: GoogleFonts.manrope(
+        titleTextStyle: titleMedium.copyWith(
           fontSize: 18,
           fontWeight: FontWeight.w700,
           color: colorScheme.onSurface,
         ),
-        contentTextStyle: GoogleFonts.manrope(
+        contentTextStyle: bodyMedium.copyWith(
           fontSize: 14,
           color: colorScheme.onSurfaceVariant,
         ),
@@ -924,6 +1011,15 @@ extension ColorSchemeExtension on ColorScheme {
   /// intentionally pure black in both themes. Most UI should prefer shadow,
   /// scrim, or onSurface; this keeps exact legacy black where needed.
   Color get fixedBlack => AppTheme.darkBackground;
+
+  /// Light green color used for highlighted green icons
+  Color get greenLight => AppColors.greenLight;
+
+  /// Dark green background color
+  Color get greenDarkBg => AppColors.greenDarkBg;
+
+  /// Dark grey surface color
+  Color get surfaceDark => AppColors.surfaceDark;
 
   /// Transparent is derived from surface at 0% opacity so callers can express
   /// clear fills, borders, and gradient stops through ColorScheme without
@@ -1066,10 +1162,11 @@ extension ColorSchemeExtension on ColorScheme {
       brightness == Brightness.dark ? 0.18 : 1.0;
 
   /// Shared flashcard surface for absorb and recall learning cards. Light mode
-  /// uses a calm white card instead of a colored fill so swipe feedback can be
-  /// directional without making the resting card feel noisy.
-  Color get learningFlashcardSurface =>
-      brightness == Brightness.dark ? learningDarkSurface : fixedWhite;
+  /// uses a soft warm surface instead of pure white so detail cards feel lighter
+  /// and calmer against the learning page background.
+  Color get learningFlashcardSurface => brightness == Brightness.dark
+      ? learningDarkSurface
+      : const Color(0xFFFFFCF6);
 
   /// Main vocabulary word foreground on learning flashcards.
   Color get learningWordForeground =>
@@ -1289,11 +1386,11 @@ extension ColorSchemeExtension on ColorScheme {
 
   /// Vocabulary learning app-bar foreground.
   Color get learningAppBarForeground =>
-      brightness == Brightness.dark ? fixedWhite : onSurface;
+      brightness == Brightness.dark ? fixedWhite : fixedBlack;
 
   /// Vocabulary learning app-bar icon foreground.
   Color get learningAppBarIcon =>
-      brightness == Brightness.dark ? learningDarkMutedForeground : onSurface;
+      brightness == Brightness.dark ? learningDarkMutedForeground : fixedBlack;
 
   /// Vocabulary learning scaffold surface.
   Color get learningScaffold =>
@@ -1304,7 +1401,7 @@ extension ColorSchemeExtension on ColorScheme {
       brightness == Brightness.dark ? learningDeepScaffold : lightLearningPage;
 
   /// Whether the learning screen should use the ambient mesh background.
-  bool get usesLearningMesh => brightness != Brightness.dark;
+  bool get usesLearningMesh => false;
 
   /// Hard swipe flash color.
   Color get learningHardFlash => const Color(0xFFF87171);
@@ -1316,12 +1413,56 @@ extension ColorSchemeExtension on ColorScheme {
   Color get learningRecallHard => bookmarkActive;
 
   /// Recall choice "Easy" action color.
-  Color get learningRecallEasy =>
-      brightness == Brightness.dark ? learningEasyFlash : const Color(0xFF2E7D32);
+  Color get learningRecallEasy => brightness == Brightness.dark
+      ? learningEasyFlash
+      : const Color(0xFF2E7D32);
 
   /// Bottom action bar background for learning screens.
-  Color get learningActionBarSurface =>
-      brightness == Brightness.dark ? const Color(0xFF111827) : surface;
+  Color get learningActionBarSurface => brightness == Brightness.dark
+      ? const Color(0xFF111827)
+      : AppColors.surfaceLight;
+
+  /// Bottom action bar and detail flashcard border for learning screens.
+  Color get learningActionBarBorder =>
+      brightness == Brightness.dark ? outlineVariant : AppColors.borderLight;
+
+  /// Utility action foregrounds for the Listen, Write, and Example buttons.
+  Color get learningListenActionForeground =>
+      brightness == Brightness.dark ? learningDarkIconAccent : primary;
+
+  Color get learningWriteActionForeground => brightness == Brightness.dark
+      ? learningEasyFlash
+      : const Color(0xFF3E7B38);
+
+  Color get learningExampleActionForeground => brightness == Brightness.dark
+      ? const Color(0xFFF6C56A)
+      : const Color(0xFFC87830);
+
+  /// Utility action surfaces for compact learning controls.
+  Color get learningListenActionSurface => brightness == Brightness.dark
+      ? learningDarkIconFill
+      : primary.withValues(alpha: 0.09);
+
+  Color get learningWriteActionSurface => brightness == Brightness.dark
+      ? learningEasyFlash.withValues(alpha: 0.12)
+      : const Color(0xFFE8F4E6);
+
+  Color get learningExampleActionSurface => brightness == Brightness.dark
+      ? const Color(0xFF3A2B14)
+      : const Color(0xFFFDF0E4);
+
+  /// Utility action borders for compact learning controls.
+  Color get learningListenActionBorder => brightness == Brightness.dark
+      ? learningDarkIconBorder
+      : primary.withValues(alpha: 0.20);
+
+  Color get learningWriteActionBorder => brightness == Brightness.dark
+      ? learningEasyFlash.withValues(alpha: 0.24)
+      : const Color(0xFFBBE4BB);
+
+  Color get learningExampleActionBorder => brightness == Brightness.dark
+      ? const Color(0xFF6B4D1B)
+      : const Color(0xFFF4D0A7);
 
   /// Learning swipe primary lift shadow alpha.
   double get learningSwipeLiftShadowAlpha =>
@@ -1374,28 +1515,28 @@ extension ColorSchemeExtension on ColorScheme {
 
   /// Vocabulary progress level pill fill.
   Color get learningLevelPillSurface => brightness == Brightness.dark
-      ? learningDarkPrimaryContainer
-      : primary.withValues(alpha: 0.12);
+      ? AppColors.greenDarkBg
+      : AppColors.greenTint;
 
   /// Vocabulary progress level pill border.
   Color get learningLevelPillBorder => brightness == Brightness.dark
-      ? learningDarkIconBorder
-      : primary.withValues(alpha: 0.12);
+      ? AppColors.greenLight.withValues(alpha: 0.24)
+      : AppColors.greenBorder;
 
   /// Vocabulary progress level pill foreground.
   Color get learningLevelPillForeground =>
-      brightness == Brightness.dark ? learningDarkBadgeForeground : primary;
+      brightness == Brightness.dark ? AppColors.greenLight : AppColors.green;
 
   /// Vocabulary progress track.
   Color get learningProgressTrack => brightness == Brightness.dark
       ? learningDarkProgressTrack
-      : outlineVariant.withValues(alpha: 0.25);
+      : AppColors.textDisabled;
 
   /// Vocabulary progress fill.
   Color learningProgressFill(bool highlightSuccess) =>
       brightness == Brightness.dark
       ? learningDarkIconAccent
-      : (highlightSuccess ? success : primary);
+      : (highlightSuccess ? AppColors.greenLight : AppColors.green);
 
   /// Vocabulary progress glow.
   List<BoxShadow>? get learningProgressGlow => brightness == Brightness.dark
@@ -1643,7 +1784,7 @@ extension ColorSchemeExtension on ColorScheme {
   Color get learningCardBackEnd => const Color(0xFF1565C0);
 
   /// Light learning page background used behind vocabulary flashcards.
-  Color get lightLearningPage => const Color(0xFFEEF3FF);
+  Color get lightLearningPage => AppColors.pageBg;
 
   /// Light empty stack slot shown when there is no next vocabulary card.
   Color get lightStackSlot => const Color(0xFFDDE6F8);

@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/routes/route_names.dart';
+import '../../../../core/widgets/card_bubble_decoration.dart';
 import '../../../../core/utils/logger.dart';
 import '../../domain/models/quiz_args.dart';
 import '../../domain/models/quiz_result_args.dart';
 import '../../data/providers/quiz_providers.dart';
 import '../../data/providers/quiz_state_notifier.dart';
-import '../../../../core/widgets/mesh_background.dart';
 import '../../domain/entities/quiz_question.dart';
 
 class QuizPage extends ConsumerStatefulWidget {
@@ -23,7 +25,6 @@ class _QuizPageState extends ConsumerState<QuizPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Extract arguments once
     _args ??= ModalRoute.of(context)?.settings.arguments as QuizArgs?;
   }
 
@@ -37,57 +38,95 @@ class _QuizPageState extends ConsumerState<QuizPage> {
 
     final questionsAsync = ref.watch(quizQuestionsProvider(quizConfig));
 
-    return questionsAsync.when(
-      data: (questions) {
-        if (questions.isEmpty) {
-          return _buildEmptyState();
-        }
-        return _QuizContent(questions: questions, level: args.level);
-      },
-      loading: () => _buildLoadingState(),
-      error: (error, stackTrace) {
-        AppLogger.error(
-          'Failed to load quiz questions',
-          tag: 'QuizPage',
-          stackTrace: stackTrace,
-          error: error.toString(),
-        );
-        return _buildErrorState(error);
-      },
+    return Theme(
+      data: Theme.of(context).copyWith(
+        textTheme: Theme.of(context).textTheme.apply(
+          fontFamily: AppTheme.interFontFamily,
+          fontFamilyFallback: AppTheme.appFontFallback,
+        ),
+      ),
+      child: questionsAsync.when(
+        data: (questions) {
+          if (questions.isEmpty) return _buildEmptyState();
+          return _QuizContent(questions: questions, level: args.level);
+        },
+        loading: () => _buildLoadingState(),
+        error: (error, stackTrace) {
+          AppLogger.error(
+            'Failed to load quiz questions',
+            tag: 'QuizPage',
+            stackTrace: stackTrace,
+            error: error.toString(),
+          );
+          return _buildErrorState(error);
+        },
+      ),
     );
   }
 
   Widget _buildEmptyState() {
     return Scaffold(
-      appBar: AppBar(title: const Text('Quiz')),
-      body: Center(
+      backgroundColor: AppColors.pageBg,
+      body: SafeArea(
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.error_outline,
-              size: 64,
-              color: Theme.of(context).colorScheme.neutral400,
+            _SimpleAppBar(
+              title: 'Quiz',
+              onBack: () => Navigator.pop(context),
             ),
-            const SizedBox(height: 16),
-            Text('No questions available', style: AppTheme.titleLarge),
-            const SizedBox(height: 8),
-            Text(
-              'Try selecting a different level',
-              style: AppTheme.bodyMedium.copyWith(
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurface.withValues(alpha: 0.6),
-              ),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton.icon(
-              onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.arrow_back),
-              label: const Text('Go Back'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Theme.of(context).colorScheme.onPrimary,
+            Expanded(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 72,
+                        height: 72,
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceLight,
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(
+                            color: AppColors.borderLight,
+                            width: 0.5,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.quiz_outlined,
+                          size: 36,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Text(
+                        'No questions available',
+                        style: AppTextStyles.titleMedium.copyWith(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 18,
+                          letterSpacing: 0,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Try selecting a different level',
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: AppColors.textSecondary,
+                          fontSize: 14,
+                          letterSpacing: 0,
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+                      _WarmButton(
+                        label: 'Go Back',
+                        icon: Icons.arrow_back_rounded,
+                        onPressed: () => Navigator.pop(context),
+                        isPrimary: true,
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ],
@@ -97,47 +136,76 @@ class _QuizPageState extends ConsumerState<QuizPage> {
   }
 
   Widget _buildLoadingState() {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Quiz')),
-      body: const Center(child: CircularProgressIndicator()),
+    return const Scaffold(
+      backgroundColor: AppColors.pageBg,
+      body: Center(child: CircularProgressIndicator()),
     );
   }
 
   Widget _buildErrorState(Object error) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Quiz')),
-      body: Center(
+      backgroundColor: AppColors.pageBg,
+      body: SafeArea(
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.error,
-              size: 64,
-              color: Theme.of(context).colorScheme.error,
+            _SimpleAppBar(
+              title: 'Quiz',
+              onBack: () => Navigator.pop(context),
             ),
-            const SizedBox(height: 16),
-            const Text(
-              'Failed to load quiz',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Please check your connection and try again',
-              style: AppTheme.bodyMedium.copyWith(
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurface.withValues(alpha: 0.6),
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton.icon(
-              onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.arrow_back),
-              label: const Text('Go Back'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Theme.of(context).colorScheme.onPrimary,
+            Expanded(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 72,
+                        height: 72,
+                        decoration: BoxDecoration(
+                          color: AppColors.redTint,
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(
+                            color: AppColors.hardBorder,
+                            width: 0.5,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.error_outline_rounded,
+                          size: 36,
+                          color: AppColors.red,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Text(
+                        'Failed to load quiz',
+                        style: AppTextStyles.titleMedium.copyWith(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 18,
+                          letterSpacing: 0,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Please check your connection and try again',
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: AppColors.textSecondary,
+                          fontSize: 14,
+                          letterSpacing: 0,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 28),
+                      _WarmButton(
+                        label: 'Go Back',
+                        icon: Icons.arrow_back_rounded,
+                        onPressed: () => Navigator.pop(context),
+                        isPrimary: true,
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ],
@@ -147,7 +215,10 @@ class _QuizPageState extends ConsumerState<QuizPage> {
   }
 }
 
-/// Quiz content widget that manages quiz state with Riverpod
+// ============================================================================
+// Quiz Content
+// ============================================================================
+
 class _QuizContent extends ConsumerStatefulWidget {
   const _QuizContent({required this.questions, required this.level});
 
@@ -182,7 +253,6 @@ class _QuizContentState extends ConsumerState<_QuizContent> {
       quizStateProvider(widget.questions),
       (previous, next) {
         if (!next.isCompleted || !context.mounted) return;
-
         Navigator.pushReplacementNamed(
           context,
           RouteNames.quizResult,
@@ -207,312 +277,257 @@ class _QuizContentState extends ConsumerState<_QuizContent> {
     final quizStateNotifier = quizStateProvider(widget.questions);
     final quizState = ref.watch(quizStateNotifier);
 
-    // Show loading if quiz is completed (waiting for navigation)
     if (quizState.isCompleted) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Quiz')),
-        body: const Center(child: CircularProgressIndicator()),
+      return const Scaffold(
+        backgroundColor: AppColors.pageBg,
+        body: Center(child: CircularProgressIndicator()),
       );
     }
 
     final currentQuestion = quizState.currentQuestion;
     if (currentQuestion == null) {
       return const Scaffold(
+        backgroundColor: AppColors.pageBg,
         body: Center(child: Text('Error: No question available')),
       );
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Quiz'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: Center(
-              child: Text(
-                'Score: ${quizState.correctAnswers}',
-                style: AppTheme.titleMedium.copyWith(
-                  color: Theme.of(context).colorScheme.success,
-                  fontWeight: FontWeight.bold,
+      backgroundColor: AppColors.pageBg,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // App bar
+            _SimpleAppBar(
+              title: 'Kanji Quiz',
+              onBack: () => Navigator.pop(context),
+            ),
+            // Progress bar
+            _QuizProgressStrip(
+              current: quizState.currentQuestionIndex,
+              total: widget.questions.length,
+            ),
+            // Content
+            Expanded(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Question counter label
+                        Text(
+                          'Question ${quizState.currentQuestionIndex + 1} of ${widget.questions.length}',
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                            letterSpacing: 0,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        // Question card
+                        _QuestionCard(question: currentQuestion.question),
+                        const SizedBox(height: 16),
+                        // Options
+                        ...List.generate(
+                          currentQuestion.options.length,
+                          (index) => _OptionTile(
+                            question: currentQuestion,
+                            index: index,
+                            selectedAnswerIndex: quizState.selectedAnswerIndex,
+                            hasAnswered: quizState.hasAnswered,
+                            onSelectAnswer: (answerIndex) {
+                              ref
+                                  .read(quizStateNotifier.notifier)
+                                  .selectAnswer(answerIndex);
+                            },
+                          ),
+                        ),
+                        // Explanation
+                        if (quizState.hasAnswered) ...[
+                          const SizedBox(height: 16),
+                          _ExplanationCard(
+                            explanation: currentQuestion.explanation,
+                            isCorrect: quizState.selectedAnswerIndex ==
+                                currentQuestion.correctAnswerIndex,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
-      ),
-      body: MeshBackground(
-        child: SafeArea(
-          child: Column(
-            children: [
-              // Progress indicator
-              _ProgressIndicatorWidget(
-                currentQuestionIndex: quizState.currentQuestionIndex,
-                totalQuestions: widget.questions.length,
+            // Next button
+            if (quizState.hasAnswered)
+              _NextButtonBar(
+                isLast: quizState.currentQuestionIndex >=
+                    widget.questions.length - 1,
+                onNext: () {
+                  ref.read(quizStateNotifier.notifier).nextQuestion();
+                },
               ),
-
-              // Question card
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Question number
-                      Text(
-                        'Question ${quizState.currentQuestionIndex + 1} of ${widget.questions.length}',
-                        style: AppTheme.bodyMedium.copyWith(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.onSurface.withValues(alpha: 0.6),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Question text
-                      Card(
-                        elevation: 4,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                Theme.of(
-                                  context,
-                                ).colorScheme.primary.withValues(alpha: 0.15),
-                                Theme.of(
-                                  context,
-                                ).colorScheme.secondary.withValues(alpha: 0.08),
-                              ],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.primary.withValues(alpha: 0.3),
-                              width: 2,
-                            ),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Text(
-                              currentQuestion.question,
-                              style: AppTheme.titleLarge.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-
-                      // Options
-                      ...List.generate(
-                        currentQuestion.options.length,
-                        (index) => _OptionCardWidget(
-                          question: currentQuestion,
-                          index: index,
-                          selectedAnswerIndex: quizState.selectedAnswerIndex,
-                          hasAnswered: quizState.hasAnswered,
-                          onSelectAnswer: (answerIndex) {
-                            ref
-                                .read(quizStateNotifier.notifier)
-                                .selectAnswer(answerIndex);
-                          },
-                        ),
-                      ),
-
-                      // Explanation (shown after answering)
-                      if (quizState.hasAnswered) ...[
-                        const SizedBox(height: 24),
-                        Card(
-                          elevation: 3,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors:
-                                    quizState.selectedAnswerIndex ==
-                                        currentQuestion.correctAnswerIndex
-                                    ? [
-                                        Theme.of(context).colorScheme.success
-                                            .withValues(alpha: 0.15),
-                                        Theme.of(context).colorScheme.success
-                                            .withValues(alpha: 0.08),
-                                      ]
-                                    : [
-                                        Theme.of(context).colorScheme.error
-                                            .withValues(alpha: 0.15),
-                                        Theme.of(context).colorScheme.error
-                                            .withValues(alpha: 0.08),
-                                      ],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color:
-                                    quizState.selectedAnswerIndex ==
-                                        currentQuestion.correctAnswerIndex
-                                    ? Theme.of(context).colorScheme.success
-                                          .withValues(alpha: 0.4)
-                                    : Theme.of(context).colorScheme.error
-                                          .withValues(alpha: 0.4),
-                                width: 2,
-                              ),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(18),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Icon(
-                                        quizState.selectedAnswerIndex ==
-                                                currentQuestion
-                                                    .correctAnswerIndex
-                                            ? Icons.check_circle
-                                            : Icons.cancel,
-                                        color:
-                                            quizState.selectedAnswerIndex ==
-                                                currentQuestion
-                                                    .correctAnswerIndex
-                                            ? Theme.of(
-                                                context,
-                                              ).colorScheme.success
-                                            : Theme.of(
-                                                context,
-                                              ).colorScheme.error,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        quizState.selectedAnswerIndex ==
-                                                currentQuestion
-                                                    .correctAnswerIndex
-                                            ? 'Correct!'
-                                            : 'Incorrect',
-                                        style: AppTheme.titleMedium.copyWith(
-                                          color:
-                                              quizState.selectedAnswerIndex ==
-                                                  currentQuestion
-                                                      .correctAnswerIndex
-                                              ? Theme.of(
-                                                  context,
-                                                ).colorScheme.success
-                                              : Theme.of(
-                                                  context,
-                                                ).colorScheme.error,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    currentQuestion.explanation,
-                                    style: AppTheme.bodyMedium.copyWith(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurface,
-                                      height: 1.5,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-
-              // Next button (shown after answering)
-              if (quizState.hasAnswered)
-                Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: ElevatedButton(
-                    onPressed: () {
-                      ref.read(quizStateNotifier.notifier).nextQuestion();
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                    ),
-                    child: Text(
-                      quizState.currentQuestionIndex <
-                              widget.questions.length - 1
-                          ? 'Next Question'
-                          : 'Finish Quiz',
-                      style: AppTheme.titleMedium.copyWith(
-                        color: Theme.of(context).colorScheme.fixedWhite,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
+          ],
         ),
-      ), // MeshBackground
+      ),
     );
   }
 }
 
-// Private Widget Classes
+// ============================================================================
+// Private widgets
+// ============================================================================
 
-/// Progress indicator widget showing quiz completion percentage
-class _ProgressIndicatorWidget extends StatelessWidget {
-  const _ProgressIndicatorWidget({
-    required this.currentQuestionIndex,
-    required this.totalQuestions,
+class _SimpleAppBar extends StatelessWidget {
+  final String title;
+  final VoidCallback onBack;
+
+  const _SimpleAppBar({
+    required this.title,
+    required this.onBack,
   });
 
-  final int currentQuestionIndex;
-  final int totalQuestions;
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Material(
+              color: AppColors.surfaceLight,
+              borderRadius: BorderRadius.circular(16),
+              child: InkWell(
+                onTap: onBack,
+                borderRadius: BorderRadius.circular(16),
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: AppColors.borderLight,
+                      width: 0.5,
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.chevron_left_rounded,
+                    color: AppColors.textPrimary,
+                    size: 24,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Text(
+            title,
+            style: AppTextStyles.titleMedium.copyWith(
+              color: AppColors.textPrimary,
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuizProgressStrip extends StatelessWidget {
+  final int current;
+  final int total;
+
+  const _QuizProgressStrip({
+    required this.current,
+    required this.total,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (total == 0) return const SizedBox.shrink();
+
+    final progress = (current + 1) / total;
+    final segmentCount = total < 5 ? total : 5;
+    final filledSegments = (progress * segmentCount).ceil();
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      child: Row(
+        children: List.generate(segmentCount, (index) {
+          final isFilled = index < filledSegments;
+          return Expanded(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              height: 4,
+              margin: EdgeInsets.only(
+                right: index == segmentCount - 1 ? 0 : 6,
+              ),
+              decoration: BoxDecoration(
+                color: isFilled ? AppColors.amber : AppColors.borderLight,
+                borderRadius: BorderRadius.circular(99),
+              ),
+            ),
+          );
+        }),
+      ),
+    );
+  }
+}
+
+class _QuestionCard extends StatelessWidget {
+  final String question;
+
+  const _QuestionCard({required this.question});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
-      child: Column(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceDark,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Stack(
+        clipBehavior: Clip.hardEdge,
+        alignment: Alignment.center,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Progress',
-                style: AppTheme.bodyMedium.copyWith(
-                  fontWeight: FontWeight.bold,
+          const CardBubbleDecoration(),
+          SizedBox(
+            width: double.infinity,
+            height: 130,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Text(
+                  'QUESTION',
+                  style: AppTextStyles.eyebrow.copyWith(
+                    color: AppColors.textMutedDark,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.5,
+                  ),
                 ),
-              ),
-              Text(
-                '${((currentQuestionIndex / totalQuestions) * 100).toStringAsFixed(0)}%',
-                style: AppTheme.bodyMedium.copyWith(
-                  color: Theme.of(context).colorScheme.primary,
-                  fontWeight: FontWeight.bold,
+                const SizedBox(height: 10),
+                Text(
+                  question,
+                  style: AppTheme.japaneseText.copyWith(
+                    fontSize: 36,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimaryInv,
+                    height: 1.25,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          LinearProgressIndicator(
-            value: currentQuestionIndex / totalQuestions,
-            backgroundColor: Theme.of(
-              context,
-            ).dividerColor.withValues(alpha: 0.1),
-            valueColor: AlwaysStoppedAnimation<Color>(
-              Theme.of(context).colorScheme.primary,
+              ],
             ),
           ),
         ],
@@ -521,9 +536,8 @@ class _ProgressIndicatorWidget extends StatelessWidget {
   }
 }
 
-/// Option card widget for quiz answers
-class _OptionCardWidget extends StatelessWidget {
-  const _OptionCardWidget({
+class _OptionTile extends StatelessWidget {
+  const _OptionTile({
     required this.question,
     required this.index,
     required this.selectedAnswerIndex,
@@ -542,96 +556,272 @@ class _OptionCardWidget extends StatelessWidget {
     final isSelected = selectedAnswerIndex == index;
     final isCorrect = index == question.correctAnswerIndex;
 
-    Color? backgroundColor;
-    Color? borderColor;
+    Color bgColor = AppColors.surfaceLight;
+    Color borderColor = AppColors.borderLight;
+    Color textColor = AppColors.textPrimary;
+    Color letterColor = AppColors.textSecondary;
+    IconData? trailingIcon;
+    Color trailingIconColor = AppColors.green;
 
     if (hasAnswered) {
       if (isCorrect) {
-        backgroundColor = Theme.of(
-          context,
-        ).colorScheme.success.withValues(alpha: 0.12);
-        borderColor = Theme.of(context).colorScheme.success;
+        bgColor = AppColors.easyBg;
+        borderColor = AppColors.easyBorder;
+        textColor = AppColors.easyColor;
+        letterColor = AppColors.easyColor;
+        trailingIcon = Icons.check_circle_rounded;
+        trailingIconColor = AppColors.easyColor;
       } else if (isSelected) {
-        backgroundColor = Theme.of(
-          context,
-        ).colorScheme.error.withValues(alpha: 0.12);
-        borderColor = Theme.of(context).colorScheme.error;
+        bgColor = AppColors.hardBg;
+        borderColor = AppColors.hardBorder;
+        textColor = AppColors.hardColor;
+        letterColor = AppColors.hardColor;
+        trailingIcon = Icons.cancel_rounded;
+        trailingIconColor = AppColors.hardColor;
+      } else {
+        textColor = AppColors.textSecondary;
       }
     } else if (isSelected) {
-      backgroundColor = Theme.of(
-        context,
-      ).colorScheme.primary.withValues(alpha: 0.12);
-      borderColor = Theme.of(context).colorScheme.primary;
+      bgColor = AppColors.surfaceWhite;
+      borderColor = AppColors.borderLight;
     }
 
+    final optionPrefix = String.fromCharCode(65 + index);
+
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Card(
-        elevation: isSelected ? 4 : 1,
-        color: backgroundColor,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(
-            color: borderColor ?? Theme.of(context).colorScheme.transparent,
-            width: 2,
-          ),
-        ),
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: Colors.transparent,
         child: InkWell(
           onTap: hasAnswered ? null : () => onSelectAnswer(index),
-          borderRadius: BorderRadius.circular(12),
-          child: Padding(
+          borderRadius: BorderRadius.circular(16),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
             padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: borderColor,
+                width: hasAnswered && (isCorrect || isSelected) ? 1.5 : 0.5,
+              ),
+            ),
             child: Row(
               children: [
                 Container(
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    color: hasAnswered && isCorrect
-                        ? Theme.of(context).colorScheme.success
-                        : hasAnswered && isSelected
-                        ? Theme.of(context).colorScheme.error
-                        : Theme.of(context).dividerColor.withValues(alpha: 0.1),
+                    color: AppColors.surfaceWhite,
                     shape: BoxShape.circle,
+                    border: Border.all(color: borderColor, width: 0.5),
                   ),
-                  child: Center(
-                    child: Text(
-                      String.fromCharCode(65 + index), // A, B, C, D
-                      style: AppTheme.bodyMedium.copyWith(
-                        color: hasAnswered && (isCorrect || isSelected)
-                            ? Theme.of(context).colorScheme.fixedWhite
-                            : Theme.of(
-                                context,
-                              ).colorScheme.onSurface.withValues(alpha: 0.6),
-                        fontWeight: FontWeight.bold,
-                      ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    optionPrefix,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: letterColor,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      letterSpacing: 0,
                     ),
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Text(
                     question.options[index],
                     style: AppTheme.bodyLarge.copyWith(
-                      fontWeight: isSelected
-                          ? FontWeight.bold
-                          : FontWeight.normal,
+                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                      color: textColor,
+                      fontSize: 15,
+                      letterSpacing: 0,
                     ),
                   ),
                 ),
-                if (hasAnswered && isCorrect)
-                  Icon(
-                    Icons.check_circle,
-                    color: Theme.of(context).colorScheme.success,
-                  ),
-                if (hasAnswered && isSelected && !isCorrect)
-                  Icon(
-                    Icons.cancel,
-                    color: Theme.of(context).colorScheme.error,
+                if (trailingIcon != null)
+                  Icon(trailingIcon, color: trailingIconColor, size: 22)
+                else
+                  const Icon(
+                    Icons.circle_outlined,
+                    color: AppColors.borderLight,
+                    size: 20,
                   ),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ExplanationCard extends StatelessWidget {
+  final String explanation;
+  final bool isCorrect;
+
+  const _ExplanationCard({
+    required this.explanation,
+    required this.isCorrect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = isCorrect ? AppColors.easyBg : AppColors.hardBg;
+    final border = isCorrect ? AppColors.easyBorder : AppColors.hardBorder;
+    final color = isCorrect ? AppColors.easyColor : AppColors.hardColor;
+    final icon = isCorrect ? Icons.check_circle_rounded : Icons.cancel_rounded;
+    final label = isCorrect ? 'Correct!' : 'Incorrect';
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: border, width: 0.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: color, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: AppTextStyles.titleMedium.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                  letterSpacing: 0,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            explanation,
+            style: AppTheme.bodyMedium.copyWith(
+              color: AppColors.textPrimary,
+              height: 1.5,
+              fontSize: 14,
+              letterSpacing: 0,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NextButtonBar extends StatelessWidget {
+  final bool isLast;
+  final VoidCallback onNext;
+
+  const _NextButtonBar({required this.isLast, required this.onNext});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      decoration: const BoxDecoration(
+        color: AppColors.pageBg,
+        border: Border(
+          top: BorderSide(color: AppColors.borderLight, width: 0.5),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          width: double.infinity,
+          height: 52,
+          child: ElevatedButton(
+            onPressed: onNext,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.surfaceDark,
+              foregroundColor: AppColors.textPrimaryInv,
+              elevation: 0,
+              padding: EdgeInsets.zero,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  isLast
+                      ? Icons.flag_rounded
+                      : Icons.arrow_forward_rounded,
+                  size: 20,
+                  color: AppColors.textPrimaryInv,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  isLast ? 'Finish Quiz' : 'Next Question',
+                  style: AppTheme.bodyLarge.copyWith(
+                    color: AppColors.textPrimaryInv,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                    letterSpacing: 0,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WarmButton extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final VoidCallback onPressed;
+  final bool isPrimary;
+
+  const _WarmButton({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+    this.isPrimary = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = isPrimary ? AppColors.surfaceDark : AppColors.surfaceLight;
+    final fg = isPrimary ? AppColors.textPrimaryInv : AppColors.textPrimary;
+
+    return SizedBox(
+      width: double.infinity,
+      height: 52,
+      child: ElevatedButton(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: bg,
+          foregroundColor: fg,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 20, color: fg),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: AppTheme.bodyLarge.copyWith(
+                color: fg,
+                fontWeight: FontWeight.w700,
+                fontSize: 15,
+                letterSpacing: 0,
+              ),
+            ),
+          ],
         ),
       ),
     );

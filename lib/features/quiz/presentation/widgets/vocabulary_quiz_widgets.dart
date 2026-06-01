@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/widgets/glass_container.dart';
+import '../../../../core/widgets/premium_surface.dart';
 
-/// Quiz progress header widget
+/// Quiz progress header widget — only used externally if needed.
 class QuizProgressHeader extends StatelessWidget {
   final int currentQuestion;
   final int totalQuestions;
@@ -20,19 +22,53 @@ class QuizProgressHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Column(
         children: [
-          _QuizInfo(
-            currentQuestion: currentQuestion,
-            totalQuestions: totalQuestions,
-            correctAnswers: correctAnswers,
-            wrongAnswers: wrongAnswers,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Question $currentQuestion of $totalQuestions',
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                  letterSpacing: 0,
+                ),
+              ),
+              Row(
+                children: [
+                  _InlineScore(count: correctAnswers, isCorrect: true),
+                  const SizedBox(width: 8),
+                  _InlineScore(count: wrongAnswers, isCorrect: false),
+                ],
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
-          _QuizProgressBar(
-            currentQuestion: currentQuestion,
-            totalQuestions: totalQuestions,
+          const SizedBox(height: 10),
+          TweenAnimationBuilder<double>(
+            tween: Tween(
+              begin: 0,
+              end: totalQuestions == 0
+                  ? 0
+                  : (currentQuestion / totalQuestions).clamp(0.0, 1.0),
+            ),
+            duration: const Duration(milliseconds: 400),
+            curve: Curves.easeOutCubic,
+            builder: (context, value, _) {
+              return ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: LinearProgressIndicator(
+                  value: value,
+                  minHeight: 4,
+                  backgroundColor: PremiumColors.panelSoft,
+                  valueColor: const AlwaysStoppedAnimation<Color>(
+                    AppColors.amber,
+                  ),
+                ),
+              );
+            },
           ),
         ],
       ),
@@ -40,135 +76,52 @@ class QuizProgressHeader extends StatelessWidget {
   }
 }
 
-/// Quiz info row
-class _QuizInfo extends StatelessWidget {
-  final int currentQuestion;
-  final int totalQuestions;
-  final int correctAnswers;
-  final int wrongAnswers;
+class _InlineScore extends StatelessWidget {
+  final int count;
+  final bool isCorrect;
 
-  const _QuizInfo({
-    required this.currentQuestion,
-    required this.totalQuestions,
-    required this.correctAnswers,
-    required this.wrongAnswers,
-  });
+  const _InlineScore({required this.count, required this.isCorrect});
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          'Question $currentQuestion of $totalQuestions',
-          style: AppTheme.bodyMedium,
-        ),
-        _QuizScore(correctAnswers: correctAnswers, wrongAnswers: wrongAnswers),
-      ],
-    );
-  }
-}
+    final bg = isCorrect ? AppColors.greenTint : AppColors.redTint;
+    final border = isCorrect ? AppColors.greenBorder : AppColors.hardBorder;
+    final color = isCorrect ? AppColors.easyColor : AppColors.hardColor;
+    final icon = isCorrect ? Icons.check_rounded : Icons.close_rounded;
 
-/// Quiz score display
-class _QuizScore extends StatelessWidget {
-  final int correctAnswers;
-  final int wrongAnswers;
-
-  const _QuizScore({required this.correctAnswers, required this.wrongAnswers});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.success.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: Theme.of(
-                context,
-              ).colorScheme.success.withValues(alpha: 0.3),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: border, width: 0.5),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: color),
+          const SizedBox(width: 4),
+          Text(
+            '$count',
+            style: AppTextStyles.bodySmall.copyWith(
+              color: color,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0,
+              height: 1,
             ),
           ),
-          child: Row(
-            children: [
-              Icon(
-                Icons.check,
-                color: Theme.of(context).colorScheme.success,
-                size: 16,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                '$correctAnswers',
-                style: AppTheme.bodyMedium.copyWith(
-                  color: Theme.of(context).colorScheme.success,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 12),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.error.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: Theme.of(context).colorScheme.error.withValues(alpha: 0.3),
-            ),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                Icons.close,
-                color: Theme.of(context).colorScheme.error,
-                size: 16,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                '$wrongAnswers',
-                style: AppTheme.bodyMedium.copyWith(
-                  color: Theme.of(context).colorScheme.error,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Quiz progress bar
-class _QuizProgressBar extends StatelessWidget {
-  final int currentQuestion;
-  final int totalQuestions;
-
-  const _QuizProgressBar({
-    required this.currentQuestion,
-    required this.totalQuestions,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
-      child: LinearProgressIndicator(
-        minHeight: 6,
-        value: currentQuestion / totalQuestions,
-        backgroundColor: cs.quizProgressTrack,
-        valueColor: AlwaysStoppedAnimation<Color>(cs.primary),
+        ],
       ),
     );
   }
 }
 
-/// Quiz option button
-/// Optimized quiz option button with RepaintBoundary for better performance
+// ============================================================================
+// Quiz Option Button — Warm palette redesign
+// ============================================================================
+
+/// Optimised quiz option button using AppColors warm palette.
 class QuizOptionButton extends StatelessWidget {
   final String option;
   final int optionIndex;
@@ -187,113 +140,132 @@ class QuizOptionButton extends StatelessWidget {
     required this.onTap,
   });
 
-  IconData? _getIcon() {
+  // ── Helpers ──────────────────────────────────────────────────────────────
+
+  Color _bgColor() {
+    if (!hasAnswered) return PremiumColors.panel.withValues(alpha: 0.86);
+    if (isCorrect) return AppColors.easyBg;
+    if (isSelected) return AppColors.hardBg;
+    return PremiumColors.panel.withValues(alpha: 0.86);
+  }
+
+  Color _borderColor() {
+    if (!hasAnswered) return PremiumColors.border;
+    if (isCorrect) return AppColors.easyBorder;
+    if (isSelected) return AppColors.hardBorder;
+    return PremiumColors.border;
+  }
+
+  Color _letterCircleBg() {
+    if (!hasAnswered) return PremiumColors.panelSoft;
+    if (isCorrect) return AppColors.greenTint;
+    if (isSelected) return AppColors.redTint;
+    return PremiumColors.panelSoft;
+  }
+
+  Color _letterColor() {
+    if (!hasAnswered) return PremiumColors.textMuted;
+    if (isCorrect) return AppColors.easyColor;
+    if (isSelected) return AppColors.hardColor;
+    return PremiumColors.textMuted;
+  }
+
+  Color _textColor() {
+    if (!hasAnswered) return PremiumColors.text;
+    if (isCorrect) return AppColors.easyColor;
+    if (isSelected) return AppColors.hardColor;
+    return PremiumColors.textMuted;
+  }
+
+  IconData? _trailingIcon() {
     if (!hasAnswered) return null;
-    if (isCorrect) return Icons.check_circle;
-    if (isSelected) return Icons.cancel;
+    if (isCorrect) return Icons.check_circle_rounded;
+    if (isSelected) return Icons.cancel_rounded;
     return null;
   }
 
-  Color? _getIconColor(BuildContext context) {
-    if (!hasAnswered) return null;
-    if (isCorrect) return Theme.of(context).colorScheme.success;
-    if (isSelected) return Theme.of(context).colorScheme.error;
-    return null;
+  Color _trailingIconColor() {
+    if (isCorrect) return AppColors.easyColor;
+    return AppColors.hardColor;
   }
+
+  // ── Build ─────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
-    final icon = _getIcon();
-    final iconColor = _getIconColor(context);
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    final usesLetterCircle = cs.usesQuizOptionLetterCircle;
-
     final optionPrefix = String.fromCharCode(65 + optionIndex); // A, B, C, D
-    final textColor = cs.quizOptionText(
-      hasAnswered: hasAnswered,
-      isCorrect: isCorrect,
-      isSelected: isSelected,
-    );
+    final icon = _trailingIcon();
 
-    // Wrap with RepaintBoundary to isolate repaints to this widget only
     return RepaintBoundary(
-      child: InkWell(
-        onTap: hasAnswered ? null : onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: GlassContainer(
-          width: double.infinity,
-          padding: const EdgeInsets.all(20),
-          blur: 0.0,
-          tintColor: cs.quizOptionTint(
-            hasAnswered: hasAnswered,
-            isCorrect: isCorrect,
-            isSelected: isSelected,
-          ),
-          tintOpacity: cs.quizOptionTintOpacity(
-            hasAnswered: hasAnswered,
-            isCorrect: isCorrect,
-            isSelected: isSelected,
-          ),
-          borderColor: theme.quizOptionBorder(
-            hasAnswered: hasAnswered,
-            isCorrect: isCorrect,
-            isSelected: isSelected,
-          ),
-          borderWidth: 2,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: hasAnswered ? null : onTap,
           borderRadius: BorderRadius.circular(16),
-          shadow: false,
-          child: Row(
-            children: [
-              if (usesLetterCircle) ...[
+          splashColor: AppColors.green.withValues(alpha: 0.08),
+          highlightColor: AppColors.green.withValues(alpha: 0.04),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: _bgColor(),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: _borderColor(),
+                width: hasAnswered && (isCorrect || isSelected) ? 1.5 : 0.5,
+              ),
+            ),
+            child: Row(
+              children: [
+                // Letter circle
                 Container(
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    color: cs.quizOptionLetterCircleSurface,
+                    color: _letterCircleBg(),
                     shape: BoxShape.circle,
-                    border: Border.all(
-                      color: cs.quizOptionLetterCircleBorder(
-                        hasAnswered: hasAnswered,
-                        isCorrect: isCorrect,
-                        isSelected: isSelected,
-                      ),
-                      width: 1.5,
-                    ),
+                    border: Border.all(color: _borderColor(), width: 0.5),
                   ),
                   alignment: Alignment.center,
                   child: Text(
                     optionPrefix,
-                    style: AppTheme.bodyMedium.copyWith(
-                      color: cs.quizOptionLetter(
-                        hasAnswered: hasAnswered,
-                        isCorrect: isCorrect,
-                        isSelected: isSelected,
-                      ),
-                      fontWeight: FontWeight.bold,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: _letterColor(),
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      letterSpacing: 0,
+                      height: 1,
                     ),
                   ),
                 ),
-                const SizedBox(width: 16),
-              ],
-              Expanded(
-                child: Text(
-                  usesLetterCircle ? option : '$optionPrefix. $option',
-                  style: AppTheme.bodyLarge.copyWith(
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                    color: textColor,
+                const SizedBox(width: 14),
+                // Option text
+                Expanded(
+                  child: Text(
+                    option,
+                    style: AppTheme.bodyLarge.copyWith(
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                      color: _textColor(),
+                      fontSize: 15,
+                      letterSpacing: 0,
+                    ),
                   ),
                 ),
-              ),
-              if (icon != null)
-                Icon(icon, color: iconColor, size: cs.quizOptionIconSize)
-              else
-                Icon(
-                  Icons.circle_outlined,
-                  color: cs.quizOptionIdleIcon,
-                  size: cs.quizOptionIconSize,
-                ),
-            ],
+                // Trailing icon / idle circle
+                if (icon != null)
+                  Icon(icon, color: _trailingIconColor(), size: 22)
+                else
+                  const Icon(
+                    Icons.circle_outlined,
+                    color: AppColors.borderLight,
+                    size: 20,
+                  ),
+              ],
+            ),
           ),
         ),
       ),

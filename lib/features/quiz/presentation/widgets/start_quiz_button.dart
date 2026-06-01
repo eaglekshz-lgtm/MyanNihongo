@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/premium_surface.dart';
 
 class StartQuizButton extends StatelessWidget {
   const StartQuizButton({
@@ -13,51 +15,69 @@ class StartQuizButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Flat glass bar that docks to the bottom edge — no strange rounded top corners
+    final background = isEnabled
+        ? AppColors.greenLight
+        : PremiumColors.panelSoft;
+    final foreground = isEnabled ? PremiumColors.text : PremiumColors.textMuted;
+
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        color: PremiumColors.ink,
+        border: const Border(
+          top: BorderSide(color: PremiumColors.border, width: 0.8),
+        ),
         boxShadow: [
           BoxShadow(
-            color: Theme.of(context).colorScheme.fixedBlack.withValues(
-              alpha: Theme.of(context).colorScheme.bottomActionBarShadowAlpha,
-            ),
-            blurRadius: 10,
+            color: Colors.black.withValues(alpha: 0.36),
+            blurRadius: 12,
             offset: const Offset(0, -5),
           ),
         ],
       ),
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: isEnabled ? onPressed : null,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: isEnabled
-                  ? Theme.of(context).colorScheme.primary
-                  : Theme.of(context).colorScheme.surfaceContainerHighest,
-              foregroundColor: Theme.of(context).colorScheme.onPrimary,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              elevation: 0,
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.play_arrow_rounded, size: 26),
-                const SizedBox(width: 8),
-                Text(
-                  isEnabled ? 'Start Quiz' : 'No vocabulary available',
-                  style: AppTheme.bodyLarge.copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 17,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: SizedBox(
+              width: double.infinity,
+              height: 54,
+              child: ElevatedButton(
+                onPressed: isEnabled ? onPressed : null,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: background,
+                  disabledBackgroundColor: background,
+                  foregroundColor: foreground,
+                  disabledForegroundColor: foreground,
+                  padding: EdgeInsets.zero,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(
+                      color: isEnabled
+                          ? AppColors.greenLight
+                          : PremiumColors.border,
+                    ),
                   ),
+                  elevation: 0,
                 ),
-              ],
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.play_arrow_rounded, color: foreground, size: 24),
+                    const SizedBox(width: 8),
+                    Text(
+                      isEnabled ? 'Start Quiz' : 'No vocabulary available',
+                      style: AppTheme.bodyLarge.copyWith(
+                        color: foreground,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                        letterSpacing: 0,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),

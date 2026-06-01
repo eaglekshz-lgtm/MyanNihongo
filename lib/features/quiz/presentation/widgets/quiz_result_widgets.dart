@@ -2,8 +2,14 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/widgets/glass_container.dart';
+import '../../../../core/widgets/premium_surface.dart';
+
+// ============================================================================
+// Score Circle
+// ============================================================================
 
 class QuizResultScoreCircle extends StatelessWidget {
   const QuizResultScoreCircle({
@@ -19,8 +25,7 @@ class QuizResultScoreCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final scoreColor = isPassed ? cs.success : cs.warning;
+    final scoreColor = isPassed ? AppColors.green : AppColors.orange;
 
     return AnimatedBuilder(
       animation: animation,
@@ -29,47 +34,32 @@ class QuizResultScoreCircle extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
+              // Outer glow ring
               Container(
-                width: 160,
-                height: 160,
+                width: 164,
+                height: 164,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: scoreColor.withValues(
-                        alpha: isPassed ? 0.2 : 0.15,
-                      ),
-                      blurRadius: 30,
-                      spreadRadius: 5,
-                    ),
-                  ],
+                  color: scoreColor.withValues(alpha: 0.08),
                 ),
               ),
+              // Inner circle background
               Container(
                 width: 140,
                 height: 140,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      cs.surface,
-                      cs.surfaceContainerHighest.withValues(alpha: 0.5),
-                    ],
-                  ),
+                  color: PremiumColors.panelElevated,
                   boxShadow: [
                     BoxShadow(
-                      color: cs.fixedBlack.withValues(alpha: 0.1),
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
-                    ),
-                    BoxShadow(
-                      color: scoreColor.withValues(alpha: 0.1),
-                      blurRadius: 15,
-                      spreadRadius: -5,
+                      color: scoreColor.withValues(alpha: 0.18),
+                      blurRadius: 28,
+                      offset: const Offset(0, 8),
                     ),
                   ],
                 ),
               ),
+              // Arc progress painter
               SizedBox(
                 width: 140,
                 height: 140,
@@ -77,31 +67,38 @@ class QuizResultScoreCircle extends StatelessWidget {
                   painter: _CircularProgressPainter(
                     progress: animation.value * (scorePercentage / 100),
                     color: scoreColor,
+                    trackColor: PremiumColors.panelSoft,
                   ),
                 ),
               ),
+              // Score text
               Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     '${(animation.value * scorePercentage).round()}%',
-                    style: AppTheme.headlineLarge.copyWith(
-                      fontSize: 36,
-                      fontWeight: FontWeight.bold,
-                      color: scoreColor,
+                    style: AppTextStyles.headingLarge.copyWith(
+                      fontSize: 34,
+                      fontWeight: FontWeight.w700,
+                      color: PremiumColors.text,
+                      letterSpacing: 0,
+                      height: 1,
                     ),
                   ),
+                  const SizedBox(height: 5),
                   Text(
                     'Your Score',
-                    style: AppTheme.bodySmall.copyWith(
-                      color: cs.onSurface.withValues(alpha: 0.6),
-                      fontWeight: FontWeight.w500,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: PremiumColors.textMuted,
+                      fontWeight: FontWeight.w600,
                       fontSize: 11,
+                      letterSpacing: 0,
                     ),
                   ),
                 ],
               ),
-              if (isPassed) _CelebrationBadge(color: cs.success),
+              // Trophy badge
+              if (isPassed) _CelebrationBadge(color: scoreColor),
             ],
           ),
         );
@@ -109,6 +106,10 @@ class QuizResultScoreCircle extends StatelessWidget {
     );
   }
 }
+
+// ============================================================================
+// Message Card
+// ============================================================================
 
 class QuizResultMessageCard extends StatelessWidget {
   const QuizResultMessageCard({
@@ -126,18 +127,22 @@ class QuizResultMessageCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final statusColor = isPassed ? cs.success : cs.warning;
+    final statusColor = isPassed ? AppColors.green : AppColors.orange;
+    final statusBg = isPassed ? AppColors.greenDarkBg : const Color(0xFF2C1F10);
+    final statusBorder = isPassed
+        ? AppColors.greenBorder
+        : AppColors.orange.withValues(alpha: 0.28);
 
     return FadeTransition(
       opacity: animation,
-      child: GlassContainer(
-        margin: const EdgeInsets.symmetric(horizontal: 8),
-        padding: const EdgeInsets.all(20),
-        borderRadius: BorderRadius.circular(20),
-        tintColor: statusColor,
-        tintOpacity: 0.10,
-        borderColor: statusColor.withValues(alpha: 0.40),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: statusBg,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: statusBorder, width: 0.5),
+        ),
         child: Column(
           children: [
             Row(
@@ -150,19 +155,24 @@ class QuizResultMessageCard extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    isPassed ? Icons.emoji_events : Icons.fitness_center,
+                    isPassed
+                        ? Icons.emoji_events_rounded
+                        : Icons.fitness_center_rounded,
                     color: statusColor,
-                    size: 24,
+                    size: 22,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Flexible(
                   child: Text(
                     isPassed ? 'Excellent Work!' : 'Keep Going!',
-                    style: AppTheme.titleLarge.copyWith(
-                      color: statusColor,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 22,
+                    style: AppTextStyles.headingLarge.copyWith(
+                      color: isPassed
+                          ? AppColors.textPrimaryInv
+                          : AppColors.textPrimaryInv,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 20,
+                      letterSpacing: 0,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -172,19 +182,58 @@ class QuizResultMessageCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               isPassed
-                  ? 'You\'ve mastered this quiz!'
+                  ? "You've mastered this quiz!"
                   : 'Practice makes perfect!',
-              style: AppTheme.bodyMedium.copyWith(
-                color: cs.onSurface.withValues(alpha: 0.6),
-                fontSize: 14,
+              style: AppTextStyles.bodySmall.copyWith(
+                color: AppColors.textMutedDark,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                letterSpacing: 0,
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 16),
-            _CorrectAnswersBadge(
-              color: statusColor,
-              correctAnswers: correctAnswers,
-              totalQuestions: totalQuestions,
+            const SizedBox(height: 14),
+            // Correct / total badge
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+              decoration: BoxDecoration(
+                color: PremiumColors.ink.withValues(alpha: 0.56),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: statusColor.withValues(alpha: 0.28),
+                  width: 0.5,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.check_circle_outline_rounded,
+                    color: statusColor,
+                    size: 17,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '$correctAnswers / $totalQuestions',
+                    style: AppTextStyles.titleMedium.copyWith(
+                      color: statusColor,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      letterSpacing: 0,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'correct',
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: AppColors.textMutedDark,
+                      fontWeight: FontWeight.w500,
+                      fontSize: 13,
+                      letterSpacing: 0,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -193,6 +242,10 @@ class QuizResultMessageCard extends StatelessWidget {
   }
 }
 
+// ============================================================================
+// Insights Header
+// ============================================================================
+
 class QuizResultInsightsHeader extends StatelessWidget {
   const QuizResultInsightsHeader({super.key, required this.animation});
 
@@ -200,45 +253,61 @@ class QuizResultInsightsHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-
     return FadeTransition(
       opacity: animation,
       child: Row(
         children: [
-          const Expanded(
-            child: _DividerGradient(alignment: _GradientEdge.left),
+          Expanded(
+            child: Container(
+              height: 0.5,
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Colors.transparent, PremiumColors.border],
+                ),
+              ),
+            ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Row(
               children: [
-                Icon(
+                const Icon(
                   Icons.analytics_outlined,
-                  size: 18,
-                  color: cs.onSurface.withValues(alpha: 0.6),
+                  size: 16,
+                  color: PremiumColors.textMuted,
                 ),
                 const SizedBox(width: 6),
                 Text(
                   'Performance Insights',
-                  style: AppTheme.titleMedium.copyWith(
-                    color: cs.onSurface.withValues(alpha: 0.7),
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: PremiumColors.textMuted,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12,
+                    letterSpacing: 0,
                   ),
                 ),
               ],
             ),
           ),
-          const Expanded(
-            child: _DividerGradient(alignment: _GradientEdge.right),
+          Expanded(
+            child: Container(
+              height: 0.5,
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [PremiumColors.border, Colors.transparent],
+                ),
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 }
+
+// ============================================================================
+// Statistics
+// ============================================================================
 
 class QuizResultStatistics extends StatelessWidget {
   const QuizResultStatistics({
@@ -256,8 +325,7 @@ class QuizResultStatistics extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final statusColor = isPassed ? cs.success : cs.warning;
+    final statusColor = isPassed ? AppColors.green : AppColors.orange;
 
     return FadeTransition(
       opacity: animation,
@@ -269,21 +337,115 @@ class QuizResultStatistics extends StatelessWidget {
               icon: Icons.school_rounded,
               label: 'Difficulty Level',
               value: level!.toUpperCase(),
-              color: cs.primary,
+              accentColor: AppColors.amber,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
           ],
           QuizResultStatisticCard(
             icon: Icons.trending_up_rounded,
             label: 'Accuracy Rate',
             value: '$scorePercentage%',
-            color: statusColor,
+            accentColor: statusColor,
+          ),
+          const SizedBox(height: 10),
+          QuizResultStatisticCard(
+            icon: isPassed ? Icons.emoji_events_rounded : Icons.timer_outlined,
+            label: 'Result',
+            value: isPassed ? 'Passed' : 'Keep Practicing',
+            accentColor: statusColor,
           ),
         ],
       ),
     );
   }
 }
+
+// ============================================================================
+// Statistic Card
+// ============================================================================
+
+class QuizResultStatisticCard extends StatelessWidget {
+  const QuizResultStatisticCard({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.accentColor,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color accentColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      duration: const Duration(milliseconds: 350),
+      tween: Tween(begin: 0.92, end: 1.0),
+      curve: Curves.easeOut,
+      builder: (context, scale, child) {
+        return Transform.scale(scale: scale, child: child);
+      },
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: PremiumColors.panel.withValues(alpha: 0.86),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: PremiumColors.border, width: 0.8),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                color: accentColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: accentColor.withValues(alpha: 0.25),
+                  width: 0.5,
+                ),
+              ),
+              child: Icon(icon, color: accentColor, size: 22),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: PremiumColors.textMuted,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
+                      letterSpacing: 0,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    value,
+                    style: AppTextStyles.titleMedium.copyWith(
+                      color: PremiumColors.text,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 18,
+                      letterSpacing: 0,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// Action Bar
+// ============================================================================
 
 class QuizResultActionBar extends StatelessWidget {
   const QuizResultActionBar({
@@ -299,15 +461,14 @@ class QuizResultActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
-    return GlassContainer(
-      padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
-      borderRadius: BorderRadius.zero,
-      tintOpacity: cs.quizResultBottomTintOpacity,
-      borderColor: cs.fixedWhite.withValues(alpha: 0.15),
-      borderWidth: 1,
-      shadow: false,
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      decoration: const BoxDecoration(
+        color: PremiumColors.ink,
+        border: Border(
+          top: BorderSide(color: PremiumColors.border, width: 0.8),
+        ),
+      ),
       child: SafeArea(
         top: false,
         child: FadeTransition(
@@ -328,215 +489,10 @@ class QuizResultActionBar extends StatelessWidget {
                 onPressed: onBackHome,
                 isPrimary: false,
               ),
+              const SizedBox(height: 4),
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class QuizResultStatisticCard extends StatelessWidget {
-  const QuizResultStatisticCard({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.color,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
-    return TweenAnimationBuilder<double>(
-      duration: const Duration(milliseconds: 400),
-      tween: Tween(begin: 0.8, end: 1.0),
-      curve: Curves.easeOut,
-      builder: (context, scale, child) {
-        return Transform.scale(
-          scale: scale,
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: cs.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: color.withValues(alpha: 0.2), width: 2),
-              boxShadow: [
-                BoxShadow(
-                  color: color.withValues(alpha: 0.15),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-                BoxShadow(
-                  color: cs.fixedBlack.withValues(alpha: 0.03),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: child,
-          ),
-        );
-      },
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  color.withValues(alpha: 0.2),
-                  color.withValues(alpha: 0.1),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: color.withValues(alpha: 0.2),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Icon(icon, color: color, size: 24),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: AppTheme.bodySmall.copyWith(
-                    color: cs.onSurface.withValues(alpha: 0.6),
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  value,
-                  style: AppTheme.titleLarge.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 20,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CelebrationBadge extends StatelessWidget {
-  const _CelebrationBadge({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Positioned(
-      top: -5,
-      right: -5,
-      child: TweenAnimationBuilder<double>(
-        duration: const Duration(milliseconds: 800),
-        tween: Tween(begin: 0.0, end: 1.0),
-        curve: Curves.elasticOut,
-        builder: (context, value, child) {
-          return Transform.scale(
-            scale: value,
-            child: Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [color, color.withValues(alpha: 0.8)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: color.withValues(alpha: 0.4),
-                    blurRadius: 12,
-                    spreadRadius: 2,
-                  ),
-                ],
-              ),
-              child: Icon(
-                Icons.emoji_events,
-                color: Theme.of(context).colorScheme.fixedWhite,
-                size: 22,
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _CorrectAnswersBadge extends StatelessWidget {
-  const _CorrectAnswersBadge({
-    required this.color,
-    required this.correctAnswers,
-    required this.totalQuestions,
-  });
-
-  final Color color;
-  final int correctAnswers;
-  final int totalQuestions;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            color.withValues(alpha: 0.15),
-            color.withValues(alpha: 0.08),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.3), width: 1.5),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.check_circle_outline, color: color, size: 18),
-          const SizedBox(width: 8),
-          Text(
-            '$correctAnswers/$totalQuestions',
-            style: AppTheme.titleMedium.copyWith(
-              color: color,
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
-            ),
-          ),
-          const SizedBox(width: 4),
-          Text(
-            'correct',
-            style: AppTheme.bodySmall.copyWith(
-              color: cs.onSurface.withValues(alpha: 0.6),
-              fontWeight: FontWeight.w500,
-              fontSize: 13,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -557,110 +513,129 @@ class _ResultActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final foreground = isPrimary ? cs.fixedWhite : cs.primary;
+    final bg = isPrimary ? AppColors.greenLight : PremiumColors.panelSoft;
+    final fg = isPrimary ? PremiumColors.text : PremiumColors.textSoft;
+    final borderColor = isPrimary ? AppColors.greenLight : PremiumColors.border;
 
-    return Container(
+    return SizedBox(
       width: double.infinity,
-      height: 48,
-      decoration: BoxDecoration(
-        color: isPrimary ? null : cs.surface,
-        gradient: isPrimary
-            ? LinearGradient(
-                colors: [cs.primary, cs.primary.withValues(alpha: 0.85)],
-              )
-            : null,
-        borderRadius: BorderRadius.circular(14),
-        border: isPrimary
-            ? null
-            : Border.all(color: cs.primary.withValues(alpha: 0.3), width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: isPrimary
-                ? cs.primary.withValues(alpha: 0.25)
-                : cs.fixedBlack.withValues(alpha: 0.04),
-            blurRadius: isPrimary ? 10 : 6,
-            offset: Offset(0, isPrimary ? 4 : 2),
+      height: 52,
+      child: ElevatedButton(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: bg,
+          foregroundColor: fg,
+          elevation: 0,
+          padding: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: borderColor, width: 0.5),
           ),
-        ],
-      ),
-      child: Material(
-        color: cs.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: onPressed,
-          child: Center(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, color: foreground, size: 20),
-                const SizedBox(width: 8),
-                Text(
-                  label,
-                  style: AppTheme.titleMedium.copyWith(
-                    color: foreground,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
-                  ),
-                ),
-              ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 20, color: fg),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: AppTheme.bodyLarge.copyWith(
+                color: fg,
+                fontWeight: FontWeight.w700,
+                fontSize: 15,
+                letterSpacing: 0,
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 }
 
-enum _GradientEdge { left, right }
+// ============================================================================
+// Celebration Badge
+// ============================================================================
 
-class _DividerGradient extends StatelessWidget {
-  const _DividerGradient({required this.alignment});
+class _CelebrationBadge extends StatelessWidget {
+  const _CelebrationBadge({required this.color});
 
-  final _GradientEdge alignment;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final colors = [
-      Theme.of(context).colorScheme.transparent,
-      Theme.of(context).dividerColor.withValues(alpha: 0.2),
-    ];
-
-    return Container(
-      height: 1,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: alignment == _GradientEdge.left
-              ? colors
-              : colors.reversed.toList(),
-        ),
+    return Positioned(
+      top: -4,
+      right: -4,
+      child: TweenAnimationBuilder<double>(
+        duration: const Duration(milliseconds: 700),
+        tween: Tween(begin: 0.0, end: 1.0),
+        curve: Curves.elasticOut,
+        builder: (context, value, child) {
+          return Transform.scale(
+            scale: value,
+            child: Container(
+              padding: const EdgeInsets.all(9),
+              decoration: BoxDecoration(
+                color: color,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: PremiumColors.panelElevated,
+                  width: 2,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: color.withValues(alpha: 0.35),
+                    blurRadius: 12,
+                    spreadRadius: 2,
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.emoji_events_rounded,
+                color: PremiumColors.ink,
+                size: 18,
+              ),
+            ),
+          );
+        },
       ),
     );
   }
 }
 
+// ============================================================================
+// Circular Progress Painter
+// ============================================================================
+
 class _CircularProgressPainter extends CustomPainter {
-  _CircularProgressPainter({required this.progress, required this.color});
+  _CircularProgressPainter({
+    required this.progress,
+    required this.color,
+    required this.trackColor,
+  });
 
   final double progress;
   final Color color;
+  final Color trackColor;
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2 - 8;
-    final backgroundPaint = Paint()
-      ..color = color.withValues(alpha: 0.12)
+    final radius = size.width / 2 - 9;
+
+    final trackPaint = Paint()
+      ..color = trackColor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 10
+      ..strokeWidth = 9
       ..strokeCap = StrokeCap.round;
 
-    canvas.drawCircle(center, radius, backgroundPaint);
+    canvas.drawCircle(center, radius, trackPaint);
 
     final progressPaint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 10
+      ..strokeWidth = 9
       ..strokeCap = StrokeCap.round;
 
     canvas.drawArc(
@@ -674,6 +649,8 @@ class _CircularProgressPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_CircularProgressPainter oldDelegate) {
-    return oldDelegate.progress != progress || oldDelegate.color != color;
+    return oldDelegate.progress != progress ||
+        oldDelegate.color != color ||
+        oldDelegate.trackColor != trackColor;
   }
 }

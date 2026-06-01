@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:myan_nihongo/core/enums/app_enums.dart';
+import 'package:myan_nihongo/core/theme/app_colors.dart';
 import 'package:myan_nihongo/core/theme/app_theme.dart';
 import '../../../data/models/vocabulary_item_model.dart';
 import 'learning_card_components.dart';
@@ -56,9 +57,9 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
   static const double _swipeThreshold = 96.0;
   static const double _maxRotation = 0.16;
   static const double _cardRadius = 28.0;
-  static const double _maxCardWidth = 420.0;
-  static const double _minCardHeight = 400.0;
-  static const double _maxCardHeight = 560.0;
+  static const double _maxCardWidth = 390.0;
+  static const double _minCardHeight = 340.0;
+  static const double _maxCardHeight = 520.0;
 
   @override
   void dispose() {
@@ -177,10 +178,15 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
   }
 
   double get _cardScale {
-    return 1.0 - (_swipeProgress * 0.015);
+    return 1.0 - (_swipeProgress * 0.012);
   }
 
   bool get _isSwipingRight => _dragOffset.dx > 0;
+
+  double get _stackRevealProgress {
+    final rawProgress = (_dragOffset.dx.abs() / 72).clamp(0.0, 1.0);
+    return Curves.easeOutCubic.transform(rawProgress);
+  }
 
   double _resolveCardHeight(BoxConstraints constraints, Size screenSize) {
     final availableHeight = constraints.maxHeight.isFinite
@@ -188,7 +194,7 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
         : screenSize.height * 0.62;
     final lowerBound = math.min(_minCardHeight, availableHeight);
     final upperBound = math.min(_maxCardHeight, availableHeight);
-    final desiredHeight = availableHeight * 0.92;
+    final desiredHeight = availableHeight * 0.96;
 
     return desiredHeight.clamp(lowerBound, upperBound);
   }
@@ -223,13 +229,14 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
                 clipBehavior: Clip.none,
                 fit: StackFit.expand,
                 children: [
-                  // Static background slot — stays in place while card moves
-                  if (_isSwiping && _swipeProgress > 0.06 && widget.nextItem != null)
+                  if ((_isSwiping || _isAnimatingAway) &&
+                      widget.nextItem != null)
                     _buildBackgroundSlot(activeColor, cs),
                   // Moving card
                   Transform(
                     alignment: Alignment.center,
                     transform: Matrix4.identity()
+                      ..setEntry(3, 2, 0.0006)
                       ..translate(_dragOffset.dx, _dragOffset.dy)
                       ..rotateZ(_rotation)
                       ..scale(_cardScale),
@@ -239,7 +246,9 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
                       children: [
                         if (_isSwiping && _swipeProgress > 0.04)
                           _buildLiftShadow(activeColor, cs),
-                        Positioned.fill(child: _buildCard(widget.isBookmarked, activeColor)),
+                        Positioned.fill(
+                          child: _buildCard(widget.isBookmarked, activeColor),
+                        ),
                         if (_isSwiping && _swipeProgress > 0.06)
                           _buildDirectionOverlay(activeColor, cs),
                       ],
@@ -255,25 +264,27 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
   }
 
   Widget _buildLiftShadow(Color activeColor, ColorScheme cs) {
+    final liftProgress = Curves.easeOutCubic.transform(_swipeProgress);
+
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(_cardRadius),
         boxShadow: [
           BoxShadow(
             color: cs.fixedBlack.withValues(
-              alpha: cs.learningSwipeLiftShadowAlpha,
+              alpha: cs.learningSwipeLiftShadowAlpha * liftProgress,
             ),
-            blurRadius: 30 + (_swipeProgress * 8),
-            spreadRadius: -8,
-            offset: const Offset(0, 18),
+            blurRadius: 24 + (liftProgress * 18),
+            spreadRadius: -10,
+            offset: Offset(0, 12 + (liftProgress * 12)),
           ),
           BoxShadow(
             color: activeColor.withValues(
-              alpha: _swipeProgress * cs.learningSwipeActiveShadowAlpha,
+              alpha: liftProgress * cs.learningSwipeActiveShadowAlpha,
             ),
-            blurRadius: 24,
-            spreadRadius: -6,
-            offset: Offset(_dragOffset.dx.sign * 8, 12),
+            blurRadius: 28,
+            spreadRadius: -8,
+            offset: Offset(_dragOffset.dx.sign * 10, 14),
           ),
         ],
       ),
@@ -284,74 +295,96 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
   /// otherwise show a plain shaped slot. Both scale up from the bottom as
   /// the swipe progresses to simulate a physical card stack.
   Widget _buildBackgroundSlot(Color color, ColorScheme cs) {
-    final slotScale = 0.93 + (_swipeProgress * 0.07);
-    final verticalOffset = 14.0 - (_swipeProgress * 14.0);
+    final revealProgress = _stackRevealProgress;
+    final slotScale = 0.955 + (revealProgress * 0.045);
+    final verticalOffset = 18.0 - (revealProgress * 18.0);
+    final opacity = (0.18 + revealProgress * 0.82).clamp(0.0, 1.0);
     final nextItem = widget.nextItem!;
 
     return Positioned.fill(
-      child: Transform(
-        alignment: Alignment.bottomCenter,
-        transform: Matrix4.identity()
-          ..translate(0.0, verticalOffset)
-          ..scale(slotScale),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(_cardRadius),
-            boxShadow: [
-              BoxShadow(
-                color: cs.fixedBlack.withValues(
-                  alpha: cs.learningSwipeSlotPrimaryShadowAlpha,
+      child: Opacity(
+        opacity: opacity,
+        child: Transform(
+          alignment: Alignment.bottomCenter,
+          transform: Matrix4.identity()
+            ..translate(0.0, verticalOffset)
+            ..scale(slotScale),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(_cardRadius),
+              boxShadow: [
+                BoxShadow(
+                  color: cs.fixedBlack.withValues(
+                    alpha: cs.learningSwipeSlotPrimaryShadowAlpha,
+                  ),
+                  blurRadius: 28,
+                  spreadRadius: -8,
+                  offset: const Offset(0, 16),
                 ),
-                blurRadius: 18,
-                spreadRadius: -2,
-                offset: const Offset(0, 10),
-              ),
-              BoxShadow(
-                color: cs.fixedBlack.withValues(
-                  alpha: cs.learningSwipeSlotSecondaryShadowAlpha,
+                BoxShadow(
+                  color: color.withValues(alpha: revealProgress * 0.06),
+                  blurRadius: 26,
+                  spreadRadius: -8,
+                  offset: Offset(_dragOffset.dx.sign * 6, 12),
                 ),
-                blurRadius: 6,
-                spreadRadius: 0,
-                offset: const Offset(0, 3),
-              ),
-            ],
+              ],
+            ),
+            child: _buildNextCardPreview(nextItem, revealProgress),
           ),
-          child: _buildNextCardPreview(nextItem),
         ),
       ),
     );
   }
 
   /// Renders a non-interactive preview of the next card's front face.
-  Widget _buildNextCardPreview(VocabularyItemModel nextItem) {
+  Widget _buildNextCardPreview(
+    VocabularyItemModel nextItem,
+    double revealProgress,
+  ) {
+    final cs = Theme.of(context).colorScheme;
+
     return LearningCardShell(
       isBookmarked: false,
-      padding: const EdgeInsets.all(20),
-      child: Center(
-        child: Text(
-          nextItem.word,
-          style: AppTheme.japaneseMinchoText.copyWith(
-            fontSize: 52,
-            fontWeight: FontWeight.w900,
-            height: 1.1,
-            letterSpacing: 2,
-            color: Theme.of(
-              context,
-            ).colorScheme.onSurface.withValues(alpha: 0.85),
-          ),
-          textAlign: TextAlign.center,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
+      padding: const EdgeInsets.fromLTRB(22, 22, 22, 28),
+      child: IgnorePointer(
+        child: Stack(
+          children: [
+            Align(
+              alignment: Alignment.topRight,
+              child: Icon(
+                Icons.bookmark_border_rounded,
+                size: 22,
+                color: cs.learningWordForeground.withValues(alpha: 0.16),
+              ),
+            ),
+            Center(
+              child: Transform.translate(
+                offset: Offset(0, (1 - revealProgress) * 8),
+                child: Text(
+                  nextItem.word,
+                  style: AppTheme.japaneseMinchoText.copyWith(
+                    fontSize: 42,
+                    fontWeight: FontWeight.w900,
+                    height: 1.08,
+                    letterSpacing: 0,
+                    color: cs.learningWordForeground.withValues(alpha: 0.64),
+                  ),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-
   Widget _buildDirectionOverlay(Color color, ColorScheme cs) {
     final overlayOpacity = _swipeProgress * cs.learningSwipeOverlayAlpha;
-    final borderOpacity = (0.30 + (_swipeProgress * 0.50)).clamp(0.0, 0.80);
-    final borderWidth = 2.0 + (_swipeProgress * 1.5);
+    final borderOpacity = (0.18 + (_swipeProgress * 0.34)).clamp(0.0, 0.52);
+    final borderWidth = 1.2 + (_swipeProgress * 1.0);
 
     return IgnorePointer(
       child: DecoratedBox(
@@ -369,9 +402,13 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
   }
 
   Widget _buildCard(bool isBookmarked, Color activeColor) {
-    final baseColor = Theme.of(context).colorScheme.primary;
+    final cs = Theme.of(context).colorScheme;
+    final baseColor = cs.brightness == Brightness.dark
+        ? AppColors.greenLight
+        : cs.primary;
     final stackedTopColor = _isSwiping && _swipeProgress > 0
-        ? Color.lerp(baseColor, activeColor, _swipeProgress.clamp(0.0, 1.0)) ?? baseColor
+        ? Color.lerp(baseColor, activeColor, _swipeProgress.clamp(0.0, 1.0)) ??
+              baseColor
         : baseColor;
 
     return widget.learningMode == CardStyle.recallMode.code

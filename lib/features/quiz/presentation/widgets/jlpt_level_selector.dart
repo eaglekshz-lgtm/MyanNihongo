@@ -1,76 +1,153 @@
 import 'package:flutter/material.dart';
 import '../../../../core/enums/app_enums.dart';
-
-class LevelChipWidget extends StatelessWidget {
-  const LevelChipWidget({
-    required this.label,
-    required this.level,
-    required this.selectedLevel,
-    required this.onSelected,
-    super.key,
-  });
-
-  final String label;
-  final JLPTLevel? level;
-  final JLPTLevel? selectedLevel;
-  final ValueChanged<JLPTLevel?> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final isSelected = selectedLevel == level;
-    return FilterChip(
-      label: Text(label),
-      selected: isSelected,
-      onSelected: (selected) {
-        onSelected(selected ? level : null);
-      },
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-      selectedColor: Theme.of(
-        context,
-      ).colorScheme.primary.withValues(alpha: 0.2),
-      checkmarkColor: Theme.of(context).colorScheme.primary,
-      labelStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
-        color: isSelected
-            ? Theme.of(context).colorScheme.primary
-            : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-      ),
-    );
-  }
-}
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/premium_surface.dart';
 
 class JLPTLevelSelector extends StatelessWidget {
-  final JLPTLevel? selectedLevel;
-  final ValueChanged<JLPTLevel?> onSelected;
-
   const JLPTLevelSelector({
     super.key,
     required this.selectedLevel,
     required this.onSelected,
   });
 
+  final JLPTLevel? selectedLevel;
+  final ValueChanged<JLPTLevel?> onSelected;
+
+  static const _levels = [
+    _LevelOption(null, 'All', 'Mix'),
+    _LevelOption(JLPTLevel.n5, 'N5', 'Beg'),
+    _LevelOption(JLPTLevel.n4, 'N4', 'Elem'),
+    _LevelOption(JLPTLevel.n3, 'N3', 'Mid'),
+    _LevelOption(JLPTLevel.n2, 'N2', 'Adv'),
+    _LevelOption(JLPTLevel.n1, 'N1', 'Pro'),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 12,
-      runSpacing: 12,
-      children: [
-        LevelChipWidget(
-          label: 'All Levels',
-          level: null,
-          selectedLevel: selectedLevel,
-          onSelected: onSelected,
-        ),
-        ...JLPTLevel.values.map(
-          (level) => LevelChipWidget(
-            key: ValueKey(level),
-            label: level.code,
-            level: level,
-            selectedLevel: selectedLevel,
-            onSelected: onSelected,
-          ),
-        ),
-      ],
+    final selectedIndex = _levels.indexWhere(
+      (level) => level.level == selectedLevel,
+    );
+    final safeSelectedIndex = selectedIndex < 0 ? 0 : selectedIndex;
+
+    return Container(
+      height: 66,
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: PremiumColors.panel.withValues(alpha: 0.82),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: PremiumColors.border, width: 0.8),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final tabWidth = constraints.maxWidth / _levels.length;
+
+          return Stack(
+            children: [
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 340),
+                curve: Curves.easeOutCubic,
+                left: safeSelectedIndex * tabWidth + 1,
+                top: 0,
+                width: tabWidth - 2,
+                height: constraints.maxHeight,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: AppColors.greenLight.withValues(alpha: 0.34),
+                      width: 0.8,
+                    ),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        AppColors.greenLight.withValues(alpha: 0.88),
+                        AppColors.green.withValues(alpha: 0.78),
+                      ],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.greenLight.withValues(alpha: 0.22),
+                        blurRadius: 16,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Row(
+                children: _levels.map((level) {
+                  final isSelected = level.level == selectedLevel;
+
+                  return Expanded(
+                    child: Material(
+                      color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(14),
+                      child: InkWell(
+                        onTap: () => onSelected(level.level),
+                        borderRadius: BorderRadius.circular(14),
+                        splashColor: AppColors.green.withValues(alpha: 0.10),
+                        highlightColor: AppColors.green.withValues(alpha: 0.04),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            AnimatedDefaultTextStyle(
+                              duration: const Duration(milliseconds: 220),
+                              curve: Curves.easeOutCubic,
+                              style: AppTheme.titleLarge.copyWith(
+                                color: isSelected
+                                    ? PremiumColors.text
+                                    : PremiumColors.textMuted,
+                                fontSize: level.level == null ? 14 : 16,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0,
+                                height: 1,
+                              ),
+                              child: Text(
+                                level.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            AnimatedDefaultTextStyle(
+                              duration: const Duration(milliseconds: 220),
+                              curve: Curves.easeOutCubic,
+                              style: AppTheme.bodySmall.copyWith(
+                                color: isSelected
+                                    ? const Color(0xFFD8F3D4)
+                                    : PremiumColors.textMuted,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0,
+                                height: 1,
+                              ),
+                              child: Text(
+                                isSelected ? 'Active' : level.description,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
+}
+
+class _LevelOption {
+  const _LevelOption(this.level, this.label, this.description);
+
+  final JLPTLevel? level;
+  final String label;
+  final String description;
 }

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:myan_nihongo/core/theme/app_theme.dart';
+import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/routes/route_names.dart';
 import '../../../../core/routes/arguments/learning_mode_config_args.dart';
-import '../../../../core/widgets/mesh_background.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/premium_surface.dart';
 import '../widgets/level_card_widget.dart';
 
 class LevelSelectionPage extends StatelessWidget {
@@ -11,68 +12,81 @@ class LevelSelectionPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      appBar: AppBar(title: const Text('Select JLPT Level'), centerTitle: true),
-      body: MeshBackground(
+      backgroundColor: PremiumColors.ink,
+      body: PremiumAtmosphere(
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: 8),
-                Center(
-                  child: Container(
-                    width: 72,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          Theme.of(context).colorScheme.bannerGradientStart,
-                          Theme.of(context).colorScheme.bannerGradientEnd,
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(22),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Theme.of(context).colorScheme.bannerGradientStart
-                              .withValues(alpha: 0.3),
-                          blurRadius: 20,
-                          offset: const Offset(0, 8),
+                PremiumAppBar(
+                  title: 'Select JLPT Level',
+                  onBack: () => Navigator.of(context).pop(),
+                ),
+                const SizedBox(height: 22),
+                PremiumPanel(
+                  padding: const EdgeInsets.fromLTRB(22, 24, 22, 24),
+                  radius: 28,
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 58,
+                        height: 58,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              AppColors.greenLight,
+                              AppColors.green.withValues(alpha: 0.78),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.greenLight.withValues(
+                                alpha: 0.24,
+                              ),
+                              blurRadius: 18,
+                              offset: const Offset(0, 8),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    child: Icon(
-                      Icons.school,
-                      color: Theme.of(context).colorScheme.fixedWhite,
-                      size: 36,
-                    ),
+                        child: const Icon(
+                          Icons.school_rounded,
+                          color: PremiumColors.text,
+                          size: 30,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Text(
+                        'Choose your level',
+                        style: AppTextStyles.headingLarge.copyWith(
+                          color: PremiumColors.text,
+                          fontSize: 31,
+                          fontWeight: FontWeight.w800,
+                          height: 1.05,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 9),
+                      Text(
+                        'Select the JLPT track you want to practice with the new focused study system.',
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: PremiumColors.textSoft,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          height: 1.38,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 24),
-                Text(
-                  'Choose Your Level',
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Select the JLPT level you want to practice',
-                  style: TextStyle(
-                    fontSize: 15,
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.onSurface.withValues(alpha: 0.5),
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 32),
+                const PremiumSectionLabel('Available tracks'),
+                const SizedBox(height: 14),
                 const Expanded(child: _LevelsList()),
               ],
             ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:myan_nihongo/core/theme/app_theme.dart';
+import 'package:myan_nihongo/core/widgets/premium_surface.dart';
 
 /// Reusable level card widget for JLPT level selection
 class LevelCardWidget extends StatelessWidget {
@@ -42,14 +43,19 @@ class LevelCardWidget extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(22),
+        color: PremiumColors.panel.withValues(alpha: 0.82),
         border: Border.all(
-          color: Theme.of(
-            context,
-          ).colorScheme.onSurface.withValues(alpha: 0.08),
-          width: 1.0,
+          color: levelColor.withValues(alpha: 0.22),
+          width: 0.8,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.24),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
+          ),
+        ],
       ),
       child: Material(
         color: Theme.of(context).colorScheme.transparent,
@@ -72,8 +78,8 @@ class LevelCardWidget extends StatelessWidget {
                   child: Center(
                     child: Text(
                       level,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.fixedWhite,
+                      style: const TextStyle(
+                        color: PremiumColors.text,
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
                       ),
@@ -90,20 +96,18 @@ class LevelCardWidget extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
-                          color: Theme.of(context).colorScheme.onSurface,
+                          color: PremiumColors.text,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         description,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 12,
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.onSurface.withValues(alpha: 0.5),
+                          color: PremiumColors.textMuted,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -155,15 +159,13 @@ class LevelCardWidget extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Theme.of(
                       context,
-                    ).colorScheme.onSurface.withValues(alpha: 0.05),
+                    ).colorScheme.fixedWhite.withValues(alpha: 0.06),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(
+                  child: const Icon(
                     Icons.chevron_right_rounded,
                     size: 20,
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.onSurface.withValues(alpha: 0.4),
+                    color: PremiumColors.textMuted,
                   ),
                 ),
               ],

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/providers/meaning_language_provider.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/premium_surface.dart';
 import '../../../../core/utils/logger.dart';
 import '../../data/providers/srs_progress_provider.dart';
 import '../../data/providers/streak_provider.dart';
@@ -20,9 +21,12 @@ class WeakWordsPage extends ConsumerWidget {
     final cs = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: cs.surface,
+      backgroundColor: PremiumColors.ink,
       appBar: AppBar(
         title: const Text('Weak Words'),
+        backgroundColor: PremiumColors.ink,
+        foregroundColor: PremiumColors.text,
+        surfaceTintColor: Colors.transparent,
         actions: [
           weakWordsAsync.maybeWhen(
             data: (entries) => Padding(
@@ -41,41 +45,43 @@ class WeakWordsPage extends ConsumerWidget {
           ),
         ],
       ),
-      body: weakWordsAsync.when(
-        data: (entries) {
-          if (entries.isEmpty) {
-            return const _WeakWordsEmptyState();
-          }
+      body: PremiumAtmosphere(
+        child: weakWordsAsync.when(
+          data: (entries) {
+            if (entries.isEmpty) {
+              return const _WeakWordsEmptyState();
+            }
 
-          return RefreshIndicator(
-            onRefresh: () async => ref.invalidate(weakWordsProvider),
-            child: ListView.separated(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
-              itemBuilder: (context, index) {
-                final entry = entries[index];
-                return _WeakWordCard(
-                  entry: entry,
-                  language: language,
-                  onHard: () =>
-                      _recordReview(context, ref, entry, SrsRating.hard),
-                  onEasy: () =>
-                      _recordReview(context, ref, entry, SrsRating.easy),
-                );
-              },
-              separatorBuilder: (_, _) => const SizedBox(height: 14),
-              itemCount: entries.length,
-            ),
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(
-              'Unable to load weak words.',
-              textAlign: TextAlign.center,
-              style: AppTheme.bodyMedium.copyWith(color: cs.onSurface),
+            return RefreshIndicator(
+              onRefresh: () async => ref.invalidate(weakWordsProvider),
+              child: ListView.separated(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+                itemBuilder: (context, index) {
+                  final entry = entries[index];
+                  return _WeakWordCard(
+                    entry: entry,
+                    language: language,
+                    onHard: () =>
+                        _recordReview(context, ref, entry, SrsRating.hard),
+                    onEasy: () =>
+                        _recordReview(context, ref, entry, SrsRating.easy),
+                  );
+                },
+                separatorBuilder: (_, _) => const SizedBox(height: 14),
+                itemCount: entries.length,
+              ),
+            );
+          },
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, _) => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                'Unable to load weak words.',
+                textAlign: TextAlign.center,
+                style: AppTheme.bodyMedium.copyWith(color: PremiumColors.text),
+              ),
             ),
           ),
         ),
@@ -150,9 +156,16 @@ class _WeakWordCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest,
+        color: PremiumColors.panel.withValues(alpha: 0.86),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: scoreColor.withValues(alpha: 0.25)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.26),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -167,7 +180,7 @@ class _WeakWordCard extends StatelessWidget {
                     Text(
                       entry.item.word,
                       style: AppTheme.japaneseText.copyWith(
-                        color: cs.onSurface,
+                        color: PremiumColors.text,
                         fontSize: 30,
                         fontWeight: FontWeight.w900,
                       ),
@@ -176,7 +189,7 @@ class _WeakWordCard extends StatelessWidget {
                     Text(
                       entry.item.reading,
                       style: AppTheme.bodyMedium.copyWith(
-                        color: cs.onSurfaceVariant,
+                        color: PremiumColors.textMuted,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -207,7 +220,7 @@ class _WeakWordCard extends StatelessWidget {
           Text(
             meaning.isEmpty ? entry.item.translations.english : meaning,
             style: AppTheme.bodyMedium.copyWith(
-              color: cs.onSurface.withValues(alpha: 0.82),
+              color: PremiumColors.textSoft,
               fontWeight: FontWeight.w600,
             ),
           ),

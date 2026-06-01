@@ -70,24 +70,31 @@ Future<void> _initializeApp() async {
     await Hive.initFlutter();
 
     // Register Hive adapters
-    Hive.registerAdapter(VocabularyItemModelAdapter());
+    Hive.registerAdapter(SafeVocabularyItemModelAdapter());
     Hive.registerAdapter(UserProgressModelAdapter());
     Hive.registerAdapter(BlockProgressModelAdapter());
     Hive.registerAdapter(BookmarkModelAdapter());
-    Hive.registerAdapter(QuizDataModelAdapter());
-    Hive.registerAdapter(QuizQuestionModelAdapter());
-    Hive.registerAdapter(ExampleSentenceModelAdapter());
-    Hive.registerAdapter(TranslationModelAdapter());
+    Hive.registerAdapter(SafeQuizDataModelAdapter());
+    Hive.registerAdapter(SafeQuizQuestionModelAdapter());
+    Hive.registerAdapter(SafeExampleSentenceModelAdapter());
+    Hive.registerAdapter(SafeTranslationModelAdapter());
     Hive.registerAdapter(UserStreakModelAdapter());
     Hive.registerAdapter(SystemUpdateModelAdapter());
     Hive.registerAdapter(SrsProgressModelAdapter());
 
-    // Open Hive boxes with error handling
+    // Open preferences first so vocabulary cache recovery can clear stale
+    // level indexes without touching user study progress.
+    final preferencesBox = await Hive.openBox<dynamic>(
+      AppConstants.appPreferencesBoxName,
+    );
+
+    await _openVocabularyBoxWithRecovery(preferencesBox);
+
+    // Open the remaining boxes with error handling. These hold user data and
+    // should not be cleared when only the vocabulary cache is incompatible.
     await Future.wait([
-      Hive.openLazyBox<VocabularyItemModel>(AppConstants.vocabularyBoxName),
       Hive.openBox<UserProgressModel>(AppConstants.userProgressBoxName),
       Hive.openBox<BlockProgressModel>(AppConstants.blockProgressBoxName),
-      Hive.openBox<dynamic>(AppConstants.appPreferencesBoxName),
       Hive.openBox<BookmarkModel>(AppConstants.bookmarksBoxName),
       Hive.openBox<UserStreakModel>(AppConstants.userStreakBoxName),
       Hive.openBox<SystemUpdateModel>(AppConstants.systemUpdateBoxName),
@@ -101,6 +108,34 @@ Future<void> _initializeApp() async {
   }
 }
 
+Future<void> _openVocabularyBoxWithRecovery(Box<dynamic> preferencesBox) async {
+  try {
+    await Hive.openLazyBox<VocabularyItemModel>(AppConstants.vocabularyBoxName);
+  } catch (error, stackTrace) {
+    AppLogger.warning(
+      'Vocabulary cache is incompatible and will be rebuilt: $error',
+      'Hive',
+    );
+    AppLogger.debug('Vocabulary cache open failure stack: $stackTrace', 'Hive');
+
+    await Hive.deleteBoxFromDisk(AppConstants.vocabularyBoxName);
+    await _clearVocabularyLevelIndexes(preferencesBox);
+
+    await Hive.openLazyBox<VocabularyItemModel>(AppConstants.vocabularyBoxName);
+  }
+}
+
+Future<void> _clearVocabularyLevelIndexes(Box<dynamic> preferencesBox) async {
+  final indexKeys = preferencesBox.keys
+      .where(
+        (key) => key is String && key.startsWith('vocabulary_level_index_'),
+      )
+      .toList();
+
+  if (indexKeys.isEmpty) return;
+  await preferencesBox.deleteAll(indexKeys);
+}
+
 class MyanNihongoApp extends StatelessWidget {
   const MyanNihongoApp({super.key});
 
@@ -110,7 +145,7 @@ class MyanNihongoApp extends StatelessWidget {
       title: 'MyanNihongo - Learn Burmese to Japanese',
       theme: AppTheme.darkPaletteLightTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.system,
+      themeMode: ThemeMode.light,
       debugShowCheckedModeBanner: false,
       // Use home for splash screen
       home: const SplashScreen(),

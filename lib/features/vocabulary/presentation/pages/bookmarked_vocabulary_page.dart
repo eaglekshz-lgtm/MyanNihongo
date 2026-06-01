@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hugeicons/hugeicons.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../data/models/vocabulary_item_model.dart';
 import '../../data/providers/bookmark_providers.dart';
-import '../../../../core/widgets/mesh_background.dart';
 import '../../../../core/widgets/glass_container.dart';
+import '../../../../core/widgets/premium_surface.dart';
 import '../constants/vocabulary_learning_constants.dart';
 import '../widgets/learning/absorb_card_widget.dart';
 
@@ -19,6 +20,7 @@ class BookmarkedVocabularyPage extends ConsumerWidget {
     final bookmarkCountAsync = ref.watch(bookmarkCountProvider);
 
     return Scaffold(
+      backgroundColor: PremiumColors.ink,
       appBar: AppBar(
         title: bookmarkCountAsync.when(
           data: (count) => Text('Bookmarked Words ($count)'),
@@ -26,6 +28,9 @@ class BookmarkedVocabularyPage extends ConsumerWidget {
           error: (_, __) => const Text('Bookmarked Words'),
         ),
         centerTitle: true,
+        backgroundColor: PremiumColors.ink,
+        foregroundColor: PremiumColors.text,
+        surfaceTintColor: Colors.transparent,
         actions: [
           bookmarkedVocabularyAsync.when(
             data: (vocabulary) => vocabulary.isNotEmpty
@@ -33,13 +38,19 @@ class BookmarkedVocabularyPage extends ConsumerWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
-                        icon: HugeIcon(icon: HugeIcons.strokeRoundedCode, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                        icon: HugeIcon(
+                          icon: HugeIcons.strokeRoundedCode,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                         tooltip: 'Extract Bookmarks',
                         onPressed: () =>
                             _showExtractDialog(context, vocabulary),
                       ),
                       IconButton(
-                        icon: HugeIcon(icon: HugeIcons.strokeRoundedDelete02, color: Theme.of(context).colorScheme.error),
+                        icon: HugeIcon(
+                          icon: HugeIcons.strokeRoundedDelete02,
+                          color: Theme.of(context).colorScheme.error,
+                        ),
                         tooltip: 'Clear all bookmarks',
                         onPressed: () => _showClearConfirmation(context, ref),
                       ),
@@ -51,7 +62,7 @@ class BookmarkedVocabularyPage extends ConsumerWidget {
           ),
         ],
       ),
-      body: MeshBackground(
+      body: PremiumAtmosphere(
         child: bookmarkedVocabularyAsync.when(
           data: (vocabulary) {
             if (vocabulary.isEmpty) {
@@ -182,7 +193,10 @@ class BookmarkedVocabularyPage extends ConsumerWidget {
               );
               Navigator.pop(context);
             },
-            icon: HugeIcon(icon: HugeIcons.strokeRoundedCopy01, color: Theme.of(context).colorScheme.onPrimary),
+            icon: HugeIcon(
+              icon: HugeIcons.strokeRoundedCopy01,
+              color: Theme.of(context).colorScheme.onPrimary,
+            ),
             label: const Text('Copy All'),
           ),
         ],
@@ -233,7 +247,10 @@ class _EmptyStateWidget extends StatelessWidget {
             const SizedBox(height: 32),
             ElevatedButton.icon(
               onPressed: () => Navigator.pop(context),
-              icon: HugeIcon(icon: HugeIcons.strokeRoundedArrowLeft01, color: Theme.of(context).colorScheme.primary),
+              icon: HugeIcon(
+                icon: HugeIcons.strokeRoundedArrowLeft01,
+                color: Theme.of(context).colorScheme.primary,
+              ),
               label: const Text('Back to Home'),
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(
@@ -311,7 +328,10 @@ class _ErrorStateWidget extends StatelessWidget {
             const SizedBox(height: 24),
             ElevatedButton.icon(
               onPressed: () => Navigator.pop(context),
-              icon: HugeIcon(icon: HugeIcons.strokeRoundedArrowLeft01, color: Theme.of(context).colorScheme.primary),
+              icon: HugeIcon(
+                icon: HugeIcons.strokeRoundedArrowLeft01,
+                color: Theme.of(context).colorScheme.primary,
+              ),
               label: const Text('Back to Home'),
             ),
           ],
@@ -342,29 +362,30 @@ class _VocabularyListWidgetState extends State<_VocabularyListWidget> {
         filters.add(item.partOfSpeech.trim());
       }
     }
-    
+
     final jlptOrder = ['N5', 'N4', 'N3', 'N2', 'N1'];
-    final sortedFilters = filters.toList()..sort((a, b) {
-      final aIsJlpt = a.startsWith('N') && a.length == 2;
-      final bIsJlpt = b.startsWith('N') && b.length == 2;
-      
-      if (aIsJlpt && bIsJlpt) {
-        return jlptOrder.indexOf(a).compareTo(jlptOrder.indexOf(b));
-      } else if (aIsJlpt) {
-        return -1;
-      } else if (bIsJlpt) {
-        return 1;
-      }
-      return a.compareTo(b);
-    });
-    
+    final sortedFilters = filters.toList()
+      ..sort((a, b) {
+        final aIsJlpt = a.startsWith('N') && a.length == 2;
+        final bIsJlpt = b.startsWith('N') && b.length == 2;
+
+        if (aIsJlpt && bIsJlpt) {
+          return jlptOrder.indexOf(a).compareTo(jlptOrder.indexOf(b));
+        } else if (aIsJlpt) {
+          return -1;
+        } else if (bIsJlpt) {
+          return 1;
+        }
+        return a.compareTo(b);
+      });
+
     return ['All', ...sortedFilters];
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    
+
     final filteredVocabulary = widget.vocabulary.where((item) {
       if (_selectedFilter == 'All') return true;
       if (_selectedFilter.startsWith('N') && _selectedFilter.length == 2) {
@@ -399,7 +420,10 @@ class _VocabularyListWidgetState extends State<_VocabularyListWidget> {
               ),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: cs.surfaceContainerHighest.withValues(alpha: 0.3),
                   borderRadius: BorderRadius.circular(20),
@@ -426,7 +450,7 @@ class _VocabularyListWidgetState extends State<_VocabularyListWidget> {
             ],
           ),
         ),
-        
+
         // Filter chips row
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -440,15 +464,18 @@ class _VocabularyListWidgetState extends State<_VocabularyListWidget> {
                   onTap: () => setState(() => _selectedFilter = filter),
                   borderRadius: BorderRadius.circular(24),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
-                      color: isSelected 
-                          ? cs.primary 
+                      color: isSelected
+                          ? cs.primary
                           : cs.surfaceContainerHighest.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(
-                        color: isSelected 
-                            ? cs.primary 
+                        color: isSelected
+                            ? cs.primary
                             : cs.outline.withValues(alpha: 0.1),
                       ),
                     ),
@@ -456,7 +483,9 @@ class _VocabularyListWidgetState extends State<_VocabularyListWidget> {
                       filter,
                       style: AppTheme.labelLarge.copyWith(
                         color: isSelected ? cs.onPrimary : cs.onSurfaceVariant,
-                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                        fontWeight: isSelected
+                            ? FontWeight.w700
+                            : FontWeight.w600,
                       ),
                     ),
                   ),
@@ -736,66 +765,61 @@ class _BookmarkedVocabularyDetailPageState
   @override
   Widget build(BuildContext context) {
     final item = _currentItem;
-    final cs = Theme.of(context).colorScheme;
     final isBookmarkedAsync = ref.watch(
       isVocabularyBookmarkedProvider(item.id.toString()),
     );
     final isBookmarked = isBookmarkedAsync.valueOrNull ?? true;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('${_currentIndex + 1} / ${widget.vocabulary.length}'),
-        centerTitle: true,
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: Center(
-              child: _JlptChip(
-                level: _VocabularyCardWidget._getJLPTLevel(item),
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: MeshBackground(
+      backgroundColor: PremiumColors.ink,
+      body: PremiumAtmosphere(
         child: SafeArea(
           child: Column(
             children: [
-              const SizedBox(height: 18),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    item.reading,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.titleLarge.copyWith(
-                      color: cs.onSurface,
-                      fontWeight: FontWeight.w800,
+              PremiumAppBar(
+                title: 'Flashcard Detail',
+                onBack: () => Navigator.of(context).pop(),
+                actions: [
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4),
+                    child: _JlptChip(
+                      level: _VocabularyCardWidget._getJLPTLevel(item),
                     ),
                   ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: _FlashcardDetailHeader(
+                  reading: item.reading,
+                  currentIndex: _currentIndex + 1,
+                  totalCount: widget.vocabulary.length,
                 ),
               ),
               const SizedBox(height: 14),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: GestureDetector(
                     behavior: HitTestBehavior.translucent,
                     onTap: _toggleFlip,
                     child: Center(
-                      child: AbsorbCardWidget(
-                        key: ValueKey('bookmark-absorb-${item.id}'),
-                        item: item,
-                        isBookmarked: isBookmarked,
-                        flipController: _flipController,
-                        onBookmarkToggle: () {
-                          final notifier = ref.read(
-                            bookmarkNotifierProvider.notifier,
-                          );
-                          notifier.toggleBookmark(item.id.toString());
-                        },
+                      child: Theme(
+                        data: AppTheme.darkTheme,
+                        child: AbsorbCardWidget(
+                          key: ValueKey('bookmark-absorb-${item.id}'),
+                          item: item,
+                          isBookmarked: isBookmarked,
+                          flipController: _flipController,
+                          stackedTopColor: AppColors.greenLight,
+                          onBookmarkToggle: () {
+                            final notifier = ref.read(
+                              bookmarkNotifierProvider.notifier,
+                            );
+                            notifier.toggleBookmark(item.id.toString());
+                          },
+                        ),
                       ),
                     ),
                   ),
@@ -842,6 +866,98 @@ class _BookmarkedVocabularyDetailPageState
   }
 }
 
+class _FlashcardDetailHeader extends StatelessWidget {
+  const _FlashcardDetailHeader({
+    required this.reading,
+    required this.currentIndex,
+    required this.totalCount,
+  });
+
+  final String reading;
+  final int currentIndex;
+  final int totalCount;
+
+  @override
+  Widget build(BuildContext context) {
+    return PremiumPanel(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      radius: 22,
+      color: PremiumColors.panel.withValues(alpha: 0.74),
+      shadow: false,
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: AppColors.greenLight.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: AppColors.greenLight.withValues(alpha: 0.20),
+                width: 0.8,
+              ),
+            ),
+            child: const Icon(
+              Icons.menu_book_rounded,
+              color: AppColors.greenLight,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  reading,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.japaneseText.copyWith(
+                    color: PremiumColors.text,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    height: 1.1,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  'Tap the card to flip',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.bodySmall.copyWith(
+                    color: PremiumColors.textMuted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    height: 1,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: PremiumColors.panelSoft.withValues(alpha: 0.82),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: PremiumColors.border, width: 0.8),
+            ),
+            child: Text(
+              '$currentIndex/$totalCount',
+              style: AppTheme.bodySmall.copyWith(
+                color: AppColors.greenLight,
+                fontSize: 12,
+                fontWeight: FontWeight.w900,
+                height: 1,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _BookmarkCardNavigation extends StatelessWidget {
   const _BookmarkCardNavigation({
     required this.canGoPrevious,
@@ -857,14 +973,20 @@ class _BookmarkCardNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 24),
+      margin: const EdgeInsets.symmetric(horizontal: 20),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: cs.learningActionBarSurface,
+        color: PremiumColors.panel.withValues(alpha: 0.88),
         borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: PremiumColors.border, width: 0.8),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.34),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -879,8 +1001,8 @@ class _BookmarkCardNavigation extends StatelessWidget {
           Container(
             width: 7,
             height: 7,
-            decoration: BoxDecoration(
-              color: cs.outlineVariant,
+            decoration: const BoxDecoration(
+              color: PremiumColors.borderStrong,
               shape: BoxShape.circle,
             ),
           ),
@@ -916,8 +1038,9 @@ class _NavigationButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final color = enabled ? cs.primary : cs.onSurface.withValues(alpha: 0.34);
+    final color = enabled
+        ? AppColors.greenLight
+        : PremiumColors.textMuted.withValues(alpha: 0.45);
     final iconWidget = HugeIcon(icon: icon, color: color, size: 24.0);
     final labelWidget = Text(
       label,
@@ -929,7 +1052,7 @@ class _NavigationButton extends StatelessWidget {
     );
 
     return Material(
-      color: cs.transparent,
+      color: Colors.transparent,
       child: InkWell(
         onTap: enabled ? onTap : null,
         borderRadius: BorderRadius.circular(22),

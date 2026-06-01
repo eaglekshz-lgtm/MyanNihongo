@@ -1,9 +1,13 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/logger.dart';
+import '../../../../core/widgets/premium_surface.dart';
 
 import '../../../../core/routes/arguments/vocabulary_learning_args.dart';
 import '../../../../core/routes/route_names.dart';
@@ -82,11 +86,19 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
   }
 
   String _getAppBarTitle(VocabularyLearningConfig config) {
-    final blockNumber = config.blockNumber;
-    if (blockNumber != null) {
-      return 'Set $blockNumber · ${config.batchSize} words';
+    if (config.hasBlock) {
+      final startWord = config.startIndex! + 1;
+      final endWord = config.startIndex! + config.batchSize!;
+      return 'Words $startWord-$endWord';
     }
     return 'Vocabulary Learning';
+  }
+
+  String _getAppBarSubtitle(VocabularyLearningConfig config) {
+    if (!config.hasBlock) return config.level;
+
+    final chapterNumber = (config.startIndex! / 200).floor() + 1;
+    return 'CHAPTER $chapterNumber · ${config.level}';
   }
 
   Future<void> _speak(String text) async {
@@ -260,47 +272,32 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
       vocabularyLearningControllerProvider(config),
     );
 
-    final cs = Theme.of(context).colorScheme;
-    final learningBackground = cs.learningPageScaffold;
-
     return Scaffold(
-      backgroundColor: learningBackground,
-      extendBodyBehindAppBar: false,
-      appBar: AppBar(
-        title: Text(_getAppBarTitle(config)),
-        centerTitle: true,
-        titleTextStyle: AppTheme.headlineMedium.copyWith(
-          color: cs.learningAppBarForeground,
-          fontSize: 18,
-          fontWeight: FontWeight.w800,
+      backgroundColor: PremiumColors.ink,
+      body: Theme(
+        data: AppTheme.darkTheme,
+        child: PremiumAtmosphere(
+          child: Stack(
+            children: [
+              SafeArea(
+                child: Column(
+                  children: [
+                    _LearningStudyAppBar(
+                      title: _getAppBarTitle(config),
+                      subtitle: _getAppBarSubtitle(config),
+                      onBack: () => Navigator.of(context).pop(),
+                      onReset: () => _showResetDialog(context, config),
+                    ),
+                    Expanded(
+                      child: _buildBody(config, vocabularyAsync, learningAsync),
+                    ),
+                  ],
+                ),
+              ),
+              Positioned.fill(child: _buildFlashOverlay()),
+            ],
+          ),
         ),
-        backgroundColor: learningBackground,
-        foregroundColor: cs.learningAppBarForeground,
-        iconTheme: IconThemeData(color: cs.learningAppBarIcon),
-        actionsIconTheme: IconThemeData(color: cs.learningAppBarIcon),
-        elevation: 0,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Reset to start',
-            onPressed: () => _showResetDialog(context, config),
-          ),
-        ],
-      ),
-      body: Stack(
-        children: [
-          // Base background
-          Positioned.fill(child: Container(color: learningBackground)),
-          SafeArea(
-            child: _buildBody(
-              config,
-              vocabularyAsync,
-              learningAsync,
-            ),
-          ),
-          // Flash overlay
-          Positioned.fill(child: _buildFlashOverlay()),
-        ],
       ),
     );
   }
@@ -364,23 +361,27 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
     AsyncValue<VocabularyLearningState> learningAsync,
   ) {
     if (vocabularyAsync.isLoading || learningAsync.isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.greenLight),
+      );
     }
 
     final vocabularyError = vocabularyAsync.error;
     if (vocabularyError != null) {
-      return Center(child: Text('Error: $vocabularyError'));
+      return _LearningMessage(message: 'Error: $vocabularyError');
     }
 
     final learningError = learningAsync.error;
     if (learningError != null) {
-      return Center(child: Text('Error: $learningError'));
+      return _LearningMessage(message: 'Error: $learningError');
     }
 
     final allVocabulary = vocabularyAsync.valueOrNull ?? const [];
     final learningState = learningAsync.valueOrNull;
     if (learningState == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.greenLight),
+      );
     }
 
     return _buildLearningContent(config, allVocabulary, learningState);
@@ -392,13 +393,15 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
     VocabularyLearningState learningState,
   ) {
     if (allVocabulary.isEmpty) {
-      return const Center(child: Text('No vocabulary items available'));
+      return const _LearningMessage(message: 'No vocabulary items available');
     }
 
     final vocabulary = allVocabulary;
 
     if (vocabulary.isEmpty) {
-      return const Center(child: Text('No vocabulary items in this batch'));
+      return const _LearningMessage(
+        message: 'No vocabulary items in this batch',
+      );
     }
 
     if (learningState.viewingIndex >= vocabulary.length) {
@@ -466,6 +469,157 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
         config,
         vocabulary[learningState.viewingIndex],
         vocabulary.length,
+      ),
+    );
+  }
+}
+
+class _LearningStudyAppBar extends StatelessWidget {
+  const _LearningStudyAppBar({
+    required this.title,
+    required this.subtitle,
+    required this.onBack,
+    required this.onReset,
+  });
+
+  final String title;
+  final String subtitle;
+  final VoidCallback onBack;
+  final VoidCallback onReset;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: Container(
+            height: 64,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+              color: PremiumColors.panel.withValues(alpha: 0.70),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: AppColors.surfaceWhite.withValues(alpha: 0.08),
+                width: 0.8,
+              ),
+            ),
+            child: Row(
+              children: [
+                _LearningChromeButton(
+                  icon: Icons.chevron_left_rounded,
+                  tooltip: 'Back',
+                  onTap: onBack,
+                ),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: AppTheme.titleLarge.copyWith(
+                          color: PremiumColors.text,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0,
+                          height: 1,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        subtitle.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: AppTheme.bodySmall.copyWith(
+                          color: PremiumColors.textMuted,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.8,
+                          height: 1,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                _LearningChromeButton(
+                  icon: Icons.refresh_rounded,
+                  tooltip: 'Reset to start',
+                  onTap: onReset,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LearningChromeButton extends StatelessWidget {
+  const _LearningChromeButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: PremiumColors.panelSoft.withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: PremiumColors.border, width: 0.8),
+            ),
+            child: Icon(icon, color: PremiumColors.text, size: 24),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LearningMessage extends StatelessWidget {
+  const _LearningMessage({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: PremiumPanel(
+          shadow: false,
+          color: PremiumColors.panel.withValues(alpha: 0.76),
+          borderColor: PremiumColors.border,
+          child: Text(
+            message,
+            textAlign: TextAlign.center,
+            style: AppTheme.bodyMedium.copyWith(
+              color: PremiumColors.textSoft,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
       ),
     );
   }
