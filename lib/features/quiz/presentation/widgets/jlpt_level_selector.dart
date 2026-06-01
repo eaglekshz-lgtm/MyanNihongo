@@ -4,23 +4,23 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/premium_surface.dart';
 
-class JLPTLevelSelector extends StatelessWidget {
-  const JLPTLevelSelector({
+class JlptLevelSelector extends StatelessWidget {
+  const JlptLevelSelector({
     super.key,
     required this.selectedLevel,
     required this.onSelected,
   });
 
-  final JLPTLevel? selectedLevel;
-  final ValueChanged<JLPTLevel?> onSelected;
+  final JlptLevel? selectedLevel;
+  final ValueChanged<JlptLevel?> onSelected;
 
   static const _levels = [
     _LevelOption(null, 'All', 'Mix'),
-    _LevelOption(JLPTLevel.n5, 'N5', 'Beg'),
-    _LevelOption(JLPTLevel.n4, 'N4', 'Elem'),
-    _LevelOption(JLPTLevel.n3, 'N3', 'Mid'),
-    _LevelOption(JLPTLevel.n2, 'N2', 'Adv'),
-    _LevelOption(JLPTLevel.n1, 'N1', 'Pro'),
+    _LevelOption(JlptLevel.n5, 'N5', 'Beg'),
+    _LevelOption(JlptLevel.n4, 'N4', 'Elem'),
+    _LevelOption(JlptLevel.n3, 'N3', 'Mid'),
+    _LevelOption(JlptLevel.n2, 'N2', 'Adv'),
+    _LevelOption(JlptLevel.n1, 'N1', 'Pro'),
   ];
 
   @override
@@ -147,7 +147,7 @@ class JLPTLevelSelector extends StatelessWidget {
 class _LevelOption {
   const _LevelOption(this.level, this.label, this.description);
 
-  final JLPTLevel? level;
+  final JlptLevel? level;
   final String label;
   final String description;
 }

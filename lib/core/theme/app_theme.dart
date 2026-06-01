@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
 import 'app_text_styles.dart';
+import 'theme_extensions.dart';
 
 /// Application theme configuration.
 ///
@@ -23,18 +24,6 @@ class AppTheme {
   // affordances. This exact shade preserves the current light-mode identity.
   static const Color primaryColor = Color(0xFF1D4ED8);
 
-  // Deep brand blue. Used by onPrimaryContainer and legacy text accents where
-  // text sits on pale blue fills and needs stronger contrast than primary.
-  static const Color primaryVariant = Color(0xFF1E40AF);
-
-  // Secondary action blue. Used by ColorScheme.secondary for supporting actions
-  // and secondary icons that should remain blue without competing with primary.
-  static const Color secondaryColor = Color(0xFF3B82F6);
-
-  // Strong secondary blue. Kept for older gradients and endpoints that need a
-  // deeper blue than secondary while staying in the same brand family.
-  static const Color secondaryVariant = Color(0xFF2563EB);
-
   // Positive green. Used for correct answers, completed states, success
   // snackbars, streak wins, and success semantic extension colors.
   static const Color successColor = Color(0xFF4CAF50);
@@ -50,50 +39,6 @@ class AppTheme {
   // Informational blue. Used by informational badges/notices and older learning
   // card gradients where the color should not imply a primary action.
   static const Color infoColor = Color(0xFF2196F3);
-
-  // Light scaffold blue. Used by scaffoldBackgroundColor and the highest
-  // surface container so the app keeps its airy blue-tinted background.
-  static const Color backgroundColor = Color(0xFFEFF6FF);
-
-  // Light base surface. Used by cards, dialogs, inputs, list items, and fixed
-  // white content that intentionally stays white in both themes.
-  static const Color surfaceColor = Color(0xFFFFFFFF);
-
-  // Light primary text blue. Used by ColorScheme.onSurface so headings/body
-  // text retain the current branded navy tone rather than neutral black.
-  static const Color onSurfaceColor = Color(0xFF1E3A8A);
-
-  // Legacy background foreground. Kept as an alias for older call sites that
-  // referred to background text before the app moved fully to ColorScheme.
-  static const Color onBackgroundColor = Color(0xFF1E3A8A);
-
-  // Correct-answer semantic alias. Kept for quiz migration and maps to the
-  // same green as successColor so old and new correct states remain identical.
-  static const Color correctAnswerColor = Color(0xFF4CAF50);
-
-  // Incorrect-answer semantic alias. Kept for quiz migration and maps to the
-  // same red as errorColor so old and new incorrect states remain identical.
-  static const Color incorrectAnswerColor = Color(0xFFF44336);
-
-  // Default quiz option fill. Used by ColorScheme.surface and old option cards
-  // so unselected answers continue to render as pure white.
-  static const Color defaultOptionColor = Color(0xFFFFFFFF);
-
-  // Selected quiz option fill. Used by surfaceContainerHigh to preserve the
-  // previous soft Material-blue selected-answer treatment.
-  static const Color selectedOptionColor = Color(0xFFE3F2FD);
-
-  // Pale primary container. Used for selected vocabulary/card accents where a
-  // brand-blue tint is needed without the weight of a filled button.
-  static const Color _lightPrimaryContainer = Color(0xFFDBEAFE);
-
-  // Pale secondary container. Used for tags, chips, and lightweight badges that
-  // need a slightly stronger blue fill than the scaffold background.
-  static const Color _lightSecondaryContainer = Color(0xFFBFDBFE);
-
-  // Light outline variant. Used for low-emphasis borders and dividers in card
-  // layouts while preserving the existing pale-blue stroke system.
-  static const Color _lightOutlineVariant = Color(0xFF93C5FD);
 
   // ============================================================
   // DARK THEME — raw palette values
@@ -114,10 +59,6 @@ class AppTheme {
   // Second dark elevation. Used by surfaceContainerHighest for inner panels,
   // progress tracks, selected surfaces, and nested dark fills.
   static const Color darkSurfaceEl2 = Color(0xFF2C2C2E);
-
-  // Dark overlay grey. Reserved for overlays and legacy surfaces that need a
-  // brighter charcoal than normal elevated cards.
-  static const Color darkOverlay = Color(0xFF3A3A3C);
 
   // Dark primary text. Used by ColorScheme.onSurface for headings, body text,
   // icons, and high-emphasis content on charcoal surfaces.
@@ -191,22 +132,6 @@ class AppTheme {
   // card borders.
   static const Color _darkOutlineVariant = Color(0xFF21262D);
 
-  // Dark primary gradient endpoint. Used with darkPrimary for premium blue
-  // accent gradients while keeping the current iOS-style blue endpoint.
-  static const Color _darkAccentEnd = Color(0xFF007AFF);
-
-  // Dark success gradient endpoint. Used by positive dark gradients to preserve
-  // the original deeper green finish.
-  static const Color _darkSuccessEnd = Color(0xFF28A745);
-
-  // Dark error gradient endpoint. Used by destructive dark gradients to keep
-  // the current deeper red finish.
-  static const Color _darkErrorEnd = Color(0xFFD70015);
-
-  // Dark secondary gradient endpoint. Used with darkSecondary for purple
-  // gradients in bookmark and secondary-action contexts.
-  static const Color _darkSecondaryEnd = Color(0xFF8A2BE2);
-
   // ============================================================
   // TEXT STYLES — Inter with Noto Sans JP for Japanese text
   // ============================================================
@@ -234,13 +159,6 @@ class AppTheme {
     fontWeight: FontWeight.w700,
     letterSpacing: 0,
     height: 1.2,
-  ).copyWith(fontFamilyFallback: appFontFallback);
-
-  static final TextStyle headlineSmall = GoogleFonts.inter(
-    fontSize: 24,
-    fontWeight: FontWeight.w600,
-    letterSpacing: 0,
-    height: 1.3,
   ).copyWith(fontFamilyFallback: appFontFallback);
 
   static final TextStyle titleLarge = GoogleFonts.inter(
@@ -308,149 +226,6 @@ class AppTheme {
         base,
       ).apply(fontFamilyFallback: appFontFallback);
 
-  // ============================================================
-  // LIGHT THEME — ColorScheme mapping
-  // ============================================================
-  static const ColorScheme legacyLightColorScheme = ColorScheme(
-    brightness: Brightness.light,
-
-    // primary is the app's main blue brand action color. It is used for
-    // primary buttons, selected controls, progress highlights, active states,
-    // major icons, and the blue emphasis text used throughout vocabulary and
-    // quiz flows. The original shade is preserved exactly so existing brand
-    // contrast and component emphasis do not shift.
-    primary: primaryColor,
-
-    // onPrimary is white because primary buttons and filled blue controls need
-    // light text/icons to keep the original high-contrast action treatment.
-    // This is used by filled buttons, app-level loading/error affordances, and
-    // any future component that places content directly on primary.
-    onPrimary: surfaceColor,
-
-    // primaryContainer is the pale blue card background used by vocabulary
-    // card accents and selected learning/quiz states. It keeps the existing
-    // Color(0xFFDBEAFE) tone so highlighted surfaces remain soft instead of
-    // looking like active buttons.
-    primaryContainer: _lightPrimaryContainer,
-
-    // onPrimaryContainer is the deeper blue label color used on pale primary
-    // containers, especially vocabulary tags and card accent text. It matches
-    // the former primaryVariant value for exact readability on light blue.
-    onPrimaryContainer: primaryVariant,
-
-    // secondary carries the brighter blue used for secondary emphasis, such as
-    // bookmarks, secondary icons, and supporting actions. It stays distinct
-    // from primary so secondary UI can remain vivid without becoming the main
-    // call to action.
-    secondary: secondaryColor,
-
-    // onSecondary is white for text/icons placed directly on the brighter blue
-    // secondary color, preserving the same filled-control contrast as primary.
-    onSecondary: surfaceColor,
-
-    // secondaryContainer is the tag/chip fill used by vocabulary cards and
-    // lightweight badges. This exact pale blue was already used as CardPalette
-    // tagBg, so mapping it here lets chips and badge backgrounds stay stable.
-    secondaryContainer: _lightSecondaryContainer,
-
-    // onSecondaryContainer uses the Blue 800 variant for compact text/icons on
-    // the secondary container, matching the previous tag text color.
-    onSecondaryContainer: primaryVariant,
-
-    // tertiary maps to the app's warning amber because Material 3 tertiary is
-    // the best semantic home for warm supporting emphasis that is not brand
-    // blue. It is used for warning states and future warm accents.
-    tertiary: warningColor,
-
-    // onTertiary is white so text/icons placed on amber warning fills keep the
-    // same simple contrast behavior as existing warning badges and snackbars.
-    onTertiary: surfaceColor,
-
-    // tertiaryContainer is the muted warning background used by the color
-    // extension for low-emphasis warning surfaces. It preserves the previous
-    // 10% amber tint for warning panels and no-vocabulary notices.
-    tertiaryContainer: Color(0x1AFF9800),
-
-    // onTertiaryContainer is the full warning amber for labels/icons rendered
-    // on muted warning backgrounds.
-    onTertiaryContainer: warningColor,
-
-    // error is the app's destructive/error red. It is used for incorrect quiz
-    // answers, delete/remove actions, validation errors, and error snackbars.
-    error: errorColor,
-
-    // onError is white because destructive filled states previously rendered
-    // white text/icons on the red background.
-    onError: surfaceColor,
-
-    // errorContainer is the muted error fill used by incorrect answer
-    // backgrounds and low-emphasis error panels. The alpha is kept at the
-    // original 10% value.
-    errorContainer: Color(0x1AF44336),
-
-    // onErrorContainer is the full red used for icons/text on muted error
-    // containers, keeping incorrect-answer labels visually identical.
-    onErrorContainer: errorColor,
-
-    // surface is pure white for cards, dialogs, input fills, list items, and
-    // other raised content surfaces in light mode. This keeps the existing
-    // clean white card system over the pale blue scaffold.
-    surface: surfaceColor,
-
-    // onSurface is Blue 900, the existing primary text color for headings and
-    // body text on white/light surfaces. It keeps the app's slightly branded
-    // text tone instead of switching to neutral black.
-    onSurface: onSurfaceColor,
-
-    // surfaceContainerHighest is the pale Blue 50 reading background used in
-    // vocabulary card reading areas and soft panels. It also mirrors the light
-    // scaffold color so larger content regions remain airy and consistent.
-    surfaceContainerHighest: backgroundColor,
-
-    // surfaceContainerHigh is the selected quiz option blue. It is intentionally
-    // separate from primaryContainer because selected answers were a lighter,
-    // more Material-blue tint than the vocabulary card container.
-    surfaceContainerHigh: selectedOptionColor,
-
-    // surfaceContainer, surfaceContainerLow, and surfaceContainerLowest all map
-    // to white in light mode because the current UI does not visually separate
-    // light card elevations with different fills.
-    surfaceContainer: surfaceColor,
-    surfaceContainerLow: surfaceColor,
-    surfaceContainerLowest: surfaceColor,
-
-    // onSurfaceVariant is the softer text color used for secondary labels,
-    // hints, metadata, and inactive content. It reuses Blue 800 so muted text
-    // still feels connected to the app's blue vocabulary-card palette.
-    onSurfaceVariant: primaryVariant,
-
-    // outline is the stronger border color for focused inputs and selected
-    // controls. It keeps the original primary blue where borders are meant to
-    // indicate activity or focus.
-    outline: primaryColor,
-
-    // outlineVariant is the pale divider/border blue used by vocabulary cards,
-    // separators, and low-emphasis borders. The original Color(0xFF93C5FD)
-    // remains unchanged.
-    outlineVariant: _lightOutlineVariant,
-
-    // shadow and scrim use the theme-owned fixed black so Material overlays,
-    // modal barriers, and card shadows retain Flutter's standard light-mode
-    // depth behavior while still being defined inside this palette.
-    shadow: darkBackground,
-    scrim: darkBackground,
-
-    // inverseSurface/onInverseSurface support snackbars and any inverted
-    // surfaces. They use the app's text blue against white to preserve the
-    // existing light palette if an inverse component appears.
-    inverseSurface: onSurfaceColor,
-    onInverseSurface: surfaceColor,
-
-    // inversePrimary points to the dark-mode primary blue so components that
-    // need a primary color on inverse surfaces stay legible.
-    inversePrimary: darkPrimary,
-  );
-
   static ThemeData get lightTheme {
     final colorScheme =
         ColorScheme.fromSeed(
@@ -494,6 +269,7 @@ class AppTheme {
       useMaterial3: true,
       fontFamily: GoogleFonts.inter().fontFamily,
       colorScheme: colorScheme,
+      extensions: const [AppThemeColors.light],
       dividerColor: AppColors.divider,
       splashColor: AppColors.green.withValues(alpha: 0.10),
       highlightColor: AppColors.green.withValues(alpha: 0.05),
@@ -606,11 +382,8 @@ class AppTheme {
     );
   }
 
-  // Alias kept for compatibility
-  static ThemeData get darkPaletteLightTheme => lightTheme;
-
   // ============================================================
-  // DARK THEME — ColorScheme mapping
+  // PREMIUM SURFACE THEME — scoped to intentionally dark study surfaces
   // ============================================================
   static const ColorScheme _darkColorScheme = ColorScheme(
     brightness: Brightness.dark,
@@ -738,12 +511,13 @@ class AppTheme {
     inversePrimary: primaryColor,
   );
 
-  static ThemeData get darkTheme {
+  static ThemeData get premiumTheme {
     const colorScheme = _darkColorScheme;
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
+      extensions: const [AppThemeColors.premium],
       splashColor: colorScheme.primary.withValues(alpha: 0.15),
       highlightColor: colorScheme.primary.withValues(alpha: 0.05),
       scaffoldBackgroundColor: colorScheme.surfaceContainerLowest,
@@ -891,113 +665,6 @@ class AppTheme {
       primaryIconTheme: IconThemeData(color: colorScheme.primary),
     );
   }
-
-  // ============================================================
-  // DARK THEME GRADIENT & DECORATION HELPERS
-  // ============================================================
-
-  /// Dark card gradient.
-  ///
-  /// Uses surfaceContainerHigh -> surface to preserve the existing elevated
-  /// dark-card depth. Learning cards, quiz panels, and glass-like content areas
-  /// use this when a flat ColorScheme.surface fill is not visually rich enough.
-  static LinearGradient get darkCardGradient => const LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [darkSurfaceEl1, darkSurface],
-  );
-
-  /// Dark primary accent gradient.
-  ///
-  /// Starts with ColorScheme.primary and ends with the original iOS-style blue
-  /// accent. Used for premium primary highlights where the existing UI expects
-  /// motion/depth while still reading as the main brand action color.
-  static LinearGradient get darkAccentGradient => const LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [darkPrimary, _darkAccentEnd],
-  );
-
-  /// Dark success gradient.
-  ///
-  /// Uses the same green success family as ColorSchemeExtension.success. Quiz
-  /// completion states and positive feedback can use it without changing the
-  /// app's current correct-answer appearance.
-  static LinearGradient get darkSuccessGradient => const LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [darkSuccess, _darkSuccessEnd],
-  );
-
-  /// Dark error gradient.
-  ///
-  /// Uses the dark error red family for destructive and incorrect-answer
-  /// emphasis. The endpoint is preserved from the original theme so existing
-  /// error gradients keep the same contrast and saturation.
-  static LinearGradient get darkErrorGradient => const LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [darkError, _darkErrorEnd],
-  );
-
-  /// Dark secondary gradient.
-  ///
-  /// Uses ColorScheme.secondary and its deeper purple endpoint for bookmark and
-  /// secondary-action moments where the UI intentionally moves away from brand
-  /// blue while retaining the same dark-mode vibrancy.
-  static LinearGradient get darkSecondaryGradient => const LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [darkSecondary, _darkSecondaryEnd],
-  );
-
-  /// Dark glass decoration.
-  ///
-  /// Uses the first elevated dark surface with an 85% alpha because existing
-  /// glass containers need a readable charcoal fill over the black scaffold.
-  /// The border uses the primary blue at 18% alpha for a subtle brand edge, and
-  /// the black shadow at 35% alpha keeps the current floating depth.
-  static BoxDecoration darkGlassDecoration = BoxDecoration(
-    color: darkSurfaceEl1.withValues(alpha: 0.85),
-    borderRadius: BorderRadius.circular(20),
-    border: Border.all(color: darkPrimary.withValues(alpha: 0.18), width: 1),
-    boxShadow: [
-      BoxShadow(
-        color: darkBackground.withValues(alpha: 0.35),
-        blurRadius: 24,
-        offset: const Offset(0, 8),
-      ),
-    ],
-  );
-
-  /// Returns the base ColorScheme surface for cards and panels.
-  static Color surfaceForContext(BuildContext context) {
-    return Theme.of(context).colorScheme.surface;
-  }
-
-  /// Returns the elevated ColorScheme surface for cards, snackbars, and panels.
-  static Color elevatedSurfaceForContext(BuildContext context) {
-    return Theme.of(context).colorScheme.surfaceContainerHigh;
-  }
-
-  /// Returns ColorScheme.primary for legacy call sites during migration.
-  static Color primaryForContext(BuildContext context) =>
-      Theme.of(context).colorScheme.primary;
-
-  /// Returns the semantic success color exposed by ColorSchemeExtension.
-  static Color successForContext(BuildContext context) {
-    return Theme.of(context).colorScheme.success;
-  }
-
-  /// Returns ColorScheme.error for legacy call sites during migration.
-  static Color errorForContext(BuildContext context) {
-    return Theme.of(context).colorScheme.error;
-  }
-
-  /// Returns the semantic warning color exposed by ColorSchemeExtension.
-  static Color warningForContext(BuildContext context) {
-    return Theme.of(context).colorScheme.warning;
-  }
 }
 
 extension ColorSchemeExtension on ColorScheme {
@@ -1005,7 +672,7 @@ extension ColorSchemeExtension on ColorScheme {
   /// themes, such as text/icons on gradients, decorative light overlays, and
   /// branded hero/banner elements. This preserves existing hardcoded white
   /// areas without tying them to theme brightness.
-  Color get fixedWhite => AppTheme.surfaceColor;
+  Color get fixedWhite => AppColors.surfaceWhite;
 
   /// Fixed black is used for shadows and rare text/icon cases that were
   /// intentionally pure black in both themes. Most UI should prefer shadow,

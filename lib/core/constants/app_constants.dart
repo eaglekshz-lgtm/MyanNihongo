@@ -28,9 +28,9 @@ class AppConstants {
   static const int defaultQuestionsPerQuiz = 10;
   static const int maxQuestionsPerQuiz = 50;
 
-  // JLPT Levels - Use JLPTLevel enum instead
+  // JLPT Levels - Use JlptLevel enum instead
   // Kept for backward compatibility if needed
-  static const String defaultJLPTLevel = 'N5';
+  static const String defaultJlptLevel = 'N5';
   static const List<String> jlptLevels = ['N5', 'N4', 'N3', 'N2', 'N1'];
 
   // Quiz Types - Use QuizType enum instead

@@ -59,20 +59,12 @@ class VocabularyProgressHeader extends StatelessWidget {
   }
 
   Widget _buildProgressText(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = colorScheme.brightness == Brightness.dark;
-    final neutralText = isDark
-        ? PremiumColors.text
-        : colorScheme.learningWordForeground;
-
     return RichText(
       text: TextSpan(
         style: AppTheme.bodyMedium.copyWith(
           fontSize: 13,
           fontWeight: FontWeight.w900,
-          color: isDark
-              ? PremiumColors.textMuted
-              : neutralText.withValues(alpha: 0.42),
+          color: PremiumColors.textMuted,
           letterSpacing: 0,
           height: 1,
         ),
@@ -80,7 +72,7 @@ class VocabularyProgressHeader extends StatelessWidget {
           TextSpan(
             text: '${displayIndex + 1}',
             style: AppTheme.titleMedium.copyWith(
-              color: isDark ? AppColors.greenLight : neutralText,
+              color: AppColors.greenLight,
               fontSize: 16,
               fontWeight: FontWeight.w900,
               letterSpacing: 0,
@@ -97,28 +89,21 @@ class VocabularyProgressHeader extends StatelessWidget {
   Widget _buildLevel() {
     return Builder(
       builder: (context) {
-        final colorScheme = Theme.of(context).colorScheme;
         return Container(
           constraints: const BoxConstraints(minWidth: 58),
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
           decoration: BoxDecoration(
-            color: colorScheme.brightness == Brightness.dark
-                ? AppColors.greenLight.withValues(alpha: 0.12)
-                : colorScheme.learningLevelPillSurface,
+            color: AppColors.greenLight.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: colorScheme.brightness == Brightness.dark
-                  ? AppColors.greenLight.withValues(alpha: 0.26)
-                  : colorScheme.learningLevelPillBorder,
+              color: AppColors.greenLight.withValues(alpha: 0.26),
             ),
           ),
           child: Text(
             level,
-            style: TextStyle(
-              color: colorScheme.brightness == Brightness.dark
-                  ? AppColors.greenLight
-                  : colorScheme.learningLevelPillForeground,
+            style: const TextStyle(
+              color: AppColors.greenLight,
               fontSize: 12,
               fontWeight: FontWeight.w900,
               letterSpacing: 0,
@@ -138,14 +123,8 @@ class VocabularyProgressHeader extends StatelessWidget {
       tween: Tween<double>(begin: 0, end: progress),
       curve: animate ? Curves.easeOutCubic : Curves.easeInOut,
       builder: (context, value, _) {
-        final colorScheme = Theme.of(context).colorScheme;
-        final isDark = colorScheme.brightness == Brightness.dark;
-        final progressColor = isDark
-            ? AppColors.greenLight
-            : colorScheme.learningProgressFill(highlightSuccess);
-        final trackColor = isDark
-            ? PremiumColors.panelSoft.withValues(alpha: 0.82)
-            : colorScheme.learningProgressTrack;
+        const progressColor = AppColors.greenLight;
+        final trackColor = PremiumColors.panelSoft.withValues(alpha: 0.82);
         final segmentCount = totalCount < 5 ? totalCount : 5;
         final filledSegments = (value * segmentCount).ceil();
 

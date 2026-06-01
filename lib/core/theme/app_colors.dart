@@ -4,12 +4,9 @@ class AppColors {
   const AppColors._();
 
   static const Color pageBg = Color(0xFFF5F0E8);
-  static const Color pageShade = Color(0xFFEDE8DE);
 
   static const Color surfaceDark = Color(0xFF2C2A25);
-  static const Color surfaceDarker = Color(0xFF1E1C18);
   static const Color borderDark = Color(0xFF3D3930);
-  static const Color surfaceBlob = Color(0xFF3D3930);
 
   static const Color surfaceLight = Color(0xFFEDEAE2);
   static const Color surfaceWhite = Color(0xFFFFFFFF);

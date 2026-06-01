@@ -71,7 +71,7 @@ class QuizSetupPage extends ConsumerWidget {
                                 const SizedBox(height: 18),
                                 const _SectionLabel('Choose Level'),
                                 const SizedBox(height: 10),
-                                JLPTLevelSelector(
+                                JlptLevelSelector(
                                   selectedLevel: setupState.selectedLevel,
                                   onSelected: (level) {
                                     final notifier = ref.read(

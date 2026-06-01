@@ -402,10 +402,7 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
   }
 
   Widget _buildCard(bool isBookmarked, Color activeColor) {
-    final cs = Theme.of(context).colorScheme;
-    final baseColor = cs.brightness == Brightness.dark
-        ? AppColors.greenLight
-        : cs.primary;
+    const baseColor = AppColors.greenLight;
     final stackedTopColor = _isSwiping && _swipeProgress > 0
         ? Color.lerp(baseColor, activeColor, _swipeProgress.clamp(0.0, 1.0)) ??
               baseColor

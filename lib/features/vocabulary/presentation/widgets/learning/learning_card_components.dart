@@ -17,29 +17,23 @@ class LearningCardShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final isDark = cs.brightness == Brightness.dark;
+    const shadowColor = Colors.black;
 
     return Container(
       constraints: const BoxConstraints(maxWidth: 390, minHeight: 340),
       decoration: BoxDecoration(
-        color: isDark
-            ? PremiumColors.panelElevated
-            : cs.learningFlashcardSurface,
+        color: PremiumColors.panelElevated,
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(
-          color: isDark ? PremiumColors.border : cs.learningActionBarBorder,
-          width: 0.8,
-        ),
+        border: Border.all(color: PremiumColors.border, width: 0.8),
         boxShadow: [
           BoxShadow(
-            color: cs.fixedBlack.withValues(alpha: isDark ? 0.28 : 0.055),
-            blurRadius: isDark ? 26 : 32,
+            color: shadowColor.withValues(alpha: 0.28),
+            blurRadius: 26,
             spreadRadius: -10,
             offset: const Offset(0, 18),
           ),
           BoxShadow(
-            color: cs.fixedBlack.withValues(alpha: isDark ? 0.18 : 0.030),
+            color: shadowColor.withValues(alpha: 0.18),
             blurRadius: 8,
             spreadRadius: -4,
             offset: const Offset(0, 4),

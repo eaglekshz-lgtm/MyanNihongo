@@ -13,8 +13,8 @@ class EmptyVocabularyWidget extends StatelessWidget {
     required this.onLevelSelected,
   });
 
-  final JLPTLevel? selectedLevel;
-  final ValueChanged<JLPTLevel?> onLevelSelected;
+  final JlptLevel? selectedLevel;
+  final ValueChanged<JlptLevel?> onLevelSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +44,7 @@ class EmptyVocabularyWidget extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    JLPTLevelSelector(
+                    JlptLevelSelector(
                       selectedLevel: selectedLevel,
                       onSelected: onLevelSelected,
                     ),

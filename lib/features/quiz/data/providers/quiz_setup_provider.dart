@@ -12,7 +12,7 @@ const _undefined = _Undefined();
 
 /// Quiz setup configuration state
 class QuizSetupState extends Equatable {
-  final JLPTLevel? selectedLevel;
+  final JlptLevel? selectedLevel;
   final int numberOfQuestions;
   final bool showBurmeseMeaning;
   final QuizType quizType;
@@ -44,7 +44,7 @@ class QuizSetupState extends Equatable {
     return QuizSetupState(
       selectedLevel: selectedLevel is _Undefined
           ? this.selectedLevel
-          : selectedLevel as JLPTLevel?,
+          : selectedLevel as JlptLevel?,
       numberOfQuestions: numberOfQuestions ?? this.numberOfQuestions,
       showBurmeseMeaning: showBurmeseMeaning ?? this.showBurmeseMeaning,
       quizType: quizType ?? this.quizType,
@@ -67,7 +67,7 @@ class QuizSetupNotifier extends StateNotifier<QuizSetupState> {
   static const int defaultQuestionCount = 50;
 
   /// Update selected JLPT level
-  void setLevel(JLPTLevel? level) {
+  void setLevel(JlptLevel? level) {
     state = state.copyWith(selectedLevel: level);
   }
 
@@ -127,7 +127,7 @@ final quizCountsProvider = FutureProvider.autoDispose<Map<String?, int>>((
 
   // Fetch vocabulary for each level concurrently
   final results = await Future.wait(
-    JLPTLevel.values.map((level) async {
+    JlptLevel.values.map((level) async {
       try {
         final count = await repository.getQuizVocabularyCountByLevel(
           level.code,

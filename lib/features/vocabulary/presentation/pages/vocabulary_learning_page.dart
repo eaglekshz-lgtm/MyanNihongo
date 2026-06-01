@@ -275,7 +275,7 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
     return Scaffold(
       backgroundColor: PremiumColors.ink,
       body: Theme(
-        data: AppTheme.darkTheme,
+        data: AppTheme.premiumTheme,
         child: PremiumAtmosphere(
           child: Stack(
             children: [

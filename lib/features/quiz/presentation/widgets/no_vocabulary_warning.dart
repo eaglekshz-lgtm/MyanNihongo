@@ -7,7 +7,7 @@ import '../../../../core/widgets/premium_surface.dart';
 class NoVocabularyWarning extends StatelessWidget {
   const NoVocabularyWarning({super.key, required this.selectedLevel});
 
-  final JLPTLevel? selectedLevel;
+  final JlptLevel? selectedLevel;
 
   @override
   Widget build(BuildContext context) {

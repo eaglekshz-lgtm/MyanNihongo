@@ -143,9 +143,7 @@ class MyanNihongoApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'MyanNihongo - Learn Burmese to Japanese',
-      theme: AppTheme.darkPaletteLightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.light,
+      theme: AppTheme.lightTheme,
       debugShowCheckedModeBanner: false,
       // Use home for splash screen
       home: const SplashScreen(),
@@ -188,9 +186,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).brightness == Brightness.dark
-          ? Theme.of(context).colorScheme.learningPageScaffold
-          : Theme.of(context).colorScheme.primary,
+      backgroundColor: Theme.of(context).colorScheme.primary,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

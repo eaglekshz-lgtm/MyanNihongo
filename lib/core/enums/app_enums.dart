@@ -1,12 +1,12 @@
 /// Enum for JLPT difficulty levels
-enum JLPTLevel {
+enum JlptLevel {
   n5('N5', 'JLPT N5', 1),
   n4('N4', 'JLPT N4', 2),
   n3('N3', 'JLPT N3', 3),
   n2('N2', 'JLPT N2', 4),
   n1('N1', 'JLPT N1', 5);
 
-  const JLPTLevel(this.code, this.displayName, this.level);
+  const JlptLevel(this.code, this.displayName, this.level);
 
   /// Short code (e.g., 'N5')
   final String code;
@@ -17,11 +17,11 @@ enum JLPTLevel {
   /// Numeric level (1 = easiest, 5 = hardest)
   final int level;
 
-  /// Get JLPTLevel from code string
-  static JLPTLevel? fromCode(String? code) {
+  /// Get JlptLevel from code string
+  static JlptLevel? fromCode(String? code) {
     if (code == null) return null;
     try {
-      return JLPTLevel.values.firstWhere(
+      return JlptLevel.values.firstWhere(
         (level) => level.code.toLowerCase() == code.toLowerCase(),
       );
     } catch (e) {
@@ -29,10 +29,10 @@ enum JLPTLevel {
     }
   }
 
-  /// Get JLPTLevel from display name
-  static JLPTLevel? fromDisplayName(String displayName) {
+  /// Get JlptLevel from display name
+  static JlptLevel? fromDisplayName(String displayName) {
     try {
-      return JLPTLevel.values.firstWhere(
+      return JlptLevel.values.firstWhere(
         (level) => level.displayName == displayName,
       );
     } catch (e) {
@@ -42,14 +42,14 @@ enum JLPTLevel {
 
   /// Get all level codes
   static List<String> get allCodes =>
-      JLPTLevel.values.map((e) => e.code).toList();
+      JlptLevel.values.map((e) => e.code).toList();
 
   /// Get all display names
   static List<String> get allDisplayNames =>
-      JLPTLevel.values.map((e) => e.displayName).toList();
+      JlptLevel.values.map((e) => e.displayName).toList();
 
   /// Default level
-  static JLPTLevel get defaultLevel => JLPTLevel.n5;
+  static JlptLevel get defaultLevel => JlptLevel.n5;
 }
 
 /// Enum for card styles
@@ -130,13 +130,13 @@ enum QuizType {
   static QuizType get defaultType => QuizType.kanjiToHiragana;
 }
 
-/// Extension methods for nullable JLPTLevel
-extension JLPTLevelExtension on JLPTLevel? {
+/// Extension methods for nullable JlptLevel
+extension JlptLevelExtension on JlptLevel? {
   /// Convert to code string, returning null if null
   String? get toCodeOrNull => this?.code;
 
   /// Convert to code string, returning default if null
-  String get toCode => this?.code ?? JLPTLevel.defaultLevel.code;
+  String get toCode => this?.code ?? JlptLevel.defaultLevel.code;
 }
 
 /// Extension methods for nullable QuizType

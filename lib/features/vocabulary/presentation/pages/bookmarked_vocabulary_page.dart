@@ -357,7 +357,7 @@ class _VocabularyListWidgetState extends State<_VocabularyListWidget> {
   List<String> get _availableFilters {
     final filters = <String>{};
     for (final item in widget.vocabulary) {
-      filters.add(_VocabularyCardWidget._getJLPTLevel(item));
+      filters.add(_VocabularyCardWidget._getJlptLevel(item));
       if (item.partOfSpeech.isNotEmpty) {
         filters.add(item.partOfSpeech.trim());
       }
@@ -389,7 +389,7 @@ class _VocabularyListWidgetState extends State<_VocabularyListWidget> {
     final filteredVocabulary = widget.vocabulary.where((item) {
       if (_selectedFilter == 'All') return true;
       if (_selectedFilter.startsWith('N') && _selectedFilter.length == 2) {
-        return _VocabularyCardWidget._getJLPTLevel(item) == _selectedFilter;
+        return _VocabularyCardWidget._getJlptLevel(item) == _selectedFilter;
       }
       return item.partOfSpeech.trim() == _selectedFilter;
     }).toList();
@@ -540,7 +540,7 @@ class _VocabularyCardWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final level = _getJLPTLevel(item);
+    final level = _getJlptLevel(item);
 
     return Material(
       color: cs.transparent,
@@ -592,7 +592,7 @@ class _VocabularyCardWidget extends StatelessWidget {
     );
   }
 
-  static String _getJLPTLevel(VocabularyItemModel item) {
+  static String _getJlptLevel(VocabularyItemModel item) {
     final tag = item.tag.trim().toUpperCase();
     if (RegExp(r'^N[1-5]$').hasMatch(tag)) return tag;
 
@@ -783,7 +783,7 @@ class _BookmarkedVocabularyDetailPageState
                   Padding(
                     padding: const EdgeInsets.only(left: 4),
                     child: _JlptChip(
-                      level: _VocabularyCardWidget._getJLPTLevel(item),
+                      level: _VocabularyCardWidget._getJlptLevel(item),
                     ),
                   ),
                 ],
@@ -806,7 +806,7 @@ class _BookmarkedVocabularyDetailPageState
                     onTap: _toggleFlip,
                     child: Center(
                       child: Theme(
-                        data: AppTheme.darkTheme,
+                        data: AppTheme.premiumTheme,
                         child: AbsorbCardWidget(
                           key: ValueKey('bookmark-absorb-${item.id}'),
                           item: item,

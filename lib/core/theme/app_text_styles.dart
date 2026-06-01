@@ -68,17 +68,4 @@ class AppTextStyles {
     color: AppColors.textPrimary,
     letterSpacing: 0,
   );
-
-  static final TextStyle furigana = _inter(
-    fontSize: 13,
-    fontWeight: FontWeight.w400,
-    color: AppColors.textDisabled,
-    letterSpacing: 0,
-  );
-
-  static final TextStyle meaningText = _inter(
-    fontSize: 21,
-    fontWeight: FontWeight.w500,
-    color: AppColors.textPrimary,
-  );
 }

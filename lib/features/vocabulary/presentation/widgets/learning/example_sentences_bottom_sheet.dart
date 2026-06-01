@@ -26,7 +26,7 @@ Future<void> showExampleSentencesBottomSheet({
         expand: false,
         builder: (context, scrollController) {
           return Theme(
-            data: AppTheme.darkTheme,
+            data: AppTheme.premiumTheme,
             child: ExampleSentencesBottomSheet(
               item: item,
               meaningLanguage: meaningLanguage,
