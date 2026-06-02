@@ -7,10 +7,12 @@ class StartQuizButton extends StatelessWidget {
   const StartQuizButton({
     super.key,
     required this.isEnabled,
+    this.isLoading = false,
     required this.onPressed,
   });
 
   final bool isEnabled;
+  final bool isLoading;
   final VoidCallback onPressed;
 
   @override
@@ -64,10 +66,20 @@ class StartQuizButton extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.play_arrow_rounded, color: foreground, size: 24),
+                    Icon(
+                      isLoading
+                          ? Icons.hourglass_top_rounded
+                          : Icons.play_arrow_rounded,
+                      color: foreground,
+                      size: 24,
+                    ),
                     const SizedBox(width: 8),
                     Text(
-                      isEnabled ? 'Start Quiz' : 'No vocabulary available',
+                      isLoading
+                          ? 'Loading quiz...'
+                          : isEnabled
+                          ? 'Start Quiz'
+                          : 'No vocabulary available',
                       style: AppTheme.bodyLarge.copyWith(
                         color: foreground,
                         fontWeight: FontWeight.w800,

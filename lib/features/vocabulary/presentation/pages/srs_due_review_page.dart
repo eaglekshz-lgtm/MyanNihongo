@@ -1,11 +1,15 @@
+import 'dart:ui';
+
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
 import '../../../../core/routes/route_names.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/logger.dart';
+import '../../../../core/widgets/premium_surface.dart';
 import '../../data/models/vocabulary_item_model.dart';
 import '../../data/providers/srs_progress_provider.dart';
 import '../../data/providers/streak_provider.dart';
@@ -154,37 +158,31 @@ class _SrsDueReviewPageState extends ConsumerState<SrsDueReviewPage>
   @override
   Widget build(BuildContext context) {
     final dueAsync = ref.watch(srsDueVocabularyProvider);
-    final cs = Theme.of(context).colorScheme;
-    final background = cs.learningPageScaffold;
 
     return Scaffold(
-      backgroundColor: background,
-      appBar: AppBar(
-        title: const Text('Due Review'),
-        centerTitle: true,
-        titleTextStyle: AppTheme.headlineMedium.copyWith(
-          color: cs.learningAppBarForeground,
-          fontSize: 18,
-          fontWeight: FontWeight.w800,
-        ),
-        backgroundColor: background,
-        foregroundColor: cs.learningAppBarForeground,
-        iconTheme: IconThemeData(color: cs.learningAppBarIcon),
-        elevation: 0,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Refresh due words',
-            onPressed: _restartWithFreshDueWords,
+      backgroundColor: PremiumColors.ink,
+      body: Theme(
+        data: AppTheme.premiumTheme,
+        child: PremiumAtmosphere(
+          child: Stack(
+            children: [
+              SafeArea(
+                child: Column(
+                  children: [
+                    _ReviewStudyAppBar(
+                      title: 'Due Review',
+                      subtitle: 'SRS recall session',
+                      onBack: () => Navigator.of(context).pop(),
+                      onRefresh: _restartWithFreshDueWords,
+                    ),
+                    Expanded(child: _buildBody(dueAsync)),
+                  ],
+                ),
+              ),
+              Positioned.fill(child: _buildFlashOverlay()),
+            ],
           ),
-        ],
-      ),
-      body: Stack(
-        children: [
-          Positioned.fill(child: Container(color: background)),
-          SafeArea(child: _buildBody(dueAsync)),
-          Positioned.fill(child: _buildFlashOverlay()),
-        ],
+        ),
       ),
     );
   }
@@ -201,8 +199,10 @@ class _SrsDueReviewPageState extends ConsumerState<SrsDueReviewPage>
         _sessionVocabulary = vocabulary;
         return _buildReviewContent(vocabulary);
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, _) => Center(child: Text('Error: $error')),
+      loading: () => const Center(
+        child: CircularProgressIndicator(color: AppColors.greenLight),
+      ),
+      error: (error, _) => _ReviewMessage(message: 'Error: $error'),
     );
   }
 
@@ -308,55 +308,214 @@ class _NoDueWordsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 82,
-              height: 82,
-              decoration: BoxDecoration(
-                color: cs.success.withValues(alpha: 0.16),
-                shape: BoxShape.circle,
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: PremiumPanel(
+          color: PremiumColors.panel.withValues(alpha: 0.80),
+          borderColor: PremiumColors.border,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 76,
+                height: 76,
+                decoration: BoxDecoration(
+                  color: AppColors.greenLight.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: AppColors.greenLight.withValues(alpha: 0.24),
+                    width: 0.8,
+                  ),
+                ),
+                child: const Icon(
+                  Icons.check_rounded,
+                  color: AppColors.greenLight,
+                  size: 42,
+                ),
               ),
-              child: Icon(
-                Icons.check_rounded,
-                color: cs.success,
-                size: 44,
+              const SizedBox(height: 20),
+              Text(
+                'All caught up',
+                style: AppTheme.headlineMedium.copyWith(
+                  color: PremiumColors.text,
+                  fontWeight: FontWeight.w900,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'No vocabulary is due right now. Learn a new set or come back later for review.',
+                style: AppTheme.bodyLarge.copyWith(
+                  color: PremiumColors.textMuted,
+                  height: 1.45,
+                  fontWeight: FontWeight.w600,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: FilledButton.icon(
+                  onPressed: onBack,
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  label: const Text('Back'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ReviewStudyAppBar extends StatelessWidget {
+  const _ReviewStudyAppBar({
+    required this.title,
+    required this.subtitle,
+    required this.onBack,
+    required this.onRefresh,
+  });
+
+  final String title;
+  final String subtitle;
+  final VoidCallback onBack;
+  final VoidCallback onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: Container(
+            height: 64,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+              color: PremiumColors.panel.withValues(alpha: 0.70),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: AppColors.surfaceWhite.withValues(alpha: 0.08),
+                width: 0.8,
               ),
             ),
-            const SizedBox(height: 22),
-            Text(
-              'All caught up',
-              style: AppTheme.headlineMedium.copyWith(
-                color: cs.onSurface,
-                fontWeight: FontWeight.w900,
-              ),
-              textAlign: TextAlign.center,
+            child: Row(
+              children: [
+                _ReviewChromeButton(
+                  icon: Icons.chevron_left_rounded,
+                  tooltip: 'Back',
+                  onTap: onBack,
+                ),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: AppTheme.titleLarge.copyWith(
+                          color: PremiumColors.text,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0,
+                          height: 1,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        subtitle.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: AppTheme.bodySmall.copyWith(
+                          color: PremiumColors.textMuted,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.8,
+                          height: 1,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                _ReviewChromeButton(
+                  icon: Icons.refresh_rounded,
+                  tooltip: 'Refresh due words',
+                  onTap: onRefresh,
+                ),
+              ],
             ),
-            const SizedBox(height: 10),
-            Text(
-              'No vocabulary is due right now. Learn a new set or come back later for review.',
-              style: AppTheme.bodyLarge.copyWith(
-                color: cs.onSurfaceVariant,
-                height: 1.5,
-              ),
-              textAlign: TextAlign.center,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ReviewChromeButton extends StatelessWidget {
+  const _ReviewChromeButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: PremiumColors.panelSoft.withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: PremiumColors.border, width: 0.8),
             ),
-            const SizedBox(height: 28),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: onBack,
-                icon: const Icon(Icons.arrow_back_rounded),
-                label: const Text('Back'),
-              ),
+            child: Icon(icon, color: PremiumColors.text, size: 24),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ReviewMessage extends StatelessWidget {
+  const _ReviewMessage({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: PremiumPanel(
+          shadow: false,
+          color: PremiumColors.panel.withValues(alpha: 0.76),
+          borderColor: PremiumColors.border,
+          child: Text(
+            message,
+            textAlign: TextAlign.center,
+            style: AppTheme.bodyMedium.copyWith(
+              color: PremiumColors.textSoft,
+              fontWeight: FontWeight.w700,
             ),
-          ],
+          ),
         ),
       ),
     );

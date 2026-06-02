@@ -153,6 +153,7 @@ final vocabularyQuizControllerProvider = StateNotifierProvider.autoDispose
       AsyncValue<VocabularyQuizState>,
       VocabularyQuizConfig
     >((ref, config) {
+      ref.keepAlive();
       return VocabularyQuizController(ref, config);
     });
 

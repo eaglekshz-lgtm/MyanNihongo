@@ -117,35 +117,37 @@ final quizSetupProvider =
       return QuizSetupNotifier();
     });
 
-/// Provider to fetch and cache quiz question counts for all JLPT levels at once
-final quizCountsProvider = FutureProvider.autoDispose<Map<String?, int>>((
+/// Provider to fetch the available quiz count for the currently selected level.
+///
+/// Keep this level-scoped so opening the quiz setup page does not eagerly scan
+/// every JLPT level before the first frame can render.
+final quizAvailableCountProvider = FutureProvider.family
+    .autoDispose<int, String?>((ref, level) async {
+      ref.keepAlive();
+      await Future<void>.delayed(Duration.zero);
+
+      final repository = ref.read(vocabularyRepositoryProvider);
+      return repository.getQuizVocabularyCountByLevel(level);
+    });
+
+/// Warm all setup counts after the page has rendered so level tabs can switch
+/// using cached count providers instead of triggering fresh Hive reads.
+final prefetchQuizAvailableCountsProvider = FutureProvider.autoDispose<void>((
   ref,
 ) async {
-  final repository = ref.read(vocabularyRepositoryProvider);
-  final counts = <String?, int>{};
-  int totalAll = 0;
+  await Future<void>.delayed(Duration.zero);
 
-  // Fetch vocabulary for each level concurrently
-  final results = await Future.wait(
-    JlptLevel.values.map((level) async {
-      try {
-        final count = await repository.getQuizVocabularyCountByLevel(
-          level.code,
-        );
-        return MapEntry(level.code, count);
-      } catch (e) {
-        // Fallback for individual level failure
-        return MapEntry(level.code, 0);
-      }
-    }),
-  );
+  final levels = <String?>[
+    null,
+    ...JlptLevel.values.map((level) => level.code),
+  ];
 
-  for (final entry in results) {
-    counts[entry.key] = entry.value;
-    totalAll += entry.value;
+  for (final level in levels) {
+    try {
+      await ref.read(quizAvailableCountProvider(level).future);
+    } catch (_) {
+      // Keep this warmup best-effort; the selected-level provider still owns
+      // user-visible loading and error states.
+    }
   }
-
-  // Store the total for 'All Levels' selection
-  counts[null] = totalAll;
-  return counts;
 });

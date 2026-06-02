@@ -85,7 +85,9 @@ class JlptLevelSelector extends StatelessWidget {
                       color: Colors.transparent,
                       borderRadius: BorderRadius.circular(14),
                       child: InkWell(
-                        onTap: () => onSelected(level.level),
+                        onTap: isSelected
+                            ? null
+                            : () => onSelected(level.level),
                         borderRadius: BorderRadius.circular(14),
                         splashColor: AppColors.green.withValues(alpha: 0.10),
                         highlightColor: AppColors.green.withValues(alpha: 0.04),

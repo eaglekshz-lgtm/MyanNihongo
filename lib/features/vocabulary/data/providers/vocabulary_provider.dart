@@ -286,8 +286,17 @@ final vocabularyByLevelAndTypeProvider = FutureProvider.family
 /// Uses autoDispose to clean up when widget is disposed
 final vocabularyCountByLevelProvider = FutureProvider.family
     .autoDispose<int, String>((ref, level) async {
+      ref.keepAlive();
       final repository = ref.read(vocabularyRepositoryProvider);
       return repository.getVocabularyCountByLevel(level);
+    });
+
+/// Synchronous count from the stored Hive-backed level index, when available.
+/// This is intentionally best-effort and never repairs/rebuilds indexes.
+final storedVocabularyCountByLevelProvider = Provider.family
+    .autoDispose<int?, String>((ref, level) {
+      final localDataSource = ref.read(vocabularyLocalDataSourceProvider);
+      return localDataSource.getStoredVocabularyCountByLevel(level);
     });
 
 /// Provider for getting all vocabulary items

@@ -55,10 +55,15 @@ final List<String> _settingsFontFallback = [
   'sans-serif',
 ];
 
-final _learningSettingsProgressProvider =
-    Provider.family<_LevelProgressSnapshot, String>((ref, level) {
+final _learningSettingsProgressProvider = FutureProvider.family
+    .autoDispose<_LevelProgressSnapshot, String>((ref, level) async {
       ref.watch(blockProgressWatchProvider);
       ref.watch(srsProgressWatchProvider);
+
+      // Let the level selector paint before scanning progress boxes. The boxes
+      // are in-memory, but with hundreds of reviewed words this should not run
+      // inside the same frame as the tap handling build.
+      await Future<void>.delayed(Duration.zero);
 
       final blockProgressBox = ref.read(blockProgressBoxProvider);
       final srsProgressBox = ref.read(srsProgressBoxProvider);
@@ -89,6 +94,26 @@ final _learningSettingsProgressProvider =
         trackedWords: trackedWords,
       );
     });
+
+const _emptyLevelProgressSnapshot = _LevelProgressSnapshot(
+  learnedWords: 0,
+  trackedWords: 0,
+);
+
+final _learningSettingsCountWarmupProvider = FutureProvider.autoDispose<void>((
+  ref,
+) async {
+  await Future<void>.delayed(Duration.zero);
+
+  for (final level in AppConstants.jlptLevels) {
+    try {
+      await ref.read(vocabularyCountByLevelProvider(level).future);
+    } catch (_) {
+      // Best-effort warmup only. The selected level count provider still owns
+      // user-visible loading/fallback behavior.
+    }
+  }
+});
 
 final _currentStudyLevelProvider = Provider<String?>((ref) {
   ref.watch(blockProgressWatchProvider);
@@ -206,14 +231,20 @@ class _LearningModeConfigPageState
         ? storedSelectedLevel.toUpperCase()
         : (_initialStudyLevel ?? selectedLevel).toUpperCase();
     final isCurrentStudyLevel = currentLevel == selectedLevelCode;
-    final levelCounts = {
-      for (final level in AppConstants.jlptLevels)
-        level: ref.watch(vocabularyCountByLevelProvider(level)),
-    };
-    final totalWords = levelCounts[selectedLevel]?.valueOrNull ?? 0;
-    final progress = ref.watch(
-      _learningSettingsProgressProvider(selectedLevel),
+    final totalWordsAsync = ref.watch(
+      vocabularyCountByLevelProvider(selectedLevelCode),
     );
+    ref.watch(_learningSettingsCountWarmupProvider);
+
+    final storedTotalWords = ref.watch(
+      storedVocabularyCountByLevelProvider(selectedLevelCode),
+    );
+    final totalWords = totalWordsAsync.valueOrNull ?? storedTotalWords ?? 0;
+    final progress =
+        ref
+            .watch(_learningSettingsProgressProvider(selectedLevel))
+            .valueOrNull ??
+        _emptyLevelProgressSnapshot;
     final streakStats = ref.watch(streakStatsProvider);
 
     return Theme(
@@ -260,6 +291,11 @@ class _LearningModeConfigPageState
                                 selectedLevel: selectedLevel,
                                 currentLevel: currentLevel,
                                 onLevelSelected: (level) {
+                                  if (level.toUpperCase() ==
+                                      selectedLevelCode) {
+                                    return;
+                                  }
+
                                   AppLogger.data(
                                     'Selected learning settings level: $level',
                                     operation: 'UPDATE',
@@ -701,7 +737,9 @@ class _LevelSelector extends StatelessWidget {
                       color: Colors.transparent,
                       borderRadius: BorderRadius.circular(14),
                       child: InkWell(
-                        onTap: () => onLevelSelected(level.code),
+                        onTap: isSelected
+                            ? null
+                            : () => onLevelSelected(level.code),
                         borderRadius: BorderRadius.circular(14),
                         splashColor: AppColors.green.withValues(alpha: 0.10),
                         highlightColor: AppColors.green.withValues(alpha: 0.04),

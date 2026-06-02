@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_tts/flutter_tts.dart';
@@ -35,8 +36,11 @@ class _ListeningModePageState extends ConsumerState<ListeningModePage> {
   int _currentIndex = 0;
   int? _selectedAnswerIndex;
   Timer? _advanceTimer;
+  Future<bool>? _ttsInitialization;
   bool _didExtractArgs = false;
   bool _isTtsReady = false;
+  bool _isTtsPlaying = false;
+  String? _ttsStatusMessage;
 
   @override
   void initState() {
@@ -66,14 +70,62 @@ class _ListeningModePageState extends ConsumerState<ListeningModePage> {
   }
 
   Future<void> _initializeTts() async {
+    _ttsInitialization ??= _configureTts();
+    await _ttsInitialization;
+  }
+
+  Future<bool> _configureTts() async {
     try {
-      await _tts.setLanguage('ja-JP');
+      _tts.setStartHandler(() {
+        if (!mounted) return;
+        setState(() {
+          _isTtsPlaying = true;
+          _ttsStatusMessage = null;
+        });
+      });
+      _tts.setCompletionHandler(() {
+        if (!mounted) return;
+        setState(() => _isTtsPlaying = false);
+      });
+      _tts.setCancelHandler(() {
+        if (!mounted) return;
+        setState(() => _isTtsPlaying = false);
+      });
+      _tts.setErrorHandler((message) {
+        AppLogger.warning('TTS playback error: $message', 'ListeningMode');
+        if (!mounted) return;
+        setState(() {
+          _isTtsReady = false;
+          _isTtsPlaying = false;
+          _ttsStatusMessage =
+              'Japanese audio is unavailable on this device. Please install or enable a Japanese Text-to-Speech voice in Android settings.';
+        });
+      });
+
+      await _setJapaneseLanguage();
       await _tts.setSpeechRate(0.45);
       await _tts.setVolume(1);
       await _tts.setPitch(1);
-      _isTtsReady = true;
+
+      if (mounted) {
+        setState(() {
+          _isTtsReady = true;
+          _ttsStatusMessage = null;
+        });
+      } else {
+        _isTtsReady = true;
+      }
+      return true;
     } catch (e) {
       AppLogger.warning('TTS init error: $e', 'ListeningMode');
+      if (mounted) {
+        setState(() {
+          _isTtsReady = false;
+          _ttsStatusMessage =
+              'Japanese audio is unavailable on this device. Please install or enable a Japanese Text-to-Speech voice in Android settings.';
+        });
+      }
+      return false;
     }
   }
 
@@ -81,14 +133,51 @@ class _ListeningModePageState extends ConsumerState<ListeningModePage> {
     if (_questions.isEmpty || _currentIndex >= _questions.length) return;
 
     try {
-      if (!_isTtsReady) {
-        await _initializeTts();
-      }
+      final isReady =
+          _isTtsReady || await (_ttsInitialization ??= _configureTts());
+      if (!isReady) return;
+
       await _tts.stop();
-      await _tts.speak(_questions[_currentIndex].item.word);
+      final result = await _tts.speak(_questions[_currentIndex].item.word);
+      if (result != 1) {
+        AppLogger.warning('TTS speak returned $result', 'ListeningMode');
+        if (!mounted) return;
+        setState(() {
+          _isTtsPlaying = false;
+          _ttsStatusMessage =
+              'Could not play Japanese audio. Check the device volume and Android Text-to-Speech settings.';
+        });
+      }
     } catch (e) {
       AppLogger.warning('TTS speak error: $e', 'ListeningMode');
+      if (!mounted) return;
+      setState(() {
+        _isTtsPlaying = false;
+        _ttsStatusMessage =
+            'Could not play Japanese audio. Check the device volume and Android Text-to-Speech settings.';
+      });
     }
+  }
+
+  Future<void> _setJapaneseLanguage() async {
+    if (defaultTargetPlatform != TargetPlatform.android) {
+      await _tts.setLanguage('ja-JP');
+      return;
+    }
+
+    final isJapaneseAvailable = await _tts.isLanguageAvailable('ja-JP');
+    if (isJapaneseAvailable == true) {
+      await _tts.setLanguage('ja-JP');
+      return;
+    }
+
+    final isGenericJapaneseAvailable = await _tts.isLanguageAvailable('ja');
+    if (isGenericJapaneseAvailable == true) {
+      await _tts.setLanguage('ja');
+      return;
+    }
+
+    throw StateError('Japanese Text-to-Speech voice is not installed.');
   }
 
   void _prepareQuestions(List<VocabularyItemModel> vocabulary) {
@@ -283,6 +372,8 @@ class _ListeningModePageState extends ConsumerState<ListeningModePage> {
                           question: question,
                           hasAnswered: _selectedAnswerIndex != null,
                           onPlay: _speakCurrentWord,
+                          isPlaying: _isTtsPlaying,
+                          statusMessage: _ttsStatusMessage,
                         ),
                         const SizedBox(height: 24),
                         _ListeningChoices(
@@ -444,11 +535,15 @@ class _ListeningPromptCard extends StatelessWidget {
   final _ListeningQuestion question;
   final bool hasAnswered;
   final VoidCallback onPlay;
+  final bool isPlaying;
+  final String? statusMessage;
 
   const _ListeningPromptCard({
     required this.question,
     required this.hasAnswered,
     required this.onPlay,
+    required this.isPlaying,
+    required this.statusMessage,
   });
 
   @override
@@ -494,13 +589,26 @@ class _ListeningPromptCard extends StatelessWidget {
                 width: 76,
                 height: 76,
                 child: Icon(
-                  Icons.volume_up_rounded,
+                  isPlaying
+                      ? Icons.graphic_eq_rounded
+                      : Icons.volume_up_rounded,
                   color: cs.onPrimary,
                   size: 34,
                 ),
               ),
             ),
           ),
+          if (statusMessage != null) ...[
+            const SizedBox(height: 18),
+            Text(
+              statusMessage!,
+              textAlign: TextAlign.center,
+              style: AppTheme.bodySmall.copyWith(
+                color: cs.error,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
         ],
       ),
     );
