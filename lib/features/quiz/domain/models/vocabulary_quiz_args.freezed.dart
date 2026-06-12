@@ -32,6 +32,12 @@ mixin _$VocabularyQuizArgs {
   /// Quiz type (kanji_to_hiragana or hiragana_to_kanji)
   String get quizType => throw _privateConstructorUsedError;
 
+  /// Optional vocabulary range offset for set-scoped quizzes.
+  int? get startIndex => throw _privateConstructorUsedError;
+
+  /// Optional vocabulary range size for set-scoped quizzes.
+  int? get batchSize => throw _privateConstructorUsedError;
+
   /// Create a copy of VocabularyQuizArgs
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -52,6 +58,8 @@ abstract class $VocabularyQuizArgsCopyWith<$Res> {
     int numberOfQuestions,
     bool showBurmeseMeaning,
     String quizType,
+    int? startIndex,
+    int? batchSize,
   });
 }
 
@@ -75,6 +83,8 @@ class _$VocabularyQuizArgsCopyWithImpl<$Res, $Val extends VocabularyQuizArgs>
     Object? numberOfQuestions = null,
     Object? showBurmeseMeaning = null,
     Object? quizType = null,
+    Object? startIndex = freezed,
+    Object? batchSize = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -98,6 +108,14 @@ class _$VocabularyQuizArgsCopyWithImpl<$Res, $Val extends VocabularyQuizArgs>
                 ? _value.quizType
                 : quizType // ignore: cast_nullable_to_non_nullable
                       as String,
+            startIndex: freezed == startIndex
+                ? _value.startIndex
+                : startIndex // ignore: cast_nullable_to_non_nullable
+                      as int?,
+            batchSize: freezed == batchSize
+                ? _value.batchSize
+                : batchSize // ignore: cast_nullable_to_non_nullable
+                      as int?,
           )
           as $Val,
     );
@@ -119,6 +137,8 @@ abstract class _$$VocabularyQuizArgsImplCopyWith<$Res>
     int numberOfQuestions,
     bool showBurmeseMeaning,
     String quizType,
+    int? startIndex,
+    int? batchSize,
   });
 }
 
@@ -141,6 +161,8 @@ class __$$VocabularyQuizArgsImplCopyWithImpl<$Res>
     Object? numberOfQuestions = null,
     Object? showBurmeseMeaning = null,
     Object? quizType = null,
+    Object? startIndex = freezed,
+    Object? batchSize = freezed,
   }) {
     return _then(
       _$VocabularyQuizArgsImpl(
@@ -164,6 +186,14 @@ class __$$VocabularyQuizArgsImplCopyWithImpl<$Res>
             ? _value.quizType
             : quizType // ignore: cast_nullable_to_non_nullable
                   as String,
+        startIndex: freezed == startIndex
+            ? _value.startIndex
+            : startIndex // ignore: cast_nullable_to_non_nullable
+                  as int?,
+        batchSize: freezed == batchSize
+            ? _value.batchSize
+            : batchSize // ignore: cast_nullable_to_non_nullable
+                  as int?,
       ),
     );
   }
@@ -178,6 +208,8 @@ class _$VocabularyQuizArgsImpl implements _VocabularyQuizArgs {
     required this.numberOfQuestions,
     required this.showBurmeseMeaning,
     required this.quizType,
+    this.startIndex,
+    this.batchSize,
   });
 
   /// JLPT level (N5, N4, N3, N2, N1)
@@ -200,9 +232,17 @@ class _$VocabularyQuizArgsImpl implements _VocabularyQuizArgs {
   @override
   final String quizType;
 
+  /// Optional vocabulary range offset for set-scoped quizzes.
+  @override
+  final int? startIndex;
+
+  /// Optional vocabulary range size for set-scoped quizzes.
+  @override
+  final int? batchSize;
+
   @override
   String toString() {
-    return 'VocabularyQuizArgs(level: $level, wordType: $wordType, numberOfQuestions: $numberOfQuestions, showBurmeseMeaning: $showBurmeseMeaning, quizType: $quizType)';
+    return 'VocabularyQuizArgs(level: $level, wordType: $wordType, numberOfQuestions: $numberOfQuestions, showBurmeseMeaning: $showBurmeseMeaning, quizType: $quizType, startIndex: $startIndex, batchSize: $batchSize)';
   }
 
   @override
@@ -218,7 +258,11 @@ class _$VocabularyQuizArgsImpl implements _VocabularyQuizArgs {
             (identical(other.showBurmeseMeaning, showBurmeseMeaning) ||
                 other.showBurmeseMeaning == showBurmeseMeaning) &&
             (identical(other.quizType, quizType) ||
-                other.quizType == quizType));
+                other.quizType == quizType) &&
+            (identical(other.startIndex, startIndex) ||
+                other.startIndex == startIndex) &&
+            (identical(other.batchSize, batchSize) ||
+                other.batchSize == batchSize));
   }
 
   @override
@@ -229,6 +273,8 @@ class _$VocabularyQuizArgsImpl implements _VocabularyQuizArgs {
     numberOfQuestions,
     showBurmeseMeaning,
     quizType,
+    startIndex,
+    batchSize,
   );
 
   /// Create a copy of VocabularyQuizArgs
@@ -250,6 +296,8 @@ abstract class _VocabularyQuizArgs implements VocabularyQuizArgs {
     required final int numberOfQuestions,
     required final bool showBurmeseMeaning,
     required final String quizType,
+    final int? startIndex,
+    final int? batchSize,
   }) = _$VocabularyQuizArgsImpl;
 
   /// JLPT level (N5, N4, N3, N2, N1)
@@ -271,6 +319,14 @@ abstract class _VocabularyQuizArgs implements VocabularyQuizArgs {
   /// Quiz type (kanji_to_hiragana or hiragana_to_kanji)
   @override
   String get quizType;
+
+  /// Optional vocabulary range offset for set-scoped quizzes.
+  @override
+  int? get startIndex;
+
+  /// Optional vocabulary range size for set-scoped quizzes.
+  @override
+  int? get batchSize;
 
   /// Create a copy of VocabularyQuizArgs
   /// with the given fields replaced by the non-null parameter values.

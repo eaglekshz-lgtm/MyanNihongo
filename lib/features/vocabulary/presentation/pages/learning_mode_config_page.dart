@@ -8,7 +8,6 @@ import '../../../../core/enums/app_enums.dart';
 import '../../../../core/routes/route_names.dart';
 import '../../../../core/routes/arguments/learning_mode_config_args.dart';
 import '../../../../core/routes/arguments/vocabulary_learning_args.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/premium_surface.dart';
@@ -16,36 +15,11 @@ import '../../data/models/block_progress_model.dart';
 import '../../data/providers/srs_progress_provider.dart';
 import '../../data/providers/streak_provider.dart';
 import '../../data/providers/vocabulary_provider.dart';
+import '../../domain/services/vocabulary_study_flow.dart';
 
 /// Configuration constants for better maintenance
 const int kDefaultBlockSize = 20; // Fixed size of each block (always 20 words)
 const int _chapterWordCount = 200;
-const Color _chapterDoneBg = Color(0xFF14120F);
-const Color _chapterDoneBorder = Color(0xFF2A261F);
-const Color _chapterDoneIconBg = Color(0xFF2A3D28);
-const Color _chapterLeafGreen = Color(0xFF6DBD65);
-const Color _chapterTitleWarm = Color(0xFFF0EBE0);
-const Color _chapterMutedWarm = Color(0xFF7A7368);
-const Color _chapterDoneBadgeBorder = Color(0xFF3A6034);
-const Color _chapterActiveBg = Color(0xFF10170D);
-const Color _chapterActiveBorder = Color(0xFF4A7C45);
-const Color _chapterActiveIconBg = Color(0xFF253323);
-const Color _chapterBrightSage = Color(0xFF7AC472);
-const Color _chapterMintWhite = Color(0xFFE8F4E6);
-const Color _chapterSageMeta = Color(0xFF6A9E65);
-const Color _chapterActiveBadgeBg = Color(0xFF2B4A26);
-const Color _chapterActiveBadgeText = Color(0xFF96CE8F);
-const Color _chapterLockedBg = Color(0xFF0C0B09);
-const Color _chapterLockedBorder = PremiumColors.border;
-const Color _chapterLockedIcon = PremiumColors.textMuted;
-const Color _chapterLockedTitle = PremiumColors.textMuted;
-const Color _chapterLockedMeta = Color(0xFF5C554B);
-const Color _setRowsBg = Color(0xFF0F0D0B);
-const Color _setRowsDivider = Color(0xFF242018);
-const Color _setDoneTrailing = Color(0xFF5BBD54);
-const Color _setDoneText = Color(0xFFD4CFC6);
-const Color _setTodoDotBg = Color(0xFF2E2A24);
-const Color _setTodoText = Color(0xFF5A5248);
 final String _settingsDisplayFont = AppTheme.interFontFamily;
 final String _settingsTextFont = AppTheme.interFontFamily;
 final List<String> _settingsFontFallback = [
@@ -56,9 +30,14 @@ final List<String> _settingsFontFallback = [
 ];
 
 final _learningSettingsProgressProvider = FutureProvider.family
-    .autoDispose<_LevelProgressSnapshot, String>((ref, level) async {
+    .autoDispose<_LevelProgressSnapshot, ({String level, String studyFlow})>((
+      ref,
+      request,
+    ) async {
       ref.watch(blockProgressWatchProvider);
-      ref.watch(srsProgressWatchProvider);
+      if (VocabularyStudyFlow.isReview(request.studyFlow)) {
+        ref.watch(srsProgressWatchProvider);
+      }
 
       // Let the level selector paint before scanning progress boxes. The boxes
       // are in-memory, but with hundreds of reviewed words this should not run
@@ -66,13 +45,27 @@ final _learningSettingsProgressProvider = FutureProvider.family
       await Future<void>.delayed(Duration.zero);
 
       final blockProgressBox = ref.read(blockProgressBoxProvider);
-      final srsProgressBox = ref.read(srsProgressBoxProvider);
-      final normalizedLevel = level.toUpperCase();
+      final normalizedLevel = request.level.toUpperCase();
 
       final learnedFromBlocks = blockProgressBox.values
-          .where((progress) => progress.level.toUpperCase() == normalizedLevel)
+          .where(
+            (progress) =>
+                progress.level.toUpperCase() == normalizedLevel &&
+                VocabularyStudyFlow.ownsBlockId(
+                  progress.blockId,
+                  request.studyFlow,
+                ),
+          )
           .fold<int>(0, (sum, progress) => sum + progress.completedWords);
 
+      if (VocabularyStudyFlow.isCards(request.studyFlow)) {
+        return _LevelProgressSnapshot(
+          learnedWords: learnedFromBlocks,
+          trackedWords: learnedFromBlocks,
+        );
+      }
+
+      final srsProgressBox = ref.read(srsProgressBoxProvider);
       final trackedIds = srsProgressBox.values
           .where(
             (progress) =>
@@ -115,16 +108,20 @@ final _learningSettingsCountWarmupProvider = FutureProvider.autoDispose<void>((
   }
 });
 
-final _currentStudyLevelProvider = Provider<String?>((ref) {
+final _currentStudyLevelProvider = Provider.family<String?, String>((
+  ref,
+  studyFlow,
+) {
   ref.watch(blockProgressWatchProvider);
 
   final blockProgressBox = ref.read(blockProgressBoxProvider);
   final studiedBlocks = blockProgressBox.values
       .where(
         (progress) =>
-            progress.completedWords > 0 ||
-            progress.completionCount > 0 ||
-            progress.isCompleted,
+            VocabularyStudyFlow.ownsBlockId(progress.blockId, studyFlow) &&
+            (progress.completedWords > 0 ||
+                progress.completionCount > 0 ||
+                progress.isCompleted),
       )
       .toList();
 
@@ -158,6 +155,7 @@ class _LearningModeConfigPageState
     extends ConsumerState<LearningModeConfigPage> {
   String? _level;
   String? _wordType;
+  String? _studyFlow;
   String? _initialStudyLevel;
 
   @override
@@ -168,6 +166,7 @@ class _LearningModeConfigPageState
           ModalRoute.of(context)!.settings.arguments as LearningModeConfigArgs?;
       _level = args?.level ?? 'N5';
       _wordType = args?.wordType;
+      _studyFlow = VocabularyStudyFlow.normalize(args?.studyFlow);
       _initialStudyLevel = _level;
     }
   }
@@ -175,12 +174,14 @@ class _LearningModeConfigPageState
   Future<void> _openLearningSet(
     String level,
     String learningMode,
+    String studyFlow,
     _SetRange set,
   ) async {
     final prefs = ref.read(appPreferencesBoxProvider);
     unawaited(prefs.put(PreferenceKeys.selectedLevel, level));
     unawaited(prefs.put(PreferenceKeys.lastStudyLevel, level));
     unawaited(prefs.put(PreferenceKeys.lastLearningMode, learningMode));
+    unawaited(prefs.put(PreferenceKeys.lastStudyFlow, studyFlow));
     unawaited(prefs.put(PreferenceKeys.lastStudyStartIndex, set.startIndex));
     unawaited(prefs.put(PreferenceKeys.lastStudyBatchSize, set.wordCount));
 
@@ -203,6 +204,7 @@ class _LearningModeConfigPageState
         level: level,
         wordType: _wordType,
         learningMode: learningMode,
+        studyFlow: studyFlow,
         startIndex: set.startIndex,
         batchSize: set.wordCount,
       ),
@@ -210,7 +212,9 @@ class _LearningModeConfigPageState
 
     if (!mounted) return;
 
-    ref.invalidate(_learningSettingsProgressProvider(level));
+    ref.invalidate(
+      _learningSettingsProgressProvider((level: level, studyFlow: studyFlow)),
+    );
     ref.invalidate(blockProgressProvider((level: level, wordType: null)));
     setState(() {});
   }
@@ -218,14 +222,19 @@ class _LearningModeConfigPageState
   @override
   Widget build(BuildContext context) {
     final selectedLevel = _level ?? 'N5';
+    final studyFlow = VocabularyStudyFlow.normalize(_studyFlow);
     final selectedLevelCode = selectedLevel.toUpperCase();
     final prefs = ref.watch(appPreferencesBoxProvider);
-    final latestStudiedLevel = ref.watch(_currentStudyLevelProvider);
+    final latestStudiedLevel = ref.watch(_currentStudyLevelProvider(studyFlow));
     final storedLastLevel = prefs.get(PreferenceKeys.lastStudyLevel);
+    final storedLastStudyFlow = prefs.get(PreferenceKeys.lastStudyFlow);
     final storedSelectedLevel = prefs.get(PreferenceKeys.selectedLevel);
+    final canUseStoredLastLevel =
+        storedLastStudyFlow is String &&
+        VocabularyStudyFlow.normalize(storedLastStudyFlow) == studyFlow;
     final currentLevel = latestStudiedLevel is String
         ? latestStudiedLevel
-        : storedLastLevel is String
+        : canUseStoredLastLevel && storedLastLevel is String
         ? storedLastLevel.toUpperCase()
         : storedSelectedLevel is String
         ? storedSelectedLevel.toUpperCase()
@@ -242,7 +251,12 @@ class _LearningModeConfigPageState
     final totalWords = totalWordsAsync.valueOrNull ?? storedTotalWords ?? 0;
     final progress =
         ref
-            .watch(_learningSettingsProgressProvider(selectedLevel))
+            .watch(
+              _learningSettingsProgressProvider((
+                level: selectedLevel,
+                studyFlow: studyFlow,
+              )),
+            )
             .valueOrNull ??
         _emptyLevelProgressSnapshot;
     final streakStats = ref.watch(streakStatsProvider);
@@ -261,12 +275,12 @@ class _LearningModeConfigPageState
           letterSpacing: 0,
         ),
         child: Scaffold(
-          backgroundColor: PremiumColors.ink,
+          backgroundColor: context.premiumColors.ink,
+          appBar: AppBar(title: Text(VocabularyStudyFlow.title(studyFlow))),
           body: PremiumAtmosphere(
             child: SafeArea(
               child: Column(
                 children: [
-                  _SettingsAppBar(onBack: () => Navigator.of(context).pop()),
                   Expanded(
                     child: SingleChildScrollView(
                       physics: const BouncingScrollPhysics(),
@@ -308,9 +322,11 @@ class _LearningModeConfigPageState
                                 level: selectedLevel,
                                 totalWords: totalWords,
                                 blockSize: kDefaultBlockSize,
+                                studyFlow: studyFlow,
                                 onSetSelected: (set) => _openLearningSet(
                                   selectedLevel,
                                   CardStyle.recallMode.code,
+                                  studyFlow,
                                   set,
                                 ),
                               ),
@@ -327,17 +343,6 @@ class _LearningModeConfigPageState
         ),
       ),
     );
-  }
-}
-
-class _SettingsAppBar extends StatelessWidget {
-  final VoidCallback onBack;
-
-  const _SettingsAppBar({required this.onBack});
-
-  @override
-  Widget build(BuildContext context) {
-    return PremiumAppBar(title: 'Learning settings', onBack: onBack);
   }
 }
 
@@ -358,25 +363,37 @@ class _CurrentStudyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
     final learnedWords = progress.learnedWords.clamp(0, totalWords).toInt();
     final trackedWords = progress.trackedWords.clamp(0, totalWords).toInt();
     final completedPercent = totalWords == 0
         ? 0
         : ((learnedWords / totalWords) * 100).round();
     final progressValue = totalWords == 0 ? 0.0 : learnedWords / totalWords;
+    final warmAccent = cs.tertiary;
+    final summaryBorder = palette.border.withValues(alpha: 0.82);
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       decoration: BoxDecoration(
-        color: PremiumColors.panelElevated,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: PremiumColors.border, width: 0.8),
+        color: palette.panel,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: cs.brightness == Brightness.dark
+              ? cs.primary.withValues(alpha: 0.24)
+              : palette.border,
+          width: 1,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.34),
-            blurRadius: 34,
-            offset: const Offset(0, 18),
+            color: cs.shadow.withValues(
+              alpha: cs.brightness == Brightness.dark ? 0.28 : 0.08,
+            ),
+            blurRadius: 26,
+            spreadRadius: -16,
+            offset: const Offset(0, 16),
           ),
         ],
       ),
@@ -385,14 +402,23 @@ class _CurrentStudyCard extends StatelessWidget {
         children: [
           Row(
             children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: isCurrentStudyLevel ? cs.primary : warmAccent,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+              const SizedBox(width: 8),
               Text(
                 isCurrentStudyLevel ? 'YOUR CURRENT LEVEL' : 'SELECTED LEVEL',
                 style: AppTextStyles.eyebrow.copyWith(
                   fontFamily: _settingsDisplayFont,
                   fontFamilyFallback: _settingsFontFallback,
-                  color: AppColors.textMutedDark,
+                  color: palette.textMuted,
                   fontSize: 10,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                   letterSpacing: 0,
                   height: 1,
                 ),
@@ -407,7 +433,7 @@ class _CurrentStudyCard extends StatelessWidget {
                 style: AppTextStyles.headingLarge.copyWith(
                   fontFamily: _settingsDisplayFont,
                   fontFamilyFallback: _settingsFontFallback,
-                  color: AppColors.textPrimaryInv,
+                  color: palette.text,
                   fontSize: 29,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0,
@@ -423,7 +449,7 @@ class _CurrentStudyCard extends StatelessWidget {
                   style: AppTextStyles.titleMedium.copyWith(
                     fontFamily: _settingsDisplayFont,
                     fontFamilyFallback: _settingsFontFallback,
-                    color: AppColors.textSecondary,
+                    color: palette.textSoft,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0,
@@ -439,16 +465,18 @@ class _CurrentStudyCard extends StatelessWidget {
           Container(
             height: 62,
             decoration: BoxDecoration(
-              color: PremiumColors.ink.withValues(alpha: 0.54),
+              color: cs.brightness == Brightness.dark
+                  ? palette.panelElevated.withValues(alpha: 0.70)
+                  : cs.surfaceContainerHigh,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: PremiumColors.border, width: 0.8),
+              border: Border.all(color: summaryBorder, width: 1),
             ),
             child: Row(
               children: [
                 _StudyMetric(value: '$learnedWords', label: 'Learned'),
-                const _MetricDivider(),
+                _MetricDivider(color: summaryBorder),
                 _StudyMetric(value: '$trackedWords', label: 'Tracked'),
-                const _MetricDivider(),
+                _MetricDivider(color: summaryBorder),
                 _StudyMetric(value: '$completedPercent%', label: 'Complete'),
               ],
             ),
@@ -467,8 +495,10 @@ class _CurrentStudyCard extends StatelessWidget {
                       return LinearProgressIndicator(
                         value: value,
                         minHeight: 5,
-                        color: AppColors.amber,
-                        backgroundColor: PremiumColors.panelSoft,
+                        color: progressValue >= 0.8 ? warmAccent : cs.primary,
+                        backgroundColor: cs.brightness == Brightness.light
+                            ? palette.border
+                            : palette.border.withValues(alpha: 0.72),
                       );
                     },
                   ),
@@ -487,7 +517,7 @@ class _CurrentStudyCard extends StatelessWidget {
                   style: AppTextStyles.titleMedium.copyWith(
                     fontFamily: _settingsDisplayFont,
                     fontFamilyFallback: _settingsFontFallback,
-                    color: AppColors.textMutedDark,
+                    color: palette.textSoft,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0,
@@ -510,20 +540,22 @@ class _StreakPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+
     return Container(
       constraints: const BoxConstraints(minWidth: 92),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
-        color: PremiumColors.panelSoft.withValues(alpha: 0.78),
+        color: palette.panelSoft.withValues(alpha: 0.78),
         borderRadius: BorderRadius.circular(32),
-        border: Border.all(color: PremiumColors.border, width: 0.8),
+        border: Border.all(color: palette.border, width: 0.8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.local_fire_department_rounded,
-            color: AppColors.amber,
+            color: Theme.of(context).colorScheme.tertiary,
             size: 15,
           ),
           const SizedBox(width: 6),
@@ -535,7 +567,7 @@ class _StreakPill extends StatelessWidget {
               style: AppTextStyles.bodySmall.copyWith(
                 fontFamily: _settingsDisplayFont,
                 fontFamilyFallback: _settingsFontFallback,
-                color: AppColors.textPrimaryInv,
+                color: palette.text,
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0,
@@ -550,14 +582,18 @@ class _StreakPill extends StatelessWidget {
 }
 
 class _MetricDivider extends StatelessWidget {
-  const _MetricDivider();
+  final Color? color;
+
+  const _MetricDivider({this.color});
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+
     return Container(
       width: 1,
       height: double.infinity,
-      color: PremiumColors.border,
+      color: color ?? palette.border,
     );
   }
 }
@@ -570,6 +606,8 @@ class _StudyMetric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+
     return Expanded(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -579,7 +617,7 @@ class _StudyMetric extends StatelessWidget {
             style: AppTextStyles.titleMedium.copyWith(
               fontFamily: _settingsDisplayFont,
               fontFamilyFallback: _settingsFontFallback,
-              color: AppColors.textPrimaryInv,
+              color: palette.text,
               fontSize: 20,
               fontWeight: FontWeight.w700,
               letterSpacing: 0,
@@ -592,7 +630,7 @@ class _StudyMetric extends StatelessWidget {
             style: AppTextStyles.bodySmall.copyWith(
               fontFamily: _settingsDisplayFont,
               fontFamilyFallback: _settingsFontFallback,
-              color: AppColors.textMutedDark,
+              color: palette.textMuted,
               fontSize: 12,
               fontWeight: FontWeight.w600,
               letterSpacing: 0,
@@ -626,6 +664,8 @@ class _LevelSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
     final selectedIndex = _levels.indexWhere(
       (level) => level.code == selectedLevel,
     );
@@ -635,9 +675,11 @@ class _LevelSelector extends StatelessWidget {
       height: 66,
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
-        color: PremiumColors.panel.withValues(alpha: 0.82),
+        color: cs.brightness == Brightness.light
+            ? palette.panel
+            : palette.panel.withValues(alpha: 0.82),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: PremiumColors.border, width: 0.8),
+        border: Border.all(color: palette.border, width: 0.8),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -658,13 +700,13 @@ class _LevelSelector extends StatelessWidget {
                         curve: Curves.easeOutCubic,
                         decoration: BoxDecoration(
                           color: isCurrent && !isSelected
-                              ? AppColors.greenLight.withValues(alpha: 0.10)
-                              : Colors.transparent,
+                              ? palette.accent.withValues(alpha: 0.10)
+                              : Theme.of(context).colorScheme.transparent,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
                             color: isCurrent && !isSelected
-                                ? AppColors.greenLight.withValues(alpha: 0.18)
-                                : Colors.transparent,
+                                ? palette.accent.withValues(alpha: 0.18)
+                                : Theme.of(context).colorScheme.transparent,
                             width: 1.2,
                           ),
                         ),
@@ -695,20 +737,17 @@ class _LevelSelector extends StatelessWidget {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: AppColors.greenLight.withValues(alpha: 0.34),
+                        color: palette.borderStrong.withValues(alpha: 0.34),
                         width: 0.8,
                       ),
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          AppColors.greenLight.withValues(alpha: 0.88),
-                          AppColors.green.withValues(alpha: 0.78),
-                        ],
-                      ),
+                      color: palette.accent,
                       boxShadow: [
                         BoxShadow(
-                          color: AppColors.greenLight.withValues(alpha: 0.22),
+                          color: cs.shadow.withValues(
+                            alpha: cs.brightness == Brightness.dark
+                                ? 0.22
+                                : 0.08,
+                          ),
                           blurRadius: 16,
                           offset: const Offset(0, 8),
                         ),
@@ -722,27 +761,27 @@ class _LevelSelector extends StatelessWidget {
                   final isSelected = selectedLevel == level.code;
                   final isCurrent = currentLevel.toUpperCase() == level.code;
                   final primary = isSelected
-                      ? PremiumColors.text
+                      ? palette.onAccent
                       : isCurrent
-                      ? AppColors.green
-                      : PremiumColors.textMuted;
+                      ? palette.text
+                      : palette.textMuted;
                   final secondary = isSelected
-                      ? const Color(0xFFD8F3D4)
+                      ? palette.onAccent.withValues(alpha: 0.72)
                       : isCurrent
-                      ? AppColors.green
-                      : PremiumColors.textMuted;
+                      ? palette.textSoft
+                      : palette.textMuted;
 
                   return Expanded(
                     child: Material(
-                      color: Colors.transparent,
+                      color: Theme.of(context).colorScheme.transparent,
                       borderRadius: BorderRadius.circular(14),
                       child: InkWell(
                         onTap: isSelected
                             ? null
                             : () => onLevelSelected(level.code),
                         borderRadius: BorderRadius.circular(14),
-                        splashColor: AppColors.green.withValues(alpha: 0.10),
-                        highlightColor: AppColors.green.withValues(alpha: 0.04),
+                        splashColor: palette.accent.withValues(alpha: 0.10),
+                        highlightColor: palette.accent.withValues(alpha: 0.04),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
@@ -798,12 +837,14 @@ class _InlineSetList extends ConsumerStatefulWidget {
   final String level;
   final int totalWords;
   final int blockSize;
+  final String studyFlow;
   final ValueChanged<_SetRange> onSetSelected;
 
   const _InlineSetList({
     required this.level,
     required this.totalWords,
     required this.blockSize,
+    required this.studyFlow,
     required this.onSetSelected,
   });
 
@@ -827,7 +868,11 @@ class _InlineSetListState extends ConsumerState<_InlineSetList> {
         .where(
           (progress) =>
               progress.level.toUpperCase() == normalizedLevel &&
-              (progress.wordType ?? 'all') == 'all',
+              (progress.wordType ?? 'all') == 'all' &&
+              VocabularyStudyFlow.ownsBlockId(
+                progress.blockId,
+                widget.studyFlow,
+              ),
         )
         .toList(growable: false);
     final progressSignature = _progressSignature(progressList);
@@ -836,9 +881,11 @@ class _InlineSetListState extends ConsumerState<_InlineSetList> {
       blockSize: widget.blockSize,
       progressList: progressList,
     );
-    final expandedChapter = _expandedChapterByLevel[widget.level] ?? -1;
+    final expansionKey = '${widget.level}-${widget.studyFlow}';
+    final expandedChapter = _expandedChapterByLevel[expansionKey] ?? -1;
     final listIdentity =
-        '${widget.level}-${widget.totalWords}-$progressSignature';
+        '${widget.level}-${widget.studyFlow}-${widget.totalWords}-$progressSignature';
+    final palette = context.premiumColors;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -848,7 +895,7 @@ class _InlineSetListState extends ConsumerState<_InlineSetList> {
           style: AppTextStyles.eyebrow.copyWith(
             fontFamily: _settingsDisplayFont,
             fontFamilyFallback: _settingsFontFallback,
-            color: PremiumColors.textMuted,
+            color: palette.textMuted,
             fontSize: 12,
             fontWeight: FontWeight.w800,
             letterSpacing: 0,
@@ -872,7 +919,7 @@ class _InlineSetListState extends ConsumerState<_InlineSetList> {
                 transitionValue: transitionValue,
                 onChapterToggled: (chapterNumber) {
                   setState(() {
-                    _expandedChapterByLevel[widget.level] =
+                    _expandedChapterByLevel[expansionKey] =
                         expandedChapter == chapterNumber ? -1 : chapterNumber;
                   });
                 },
@@ -972,6 +1019,8 @@ class _ChapterCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
     final isCompleted = chapter.isCompleted;
     final isActive = chapter.isActive;
     final isLocked = chapter.isLocked;
@@ -981,37 +1030,67 @@ class _ChapterCard extends StatelessWidget {
         : isActive
         ? 'active'
         : 'locked';
+    final accent = cs.primary;
+    final activeTint = Color.alphaBlend(
+      accent.withValues(alpha: cs.brightness == Brightness.dark ? 0.10 : 0.05),
+      cs.brightness == Brightness.dark ? palette.panel : palette.panelElevated,
+    );
+    final completedTint = Color.alphaBlend(
+      accent.withValues(alpha: cs.brightness == Brightness.dark ? 0.05 : 0.03),
+      cs.brightness == Brightness.dark ? palette.panel : palette.panelElevated,
+    );
     final background = isLocked
-        ? _chapterLockedBg
+        ? palette.panel.withValues(alpha: 0.82)
         : isActive
-        ? _chapterActiveBg
-        : _chapterDoneBg;
+        ? activeTint
+        : isCompleted
+        ? completedTint
+        : palette.panel;
     final borderColor = isLocked
-        ? _chapterLockedBorder.withValues(alpha: 0.62)
+        ? palette.border.withValues(alpha: 0.70)
         : isActive
-        ? _chapterActiveBorder
-        : _chapterDoneBorder;
+        ? accent.withValues(alpha: 0.42)
+        : isCompleted
+        ? accent.withValues(alpha: 0.18)
+        : palette.border;
     final subtitleColor = isLocked
-        ? _chapterLockedMeta
+        ? palette.textMuted
         : isActive
-        ? _chapterSageMeta
-        : _chapterMutedWarm;
-
+        ? palette.textSoft
+        : palette.textMuted;
+    final titleColor = isLocked ? palette.textMuted : palette.text;
+    final chevronColor = isLocked
+        ? palette.textMuted
+        : isActive
+        ? accent.withValues(alpha: 0.78)
+        : palette.textMuted;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: borderColor, width: isActive ? 1.5 : 0.5),
+        border: Border.all(color: borderColor, width: isActive ? 1.1 : 0.8),
+        boxShadow: isActive
+            ? [
+                BoxShadow(
+                  color: accent.withValues(
+                    alpha: cs.brightness == Brightness.dark ? 0.14 : 0.08,
+                  ),
+                  blurRadius: 22,
+                  spreadRadius: -14,
+                  offset: const Offset(0, 12),
+                ),
+              ]
+            : null,
       ),
       clipBehavior: Clip.antiAlias,
       child: Opacity(
-        opacity: isLocked ? 0.42 : 1,
+        opacity: isLocked ? 0.56 : 1,
         child: Column(
           children: [
             Material(
-              color: Colors.transparent,
+              color: Theme.of(context).colorScheme.transparent,
               child: InkWell(
                 onTap: onToggle,
                 child: Padding(
@@ -1035,11 +1114,7 @@ class _ChapterCard extends StatelessWidget {
                               style: AppTextStyles.titleMedium.copyWith(
                                 fontFamily: _settingsDisplayFont,
                                 fontFamilyFallback: _settingsFontFallback,
-                                color: isLocked
-                                    ? _chapterLockedTitle
-                                    : isActive
-                                    ? _chapterMintWhite
-                                    : _chapterTitleWarm,
+                                color: titleColor,
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 0,
@@ -1106,11 +1181,7 @@ class _ChapterCard extends StatelessWidget {
                         duration: const Duration(milliseconds: 180),
                         child: Icon(
                           Icons.keyboard_arrow_down_rounded,
-                          color: isLocked
-                              ? _chapterLockedMeta
-                              : isActive
-                              ? _chapterBrightSage
-                              : _chapterMutedWarm,
+                          color: chevronColor,
                           size: 22,
                         ),
                       ),
@@ -1148,10 +1219,29 @@ class _ChapterSetRows extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
+    final background = cs.brightness == Brightness.light
+        ? (chapter.isActive
+            ? Color.alphaBlend(
+                cs.primary.withValues(alpha: 0.03),
+                palette.panelElevated,
+              )
+            : palette.panelElevated)
+        : (chapter.isActive
+            ? Color.alphaBlend(
+                cs.primary.withValues(alpha: 0.06),
+                palette.panel,
+              )
+            : palette.panel);
+    final topBorder = chapter.isActive
+        ? cs.primary.withValues(alpha: 0.16)
+        : palette.border;
+
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: _setRowsBg,
-        border: Border(top: BorderSide(color: _chapterDoneBorder, width: 0.5)),
+      decoration: BoxDecoration(
+        color: background,
+        border: Border(top: BorderSide(color: topBorder, width: 0.5)),
       ),
       child: Column(
         children: List.generate(chapter.sets.length, (index) {
@@ -1168,7 +1258,9 @@ class _ChapterSetRows extends StatelessWidget {
                     ),
                     duration: const Duration(seconds: 1),
                     behavior: SnackBarBehavior.floating,
-                    backgroundColor: AppColors.surfaceDark,
+                    backgroundColor: Theme.of(
+                      context,
+                    ).colorScheme.inverseSurface,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
@@ -1201,14 +1293,21 @@ class _ChapterSetRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
+    final accent = cs.primary;
     final title =
         'Words ${set.startIndex + 1}-${set.startIndex + set.wordCount}';
     final titleColor = set.isLocked
-        ? _setTodoText
+        ? palette.textMuted
         : set.isActive
-        ? _chapterMintWhite
-        : _setDoneText;
-    final rowColor = set.isActive ? _chapterActiveBg : Colors.transparent;
+        ? palette.text
+        : palette.textSoft;
+    final rowColor = set.isActive
+        ? accent.withValues(
+            alpha: cs.brightness == Brightness.dark ? 0.10 : 0.06,
+          )
+        : Theme.of(context).colorScheme.transparent;
 
     return Material(
       color: rowColor,
@@ -1218,9 +1317,7 @@ class _ChapterSetRow extends StatelessWidget {
           height: 48,
           decoration: BoxDecoration(
             border: showDivider
-                ? const Border(
-                    top: BorderSide(color: _setRowsDivider, width: 0.5),
-                  )
+                ? Border(top: BorderSide(color: palette.border, width: 0.5))
                 : null,
           ),
           padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -1245,11 +1342,7 @@ class _ChapterSetRow extends StatelessWidget {
                 ),
               ),
               if (set.isCompleted)
-                const Icon(
-                  Icons.check_rounded,
-                  color: _setDoneTrailing,
-                  size: 22,
-                )
+                const _ChapterSetDoneBadge()
               else if (set.isActive)
                 SizedBox(
                   width: 22,
@@ -1257,8 +1350,8 @@ class _ChapterSetRow extends StatelessWidget {
                     child: Container(
                       width: 7,
                       height: 7,
-                      decoration: const BoxDecoration(
-                        color: _chapterBrightSage,
+                      decoration: BoxDecoration(
+                        color: accent,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -1279,16 +1372,20 @@ class _ChapterSetIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
+    final accent = cs.primary;
+
     final background = set.isLocked
-        ? _setTodoDotBg
+        ? palette.panelSoft
         : set.isActive
-        ? _chapterActiveIconBg
-        : _chapterDoneIconBg;
-    final iconColor = set.isLocked
-        ? _setTodoText
-        : set.isActive
-        ? _chapterBrightSage
-        : _chapterLeafGreen;
+        ? accent.withValues(
+            alpha: cs.brightness == Brightness.dark ? 0.14 : 0.10,
+          )
+        : accent.withValues(
+            alpha: cs.brightness == Brightness.dark ? 0.10 : 0.08,
+          );
+    final iconColor = set.isLocked ? palette.textMuted : accent;
     final icon = set.isLocked
         ? Icons.lock_outline_rounded
         : set.isActive
@@ -1303,8 +1400,46 @@ class _ChapterSetIcon extends StatelessWidget {
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(set.isLocked ? 9 : 10),
+        border: set.isLocked
+            ? null
+            : Border.all(color: accent.withValues(alpha: 0.16), width: 0.5),
       ),
       child: Icon(icon, color: iconColor, size: set.isLocked ? 16 : 19),
+    );
+  }
+}
+
+class _ChapterSetDoneBadge extends StatelessWidget {
+  const _ChapterSetDoneBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final accent = cs.primary;
+
+    return Container(
+      height: 28,
+      padding: const EdgeInsets.symmetric(horizontal: 9),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: accent.withValues(
+          alpha: cs.brightness == Brightness.dark ? 0.10 : 0.07,
+        ),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: accent.withValues(alpha: 0.18), width: 0.5),
+      ),
+      child: Text(
+        'Done',
+        style: AppTextStyles.bodySmall.copyWith(
+          fontFamily: _settingsDisplayFont,
+          fontFamilyFallback: _settingsFontFallback,
+          color: accent,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0,
+          height: 1,
+        ),
+      ),
     );
   }
 }
@@ -1322,16 +1457,23 @@ class _ChapterLeadingIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
+    final accent = cs.primary;
     final background = isLocked
-        ? _chapterLockedBorder
+        ? palette.panelSoft
         : isActive
-        ? _chapterActiveIconBg
-        : _chapterDoneIconBg;
+        ? accent.withValues(
+            alpha: cs.brightness == Brightness.dark ? 0.14 : 0.10,
+          )
+        : accent.withValues(
+            alpha: cs.brightness == Brightness.dark ? 0.10 : 0.08,
+          );
     final iconColor = isLocked
-        ? _chapterLockedIcon
+        ? palette.textMuted
         : isActive
-        ? _chapterBrightSage
-        : _chapterLeafGreen;
+        ? accent
+        : accent;
     final icon = isLocked
         ? Icons.lock_outline_rounded
         : isActive
@@ -1346,6 +1488,9 @@ class _ChapterLeadingIcon extends StatelessWidget {
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(isLocked ? 12 : 14),
+        border: isLocked
+            ? null
+            : Border.all(color: accent.withValues(alpha: 0.16), width: 0.5),
       ),
       child: Icon(icon, color: iconColor, size: isLocked ? 19 : 24),
     );
@@ -1369,11 +1514,19 @@ class _ChapterStatusPill extends StatelessWidget {
     if (isLocked) return const SizedBox.shrink();
 
     final text = isCompleted ? 'Done' : 'Active';
-    final foreground = isCompleted
-        ? _chapterLeafGreen
-        : _chapterActiveBadgeText;
-    final border = isCompleted ? _chapterDoneBadgeBorder : _chapterActiveBorder;
-    final background = isCompleted ? _chapterDoneIconBg : _chapterActiveBadgeBg;
+    final cs = Theme.of(context).colorScheme;
+    final accent = cs.primary;
+    final foreground = accent;
+    final border = accent.withValues(alpha: isActive ? 0.28 : 0.18);
+    final background = accent.withValues(
+      alpha: isActive
+          ? cs.brightness == Brightness.dark
+                ? 0.14
+                : 0.10
+          : cs.brightness == Brightness.dark
+          ? 0.10
+          : 0.07,
+    );
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -1541,7 +1694,7 @@ class _SectionLabel extends StatelessWidget {
       style: AppTextStyles.eyebrow.copyWith(
         fontFamily: _settingsDisplayFont,
         fontFamilyFallback: _settingsFontFallback,
-        color: AppColors.textTertiary,
+        color: context.premiumColors.textMuted,
         fontSize: 12,
         fontWeight: FontWeight.w600,
         letterSpacing: 0,

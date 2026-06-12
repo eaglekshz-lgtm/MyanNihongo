@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/enums/app_enums.dart';
 import '../../../../core/routes/route_names.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/premium_surface.dart';
@@ -13,6 +12,34 @@ import '../widgets/jlpt_level_selector.dart';
 import '../widgets/no_vocabulary_warning.dart';
 import '../widgets/question_count_selector.dart';
 import '../widgets/start_quiz_button.dart';
+
+Color _quizAccentFor(BuildContext context) {
+  return Theme.of(context).colorScheme.primary;
+}
+
+Color _quizSelectedSurfaceFor(BuildContext context) {
+  final colorScheme = Theme.of(context).colorScheme;
+  final palette = context.premiumColors;
+  final selectedTintAlpha = colorScheme.brightness == Brightness.dark
+      ? 0.18
+      : 0.08;
+  return Color.alphaBlend(
+    colorScheme.primary.withValues(alpha: selectedTintAlpha),
+    palette.panelElevated,
+  );
+}
+
+Color _quizSelectedBorderFor(BuildContext context) {
+  final colorScheme = Theme.of(context).colorScheme;
+  return colorScheme.brightness == Brightness.dark
+      ? colorScheme.primary.withValues(alpha: 0.36)
+      : colorScheme.primary.withValues(alpha: 0.24);
+}
+
+Color _quizSelectedTextFor(BuildContext context) {
+  final colorScheme = Theme.of(context).colorScheme;
+  return colorScheme.primary;
+}
 
 class QuizSetupPage extends ConsumerWidget {
   const QuizSetupPage({super.key});
@@ -68,12 +95,12 @@ class QuizSetupPage extends ConsumerWidget {
         ),
       ),
       child: Scaffold(
-        backgroundColor: PremiumColors.ink,
+        backgroundColor: context.premiumColors.ink,
+        appBar: AppBar(title: const Text('Quiz setup')),
         body: PremiumAtmosphere(
           child: SafeArea(
             child: Column(
               children: [
-                _QuizSetupAppBar(onBack: () => Navigator.of(context).pop()),
                 Expanded(
                   child: SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
@@ -191,17 +218,6 @@ class QuizSetupPage extends ConsumerWidget {
   }
 }
 
-class _QuizSetupAppBar extends StatelessWidget {
-  const _QuizSetupAppBar({required this.onBack});
-
-  final VoidCallback onBack;
-
-  @override
-  Widget build(BuildContext context) {
-    return PremiumAppBar(title: 'Quiz setup', onBack: onBack);
-  }
-}
-
 class _QuizSummaryCard extends StatelessWidget {
   const _QuizSummaryCard({
     required this.selectedLevel,
@@ -231,34 +247,58 @@ class _QuizSummaryCard extends StatelessWidget {
         : resolvedAvailableWords == 0
         ? '0%'
         : '${(progressValue * 100).round()}%';
+    final palette = context.premiumColors;
+    final colorScheme = Theme.of(context).colorScheme;
+    final summaryBorder = palette.border.withValues(alpha: 0.82);
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       decoration: BoxDecoration(
-        color: PremiumColors.panelElevated,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: PremiumColors.border, width: 0.8),
+        color: palette.panel,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: colorScheme.brightness == Brightness.dark
+              ? colorScheme.primary.withValues(alpha: 0.24)
+              : palette.border,
+          width: 1,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.34),
-            blurRadius: 34,
-            offset: const Offset(0, 18),
+            color: colorScheme.shadow.withValues(
+              alpha: colorScheme.brightness == Brightness.dark ? 0.28 : 0.08,
+            ),
+            blurRadius: 26,
+            spreadRadius: -16,
+            offset: const Offset(0, 16),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'VOCABULARY QUIZ',
-            style: AppTextStyles.eyebrow.copyWith(
-              color: AppColors.textMutedDark,
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0,
-              height: 1,
-            ),
+          Row(
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: _quizAccentFor(context),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'VOCABULARY QUIZ',
+                style: AppTextStyles.eyebrow.copyWith(
+                  color: palette.textMuted,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0,
+                  height: 1,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
           Row(
@@ -266,7 +306,7 @@ class _QuizSummaryCard extends StatelessWidget {
               Text(
                 selectedLevel,
                 style: AppTextStyles.headingLarge.copyWith(
-                  color: AppColors.textPrimaryInv,
+                  color: palette.text,
                   fontSize: 29,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0,
@@ -280,7 +320,7 @@ class _QuizSummaryCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.titleMedium.copyWith(
-                    color: AppColors.textSecondary,
+                    color: palette.textSoft,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0,
@@ -296,16 +336,18 @@ class _QuizSummaryCard extends StatelessWidget {
           Container(
             height: 62,
             decoration: BoxDecoration(
-              color: PremiumColors.ink.withValues(alpha: 0.54),
+              color: colorScheme.brightness == Brightness.dark
+                  ? palette.panelElevated.withValues(alpha: 0.70)
+                  : colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: PremiumColors.border, width: 0.8),
+              border: Border.all(color: summaryBorder, width: 1),
             ),
             child: Row(
               children: [
                 _QuizMetric(value: '$questionCount', label: 'Questions'),
-                const _MetricDivider(),
+                _MetricDivider(color: summaryBorder),
                 _QuizMetric(value: availableLabel, label: 'Available'),
-                const _MetricDivider(),
+                _MetricDivider(color: summaryBorder),
                 _QuizMetric(value: coverageLabel, label: 'Coverage'),
               ],
             ),
@@ -324,8 +366,8 @@ class _QuizSummaryCard extends StatelessWidget {
                       return LinearProgressIndicator(
                         value: value,
                         minHeight: 5,
-                        color: AppColors.amber,
-                        backgroundColor: PremiumColors.panelSoft,
+                        color: colorScheme.primary,
+                        backgroundColor: palette.border.withValues(alpha: 0.72),
                       );
                     },
                   ),
@@ -344,7 +386,7 @@ class _QuizSummaryCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.right,
                   style: AppTextStyles.titleMedium.copyWith(
-                    color: AppColors.textMutedDark,
+                    color: palette.textMuted,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0,
@@ -370,19 +412,21 @@ class _QuizModePill extends StatelessWidget {
     final icon = quizType == QuizType.kanjiToHiragana
         ? Icons.text_fields_rounded
         : Icons.translate_rounded;
+    final palette = context.premiumColors;
+    final accent = _quizAccentFor(context);
 
     return Container(
       constraints: const BoxConstraints(minWidth: 88),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
-        color: PremiumColors.panelSoft.withValues(alpha: 0.78),
+        color: palette.panelSoft.withValues(alpha: 0.78),
         borderRadius: BorderRadius.circular(32),
-        border: Border.all(color: PremiumColors.border, width: 0.8),
+        border: Border.all(color: palette.border, width: 0.8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: AppColors.amber, size: 15),
+          Icon(icon, color: accent, size: 15),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
@@ -390,7 +434,7 @@ class _QuizModePill extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textPrimaryInv,
+                color: palette.text,
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0,
@@ -404,14 +448,16 @@ class _QuizModePill extends StatelessWidget {
 }
 
 class _MetricDivider extends StatelessWidget {
-  const _MetricDivider();
+  const _MetricDivider({this.color});
+
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: 1,
       height: double.infinity,
-      color: PremiumColors.border,
+      color: color ?? context.premiumColors.border,
     );
   }
 }
@@ -431,7 +477,7 @@ class _QuizMetric extends StatelessWidget {
           Text(
             value,
             style: AppTextStyles.titleMedium.copyWith(
-              color: AppColors.textPrimaryInv,
+              color: context.premiumColors.text,
               fontSize: 20,
               fontWeight: FontWeight.w700,
               letterSpacing: 0,
@@ -442,7 +488,7 @@ class _QuizMetric extends StatelessWidget {
           Text(
             label,
             style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textMutedDark,
+              color: context.premiumColors.textMuted,
               fontSize: 12,
               fontWeight: FontWeight.w600,
               letterSpacing: 0,
@@ -465,7 +511,7 @@ class _SectionLabel extends StatelessWidget {
     return Text(
       label.toUpperCase(),
       style: AppTextStyles.eyebrow.copyWith(
-        color: PremiumColors.textMuted,
+        color: context.premiumColors.textMuted,
         fontSize: 12,
         fontWeight: FontWeight.w800,
         letterSpacing: 0,
@@ -488,13 +534,16 @@ class _QuizCountStatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: PremiumColors.panel.withValues(alpha: 0.82),
+        color: palette.panel.withValues(alpha: 0.82),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: PremiumColors.border, width: 0.8),
+        border: Border.all(color: palette.border, width: 0.8),
       ),
       child: Row(
         children: [
@@ -502,13 +551,13 @@ class _QuizCountStatusCard extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: AppColors.greenLight.withValues(alpha: 0.10),
+              color: colorScheme.successMuted,
               borderRadius: BorderRadius.circular(13),
               border: Border.all(
-                color: AppColors.greenLight.withValues(alpha: 0.18),
+                color: colorScheme.success.withValues(alpha: 0.18),
               ),
             ),
-            child: Icon(icon, color: AppColors.green, size: 21),
+            child: Icon(icon, color: colorScheme.success, size: 21),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -520,7 +569,7 @@ class _QuizCountStatusCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.titleMedium.copyWith(
-                    color: PremiumColors.text,
+                    color: context.premiumColors.text,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0,
@@ -532,7 +581,7 @@ class _QuizCountStatusCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.bodySmall.copyWith(
-                    color: PremiumColors.textMuted,
+                    color: context.premiumColors.textMuted,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     height: 1.35,
@@ -560,6 +609,12 @@ class _QuizTypeSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final selectedIndex = QuizType.values.indexOf(selectedQuizType);
+    final colorScheme = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
+    final accent = _quizAccentFor(context);
+    final selectedSurface = _quizSelectedSurfaceFor(context);
+    final selectedBorder = _quizSelectedBorderFor(context);
+    final selectedText = _quizSelectedTextFor(context);
 
     return Column(
       children: [
@@ -567,9 +622,9 @@ class _QuizTypeSelector extends StatelessWidget {
           height: 62,
           padding: const EdgeInsets.all(5),
           decoration: BoxDecoration(
-            color: PremiumColors.panel.withValues(alpha: 0.82),
+            color: palette.panel.withValues(alpha: 0.82),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: PremiumColors.border, width: 0.8),
+            border: Border.all(color: palette.border, width: 0.8),
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -586,13 +641,14 @@ class _QuizTypeSelector extends StatelessWidget {
                     height: constraints.maxHeight,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: PremiumColors.panelElevated,
+                        color: selectedSurface,
                         borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: selectedBorder, width: 0.8),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.surfaceDark.withValues(
-                              alpha: 0.12,
-                            ),
+                            color: colorScheme.brightness == Brightness.dark
+                                ? colorScheme.shadow.withValues(alpha: 0.12)
+                                : colorScheme.primary.withValues(alpha: 0.08),
                             blurRadius: 10,
                             offset: const Offset(0, 4),
                           ),
@@ -609,17 +665,13 @@ class _QuizTypeSelector extends StatelessWidget {
 
                       return Expanded(
                         child: Material(
-                          color: Colors.transparent,
+                          color: Theme.of(context).colorScheme.transparent,
                           borderRadius: BorderRadius.circular(14),
                           child: InkWell(
                             onTap: () => onChanged(type),
                             borderRadius: BorderRadius.circular(14),
-                            splashColor: AppColors.green.withValues(
-                              alpha: 0.10,
-                            ),
-                            highlightColor: AppColors.green.withValues(
-                              alpha: 0.04,
-                            ),
+                            splashColor: accent.withValues(alpha: 0.10),
+                            highlightColor: accent.withValues(alpha: 0.04),
                             child: Center(
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -628,8 +680,8 @@ class _QuizTypeSelector extends StatelessWidget {
                                   Icon(
                                     icon,
                                     color: isSelected
-                                        ? AppColors.amber
-                                        : AppColors.textSecondary,
+                                        ? selectedText
+                                        : palette.textMuted,
                                     size: 18,
                                   ),
                                   const SizedBox(width: 7),
@@ -641,8 +693,8 @@ class _QuizTypeSelector extends StatelessWidget {
                                     overflow: TextOverflow.ellipsis,
                                     style: AppTheme.titleMedium.copyWith(
                                       color: isSelected
-                                          ? PremiumColors.text
-                                          : PremiumColors.textMuted,
+                                          ? selectedText
+                                          : palette.textMuted,
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
                                       letterSpacing: 0,
@@ -678,14 +730,16 @@ class _QuizTypeDescriptionCard extends StatelessWidget {
     final icon = quizType == QuizType.kanjiToHiragana
         ? Icons.text_fields_rounded
         : Icons.translate_rounded;
+    final palette = context.premiumColors;
+    final accent = _quizAccentFor(context);
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: PremiumColors.panel.withValues(alpha: 0.82),
+        color: palette.panel.withValues(alpha: 0.82),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: PremiumColors.border, width: 0.8),
+        border: Border.all(color: palette.border, width: 0.8),
       ),
       child: Row(
         children: [
@@ -693,13 +747,16 @@ class _QuizTypeDescriptionCard extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: AppColors.greenLight.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(13),
-              border: Border.all(
-                color: AppColors.greenLight.withValues(alpha: 0.18),
+              color: accent.withValues(
+                alpha:
+                    Theme.of(context).colorScheme.brightness == Brightness.dark
+                    ? 0.14
+                    : 0.12,
               ),
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(color: accent.withValues(alpha: 0.18)),
             ),
-            child: Icon(icon, color: AppColors.green, size: 22),
+            child: Icon(icon, color: accent, size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -711,7 +768,7 @@ class _QuizTypeDescriptionCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.titleMedium.copyWith(
-                    color: PremiumColors.text,
+                    color: context.premiumColors.text,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0,
@@ -725,7 +782,7 @@ class _QuizTypeDescriptionCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: AppTheme.bodySmall.copyWith(
-                      color: PremiumColors.textMuted,
+                      color: context.premiumColors.textMuted,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       height: 1.35,

@@ -1,20 +1,19 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
-import 'package:myan_nihongo/core/theme/app_colors.dart';
 import 'package:myan_nihongo/core/theme/app_theme.dart';
 import 'package:myan_nihongo/core/widgets/premium_surface.dart';
-
-const Color _completionSurface = Color(0xFF12100C);
 
 class VocabularyCompletionScreen extends StatelessWidget {
   final int totalCards;
   final int? blockNumber;
   final int hardCount;
   final int easyCount;
+  final bool showStats;
   final VoidCallback onRestart;
   final VoidCallback onExit;
   final VoidCallback onHome;
+  final VoidCallback? onQuiz;
 
   const VocabularyCompletionScreen({
     super.key,
@@ -22,15 +21,19 @@ class VocabularyCompletionScreen extends StatelessWidget {
     this.blockNumber,
     required this.hardCount,
     required this.easyCount,
+    this.showStats = true,
     required this.onRestart,
     required this.onExit,
     required this.onHome,
+    this.onQuiz,
   });
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+
     return ColoredBox(
-      color: _completionSurface,
+      color: palette.ink,
       child: Center(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
@@ -40,7 +43,7 @@ class VocabularyCompletionScreen extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
               decoration: BoxDecoration(
-                color: _completionSurface,
+                color: palette.ink,
                 borderRadius: BorderRadius.circular(30),
               ),
               child: Column(
@@ -55,12 +58,17 @@ class VocabularyCompletionScreen extends StatelessWidget {
                     blockNumber: blockNumber,
                   ),
                   const SizedBox(height: 22),
-                  _CompletionStats(hardCount: hardCount, easyCount: easyCount),
+                  if (showStats)
+                    _CompletionStats(
+                      hardCount: hardCount,
+                      easyCount: easyCount,
+                    ),
                   const SizedBox(height: 28),
                   _CompletionActions(
                     onRestart: onRestart,
                     onExit: onExit,
                     onHome: onHome,
+                    onQuiz: onQuiz,
                   ),
                 ],
               ),
@@ -102,11 +110,12 @@ class _CompletionIconWithConfettiState
 
   @override
   Widget build(BuildContext context) {
-    const success = AppColors.greenLight;
-    final successContainer = AppColors.greenLight.withValues(alpha: 0.12);
-    final successBorder = AppColors.greenLight.withValues(alpha: 0.28);
-    const elevatedSurface = PremiumColors.panelElevated;
-    final shadowColor = Colors.black.withValues(alpha: 0.30);
+    final palette = context.premiumColors;
+    final success = palette.accent;
+    final successContainer = palette.accent.withValues(alpha: 0.12);
+    final successBorder = palette.accent.withValues(alpha: 0.28);
+    final elevatedSurface = palette.panelElevated;
+    final shadowColor = palette.accent.withValues(alpha: 0.06);
 
     return SizedBox(
       width: 190,
@@ -121,9 +130,9 @@ class _CompletionIconWithConfettiState
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: success.withValues(alpha: 0.20),
-                  blurRadius: 54,
-                  spreadRadius: 20,
+                  color: success.withValues(alpha: 0.08),
+                  blurRadius: 12,
+                  spreadRadius: 8,
                 ),
               ],
             ),
@@ -144,13 +153,13 @@ class _CompletionIconWithConfettiState
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: elevatedSurface,
-              border: Border.all(color: PremiumColors.border, width: 0.8),
+              border: Border.all(color: palette.border, width: 0.8),
               boxShadow: [
                 BoxShadow(
                   color: shadowColor,
-                  blurRadius: 20,
-                  spreadRadius: 2,
-                  offset: const Offset(0, 10),
+                  blurRadius: 10,
+                  spreadRadius: 0,
+                  offset: const Offset(0, 3),
                 ),
               ],
             ),
@@ -165,14 +174,14 @@ class _CompletionIconWithConfettiState
               border: Border.all(color: successBorder, width: 1),
               boxShadow: [
                 BoxShadow(
-                  color: success.withValues(alpha: 0.22),
-                  blurRadius: 18,
-                  spreadRadius: 2,
-                  offset: const Offset(0, 8),
+                  color: success.withValues(alpha: 0.08),
+                  blurRadius: 10,
+                  spreadRadius: 0,
+                  offset: const Offset(0, 3),
                 ),
               ],
             ),
-            child: const Icon(Icons.check_rounded, size: 46, color: success),
+            child: Icon(Icons.check_rounded, size: 46, color: success),
           ),
 
           _AnimatedDot(
@@ -186,7 +195,7 @@ class _CompletionIconWithConfettiState
           _AnimatedDot(
             top: 32,
             right: 35,
-            color: AppColors.amber.withValues(alpha: 0.62),
+            color: palette.accent.withValues(alpha: 0.62),
             size: 6,
             animation: _controller,
             offsetDelay: 0.2,
@@ -194,7 +203,7 @@ class _CompletionIconWithConfettiState
           _AnimatedDot(
             top: 76,
             right: 8,
-            color: PremiumColors.textSoft.withValues(alpha: 0.42),
+            color: palette.textSoft.withValues(alpha: 0.42),
             size: 8,
             animation: _controller,
             offsetDelay: 0.4,
@@ -218,7 +227,7 @@ class _CompletionIconWithConfettiState
           _AnimatedDot(
             bottom: 20,
             left: 52,
-            color: AppColors.amber.withValues(alpha: 0.48),
+            color: palette.accent.withValues(alpha: 0.48),
             size: 8,
             animation: _controller,
             offsetDelay: 0.8,
@@ -283,7 +292,7 @@ class _CompletionTitle extends StatelessWidget {
     return Text(
       'Great Job!',
       style: AppTheme.headlineLarge.copyWith(
-        color: PremiumColors.text,
+        color: context.premiumColors.text,
         fontWeight: FontWeight.w900,
         fontSize: 34,
         letterSpacing: 0,
@@ -302,7 +311,7 @@ class _CompletionMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textStyle = AppTheme.bodyLarge.copyWith(
-      color: PremiumColors.textSoft,
+      color: context.premiumColors.textSoft,
       height: 1.45,
       fontSize: 15,
       fontWeight: FontWeight.w600,
@@ -346,8 +355,9 @@ class _CompletionStats extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const hardColor = AppColors.red;
-    const easyColor = AppColors.greenLight;
+    final palette = context.premiumColors;
+    final hardColor = Theme.of(context).colorScheme.error;
+    final easyColor = palette.accent;
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -357,7 +367,7 @@ class _CompletionStats extends StatelessWidget {
           count: hardCount,
           label: 'Hard',
           color: hardColor,
-          backgroundColor: PremiumColors.panelSoft,
+          backgroundColor: palette.panelSoft,
         ),
         const SizedBox(width: 16),
         _StatPill(
@@ -365,7 +375,7 @@ class _CompletionStats extends StatelessWidget {
           count: easyCount,
           label: 'Easy',
           color: easyColor,
-          backgroundColor: PremiumColors.panelSoft,
+          backgroundColor: palette.panelSoft,
         ),
       ],
     );
@@ -427,18 +437,27 @@ class _CompletionActions extends StatelessWidget {
   final VoidCallback onRestart;
   final VoidCallback onExit;
   final VoidCallback onHome;
+  final VoidCallback? onQuiz;
 
   const _CompletionActions({
     required this.onRestart,
     required this.onExit,
     required this.onHome,
+    this.onQuiz,
   });
 
   @override
   Widget build(BuildContext context) {
-    const primaryBg = AppColors.greenLight;
-    const secondaryBg = PremiumColors.panelSoft;
-    const secondaryText = PremiumColors.textSoft;
+    final palette = context.premiumColors;
+    final primaryBg = palette.accent;
+    final primaryFg = palette.onAccent;
+    final secondaryBg = palette.panelSoft;
+    final secondaryText = palette.textSoft;
+    final primaryAction = onQuiz ?? onRestart;
+    final primaryLabel = onQuiz == null ? 'Practice Again' : 'Go to Quiz';
+    final primaryIcon = onQuiz == null
+        ? HugeIcons.strokeRoundedRefresh
+        : HugeIcons.strokeRoundedQuiz03;
 
     return Container(
       constraints: const BoxConstraints(maxWidth: 320),
@@ -458,11 +477,11 @@ class _CompletionActions extends StatelessWidget {
               ],
             ),
             child: ElevatedButton(
-              onPressed: onRestart,
+              onPressed: primaryAction,
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.transparent,
-                shadowColor: Colors.transparent,
-                foregroundColor: AppColors.surfaceWhite,
+                backgroundColor: Theme.of(context).colorScheme.transparent,
+                shadowColor: Theme.of(context).colorScheme.transparent,
+                foregroundColor: primaryFg,
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
@@ -471,18 +490,14 @@ class _CompletionActions extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const HugeIcon(
-                    icon: HugeIcons.strokeRoundedRefresh,
-                    color: AppColors.surfaceWhite,
-                    size: 18,
-                  ),
+                  HugeIcon(icon: primaryIcon, color: primaryFg, size: 18),
                   const SizedBox(width: 8),
                   Text(
-                    'Practice Again',
+                    primaryLabel,
                     style: AppTheme.bodyLarge.copyWith(
                       fontWeight: FontWeight.w800,
                       fontSize: 15,
-                      color: AppColors.surfaceWhite,
+                      color: primaryFg,
                     ),
                   ),
                 ],
@@ -490,6 +505,43 @@ class _CompletionActions extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
+          if (onQuiz != null) ...[
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: onRestart,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: secondaryBg,
+                  foregroundColor: secondaryText,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    HugeIcon(
+                      icon: HugeIcons.strokeRoundedRefresh,
+                      color: secondaryText,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Practice Again',
+                      style: AppTheme.bodyMedium.copyWith(
+                        color: secondaryText,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           Row(
             children: [
               Expanded(
@@ -507,7 +559,7 @@ class _CompletionActions extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const HugeIcon(
+                      HugeIcon(
                         icon: HugeIcons.strokeRoundedArrowLeft01,
                         color: secondaryText,
                         size: 18,
@@ -541,7 +593,7 @@ class _CompletionActions extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const HugeIcon(
+                      HugeIcon(
                         icon: HugeIcons.strokeRoundedHome01,
                         color: secondaryText,
                         size: 18,

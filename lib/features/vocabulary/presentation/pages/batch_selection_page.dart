@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:myan_nihongo/core/enums/app_enums.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/premium_surface.dart';
@@ -12,25 +11,8 @@ import '../../../../core/routes/arguments/batch_selection_args.dart';
 import '../../../../core/routes/arguments/vocabulary_learning_args.dart';
 import '../../data/providers/vocabulary_provider.dart';
 import '../../data/models/block_progress_model.dart';
+import '../../domain/services/vocabulary_study_flow.dart';
 
-const Color _batchBackground = PremiumColors.ink;
-const Color _batchInk = PremiumColors.text;
-const Color _batchMuted = PremiumColors.textMuted;
-const Color _batchQuiet = PremiumColors.textMuted;
-const Color _batchDivider = PremiumColors.border;
-const Color _batchCompletedSurface = PremiumColors.panelElevated;
-const Color _batchCompletedBorder = Color(0xFF31542D);
-const Color _batchCompletedChip = Color(0xFF152A13);
-const Color _batchCompletedInk = AppColors.greenLight;
-const Color _batchActiveSurface = Color(0xFF151E12);
-const Color _batchActiveBorder = AppColors.greenLight;
-const Color _batchActiveChip = Color(0xFF203B1D);
-const Color _batchActiveInk = AppColors.greenLight;
-const Color _batchLockedSurface = PremiumColors.panel;
-const Color _batchLockedBorder = PremiumColors.border;
-const Color _batchLockedChip = PremiumColors.panelSoft;
-const Color _batchLockedTitle = PremiumColors.textMuted;
-const Color _batchLockedText = Color(0xFF5C554B);
 final String _batchDisplayFont = AppTheme.interFontFamily;
 final String _batchTextFont = AppTheme.interFontFamily;
 final List<String> _batchFontFallback = [
@@ -62,6 +44,7 @@ class BatchSelectionPage extends ConsumerWidget {
         ModalRoute.of(context)!.settings.arguments as BatchSelectionArgs?;
     final level = args?.level ?? 'N5';
     final learningMode = args?.learningMode ?? CardStyle.recallMode.code;
+    final studyFlow = VocabularyStudyFlow.normalize(args?.studyFlow);
     final blockSize = args?.blockSize ?? 50;
 
     final vocabularyCountAsync = ref.watch(
@@ -90,42 +73,17 @@ class BatchSelectionPage extends ConsumerWidget {
           letterSpacing: 0,
         ),
         child: Scaffold(
-          backgroundColor: _batchBackground,
+          backgroundColor: context.premiumColors.ink,
           appBar: AppBar(
             title: Text(
               '${level.toUpperCase()} Vocabulary',
               style: AppTheme.titleLarge.copyWith(
                 fontFamily: _batchDisplayFont,
                 fontFamilyFallback: _batchFontFallback,
-                color: _batchInk,
+                color: context.premiumColors.text,
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0,
-              ),
-            ),
-            centerTitle: true,
-            backgroundColor: _batchBackground,
-            foregroundColor: PremiumColors.text,
-            surfaceTintColor: Colors.transparent,
-            elevation: 0,
-            toolbarHeight: 58,
-            leading: Padding(
-              padding: const EdgeInsets.only(left: 16, top: 9, bottom: 9),
-              child: InkWell(
-                onTap: () => Navigator.of(context).pop(),
-                borderRadius: BorderRadius.circular(15),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: PremiumColors.panelSoft.withValues(alpha: 0.82),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: _batchDivider),
-                  ),
-                  child: const Icon(
-                    Icons.chevron_left,
-                    color: _batchInk,
-                    size: 26,
-                  ),
-                ),
               ),
             ),
           ),
@@ -158,7 +116,7 @@ class BatchSelectionPage extends ConsumerWidget {
                               style: AppTheme.bodySmall.copyWith(
                                 fontFamily: _batchDisplayFont,
                                 fontFamilyFallback: _batchFontFallback,
-                                color: _batchQuiet,
+                                color: context.premiumColors.textMuted,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w900,
                                 letterSpacing: 0,
@@ -177,12 +135,14 @@ class BatchSelectionPage extends ConsumerWidget {
                         blockSize: blockSize,
                         totalWords: totalWords,
                         learningMode: learningMode,
+                        studyFlow: studyFlow,
                         onNavigate: (ctx, startIndex, count) =>
                             _navigateToLearning(
                               ctx,
                               ref,
                               level,
                               learningMode,
+                              studyFlow,
                               startIndex,
                               count,
                             ),
@@ -207,14 +167,14 @@ class BatchSelectionPage extends ConsumerWidget {
                       Text(
                         'Error loading vocabulary',
                         style: AppTheme.titleMedium.copyWith(
-                          color: PremiumColors.text,
+                          color: context.premiumColors.text,
                         ),
                       ),
                       const SizedBox(height: 8),
                       Text(
                         error.toString(),
                         style: AppTheme.bodySmall.copyWith(
-                          color: PremiumColors.textMuted,
+                          color: context.premiumColors.textMuted,
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -234,6 +194,7 @@ class BatchSelectionPage extends ConsumerWidget {
     WidgetRef ref,
     String level,
     String learningMode,
+    String studyFlow,
     int startIndex,
     int count,
   ) async {
@@ -241,6 +202,7 @@ class BatchSelectionPage extends ConsumerWidget {
     unawaited(prefs.put(PreferenceKeys.selectedLevel, level));
     unawaited(prefs.put(PreferenceKeys.lastStudyLevel, level));
     unawaited(prefs.put(PreferenceKeys.lastLearningMode, learningMode));
+    unawaited(prefs.put(PreferenceKeys.lastStudyFlow, studyFlow));
     unawaited(prefs.put(PreferenceKeys.lastStudyStartIndex, startIndex));
     unawaited(prefs.put(PreferenceKeys.lastStudyBatchSize, count));
 
@@ -264,6 +226,7 @@ class BatchSelectionPage extends ConsumerWidget {
           level: level,
           wordType: null,
           learningMode: learningMode,
+          studyFlow: studyFlow,
           startIndex: startIndex,
           batchSize: count,
         ),
@@ -280,6 +243,7 @@ class _BlocksGridWithProgress extends ConsumerWidget {
   final int blockSize;
   final int totalWords;
   final String learningMode;
+  final String studyFlow;
   final void Function(BuildContext, int, int) onNavigate;
 
   const _BlocksGridWithProgress({
@@ -288,6 +252,7 @@ class _BlocksGridWithProgress extends ConsumerWidget {
     required this.blockSize,
     required this.totalWords,
     required this.learningMode,
+    required this.studyFlow,
     required this.onNavigate,
   });
 
@@ -299,8 +264,15 @@ class _BlocksGridWithProgress extends ConsumerWidget {
 
     return blockProgressAsync.when(
       data: (progressList) {
+        final filteredProgressList = progressList
+            .where(
+              (progress) =>
+                  VocabularyStudyFlow.ownsBlockId(progress.blockId, studyFlow),
+            )
+            .toList(growable: false);
         final progressMap = {
-          for (var progress in progressList) progress.blockNumber: progress,
+          for (var progress in filteredProgressList)
+            progress.blockNumber: progress,
         };
 
         return SliverLayoutBuilder(
@@ -419,26 +391,26 @@ class _BlockCard extends StatelessWidget {
     Color subtitleColor;
 
     if (isLocked) {
-      bgColor = _batchLockedSurface;
-      borderColor = _batchLockedBorder;
-      circleBgColor = _batchLockedChip;
-      circleTextColor = _batchLockedText;
-      titleColor = _batchLockedTitle;
-      subtitleColor = _batchLockedText;
+      bgColor = cs.batchLockedSurface;
+      borderColor = cs.batchLockedContainer;
+      circleBgColor = cs.batchLockedCircle;
+      circleTextColor = cs.batchLockedText;
+      titleColor = cs.batchLockedTitle;
+      subtitleColor = cs.batchLockedText;
     } else if (isCompleted) {
-      bgColor = _batchCompletedSurface;
-      borderColor = _batchCompletedBorder;
-      circleBgColor = _batchCompletedChip;
-      circleTextColor = _batchCompletedInk;
-      titleColor = _batchInk;
-      subtitleColor = _batchMuted;
+      bgColor = cs.batchCompletedSurface;
+      borderColor = cs.batchCompletedOutline;
+      circleBgColor = cs.batchCompletedContainer;
+      circleTextColor = cs.batchCompletedForeground;
+      titleColor = cs.onSurface;
+      subtitleColor = cs.onSurfaceVariant;
     } else {
-      bgColor = _batchActiveSurface;
-      borderColor = _batchActiveBorder;
-      circleBgColor = _batchActiveChip;
-      circleTextColor = _batchActiveInk;
-      titleColor = _batchInk;
-      subtitleColor = _batchMuted;
+      bgColor = cs.batchActiveSurface;
+      borderColor = cs.batchActiveOutline;
+      circleBgColor = cs.batchActiveContainer;
+      circleTextColor = cs.batchActiveForeground;
+      titleColor = cs.onSurface;
+      subtitleColor = cs.onSurfaceVariant;
     }
 
     return Material(
@@ -510,8 +482,8 @@ class _BlockCard extends StatelessWidget {
                         isLocked: isLocked,
                         isActive: isActive,
                         activeColor: circleTextColor,
-                        completedColor: _batchCompletedInk,
-                        lockedColor: _batchLockedText,
+                        completedColor: cs.batchCompletedForeground,
+                        lockedColor: cs.batchLockedText,
                       ),
                     ),
                   ),
@@ -549,8 +521,8 @@ class _BlockCard extends StatelessWidget {
               if (isCompleted)
                 _SetPill(
                   text: '${progress?.completionCount ?? 1}× done',
-                  foreground: _batchCompletedInk,
-                  background: _batchCompletedChip,
+                  foreground: cs.batchCompletedForeground,
+                  background: cs.batchCompletedContainer,
                 )
               else if (hasProgress)
                 Column(
@@ -578,8 +550,8 @@ class _BlockCard extends StatelessWidget {
               else
                 _SetPill(
                   text: '${startIndex + 1}-${startIndex + wordCount}',
-                  foreground: isLocked ? _batchLockedText : circleTextColor,
-                  background: isLocked ? _batchLockedChip : circleBgColor,
+                  foreground: isLocked ? cs.batchLockedText : circleTextColor,
+                  background: isLocked ? cs.batchLockedCircle : circleBgColor,
                 ),
             ],
           ),
@@ -693,18 +665,21 @@ class _TopBannerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 6, 16, 0),
       width: double.infinity,
       decoration: BoxDecoration(
-        color: PremiumColors.panelElevated,
+        color: palette.panelElevated,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: PremiumColors.border, width: 0.8),
+        border: Border.all(color: palette.border, width: 0.8),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.34),
-            blurRadius: 34,
-            offset: const Offset(0, 18),
+            color: colorScheme.primary.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -718,9 +693,9 @@ class _TopBannerCard extends StatelessWidget {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    AppColors.greenLight.withValues(alpha: 0.12),
-                    PremiumColors.panelElevated.withValues(alpha: 0.0),
-                    AppColors.amber.withValues(alpha: 0.06),
+                    colorScheme.tertiary.withValues(alpha: 0.12),
+                    palette.panelElevated.withValues(alpha: 0.0),
+                    colorScheme.warning.withValues(alpha: 0.06),
                   ],
                 ),
               ),
@@ -736,7 +711,7 @@ class _TopBannerCard extends StatelessWidget {
                   style: AppTheme.bodySmall.copyWith(
                     fontFamily: _batchDisplayFont,
                     fontFamilyFallback: _batchFontFallback,
-                    color: PremiumColors.textMuted,
+                    color: palette.textMuted,
                     fontSize: 12,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 0,
@@ -749,7 +724,7 @@ class _TopBannerCard extends StatelessWidget {
                   style: AppTheme.headlineLarge.copyWith(
                     fontFamily: _batchDisplayFont,
                     fontFamilyFallback: _batchFontFallback,
-                    color: PremiumColors.text,
+                    color: palette.text,
                     fontSize: 22,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 0,
@@ -762,7 +737,7 @@ class _TopBannerCard extends StatelessWidget {
                   style: AppTheme.titleMedium.copyWith(
                     fontFamily: _batchTextFont,
                     fontFamilyFallback: _batchFontFallback,
-                    color: PremiumColors.textMuted,
+                    color: palette.textMuted,
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0,

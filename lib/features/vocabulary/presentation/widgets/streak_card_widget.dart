@@ -1,15 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/premium_surface.dart';
 import '../../data/providers/streak_provider.dart';
-
-const Color _streakPanel = Color(0xFF11100D);
-const Color _streakPanelElevated = Color(0xFF191712);
-const Color _streakBorder = Color(0xFF343025);
-const Color _streakText = AppColors.textPrimaryInv;
-const Color _streakTextMuted = Color(0xFF877D6E);
 
 class StreakCardWidget extends ConsumerWidget {
   const StreakCardWidget({super.key});
@@ -55,14 +50,17 @@ class _StreakHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 17),
       decoration: BoxDecoration(
-        color: _streakPanelElevated,
+        color: palette.panelElevated,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: _streakBorder, width: 0.8),
-        boxShadow: _streakCardShadow,
+        border: Border.all(color: palette.border, width: 0.8),
+        boxShadow: _streakCardShadow(context),
       ),
       child: Row(
         children: [
@@ -70,17 +68,17 @@ class _StreakHeroCard extends StatelessWidget {
             width: 46,
             height: 46,
             decoration: BoxDecoration(
-              color: AppColors.greenLight.withValues(alpha: 0.10),
+              color: colorScheme.warning.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(15),
               border: Border.all(
-                color: AppColors.greenLight.withValues(alpha: 0.18),
+                color: colorScheme.warning.withValues(alpha: 0.28),
                 width: 0.8,
               ),
             ),
             alignment: Alignment.center,
-            child: const Icon(
+            child: Icon(
               Icons.local_fire_department_outlined,
-              color: AppColors.greenLight,
+              color: colorScheme.warning,
               size: 23,
             ),
           ),
@@ -96,7 +94,7 @@ class _StreakHeroCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.headingLarge.copyWith(
-                    color: _streakText,
+                    color: palette.text,
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
                     height: 1.12,
@@ -108,7 +106,7 @@ class _StreakHeroCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.titleMedium.copyWith(
-                    color: _streakTextMuted,
+                    color: palette.textMuted,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     height: 1.15,
@@ -123,10 +121,10 @@ class _StreakHeroCard extends StatelessWidget {
             constraints: const BoxConstraints(minWidth: 54),
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              color: AppColors.greenDarkBg,
+              color: colorScheme.successMuted,
               borderRadius: BorderRadius.circular(15),
               border: Border.all(
-                color: AppColors.greenLight.withValues(alpha: 0.18),
+                color: colorScheme.success.withValues(alpha: 0.22),
                 width: 0.8,
               ),
             ),
@@ -134,7 +132,7 @@ class _StreakHeroCard extends StatelessWidget {
             child: Text(
               '${stats.currentStreak}d',
               style: AppTextStyles.titleMedium.copyWith(
-                color: AppColors.greenLight,
+                color: colorScheme.success,
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
                 height: 1,
@@ -154,21 +152,24 @@ class _WeekStreakSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: _streakPanel.withValues(alpha: 0.78),
+        color: palette.panel,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _streakBorder, width: 0.8),
+        border: Border.all(color: palette.border, width: 0.8),
       ),
       child: Row(
         children: [
           Container(
             width: 8,
             height: 8,
-            decoration: const BoxDecoration(
-              color: AppColors.green,
+            decoration: BoxDecoration(
+              color: colorScheme.success,
               shape: BoxShape.circle,
             ),
           ),
@@ -176,7 +177,7 @@ class _WeekStreakSummary extends StatelessWidget {
           Text(
             'THIS WEEK STREAK',
             style: AppTextStyles.eyebrow.copyWith(
-              color: _streakTextMuted,
+              color: palette.textMuted,
               fontWeight: FontWeight.w700,
               height: 1,
             ),
@@ -185,7 +186,7 @@ class _WeekStreakSummary extends StatelessWidget {
           Text(
             '$daysStudiedThisWeek / 7 days',
             style: AppTextStyles.titleMedium.copyWith(
-              color: _streakText,
+              color: palette.text,
               fontSize: 15,
               fontWeight: FontWeight.w800,
               height: 1,
@@ -197,10 +198,10 @@ class _WeekStreakSummary extends StatelessWidget {
   }
 }
 
-List<BoxShadow> get _streakCardShadow => [
+List<BoxShadow> _streakCardShadow(BuildContext context) => [
   BoxShadow(
-    color: Colors.black.withValues(alpha: 0.32),
-    blurRadius: 28,
-    offset: const Offset(0, 16),
+    color: Theme.of(context).colorScheme.success.withValues(alpha: 0.04),
+    blurRadius: 10,
+    offset: const Offset(0, 3),
   ),
 ];

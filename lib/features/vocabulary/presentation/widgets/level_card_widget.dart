@@ -39,21 +39,26 @@ class LevelCardWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final levelColor = _getLevelColor(context);
+    final palette = context.premiumColors;
+    final colorScheme = Theme.of(context).colorScheme;
+    final onLevelColor = levelColor.computeLuminance() > 0.45
+        ? colorScheme.fixedBlack
+        : colorScheme.fixedWhite;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
-        color: PremiumColors.panel.withValues(alpha: 0.82),
+        color: palette.panel.withValues(alpha: 0.92),
         border: Border.all(
           color: levelColor.withValues(alpha: 0.22),
           width: 0.8,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.24),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
+            color: levelColor.withValues(alpha: 0.06),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -78,8 +83,8 @@ class LevelCardWidget extends StatelessWidget {
                   child: Center(
                     child: Text(
                       level,
-                      style: const TextStyle(
-                        color: PremiumColors.text,
+                      style: TextStyle(
+                        color: onLevelColor,
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
                       ),
@@ -96,18 +101,18 @@ class LevelCardWidget extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
-                          color: PremiumColors.text,
+                          color: palette.text,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         description,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: PremiumColors.textMuted,
+                          color: palette.textMuted,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -162,10 +167,10 @@ class LevelCardWidget extends StatelessWidget {
                     ).colorScheme.fixedWhite.withValues(alpha: 0.06),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.chevron_right_rounded,
                     size: 20,
-                    color: PremiumColors.textMuted,
+                    color: palette.textMuted,
                   ),
                 ),
               ],

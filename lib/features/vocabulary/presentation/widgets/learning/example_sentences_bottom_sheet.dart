@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../core/providers/meaning_language_provider.dart';
-import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/widgets/premium_surface.dart';
 import '../../../data/models/vocabulary_item_model.dart';
@@ -17,7 +16,7 @@ Future<void> showExampleSentencesBottomSheet({
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: Colors.transparent,
+    backgroundColor: Theme.of(context).colorScheme.transparent,
     builder: (context) {
       return DraggableScrollableSheet(
         initialChildSize: 0.82,
@@ -25,14 +24,11 @@ Future<void> showExampleSentencesBottomSheet({
         maxChildSize: 0.94,
         expand: false,
         builder: (context, scrollController) {
-          return Theme(
-            data: AppTheme.premiumTheme,
-            child: ExampleSentencesBottomSheet(
-              item: item,
-              meaningLanguage: meaningLanguage,
-              onSpeak: onSpeak,
-              scrollController: scrollController,
-            ),
+          return ExampleSentencesBottomSheet(
+            item: item,
+            meaningLanguage: meaningLanguage,
+            onSpeak: onSpeak,
+            scrollController: scrollController,
           );
         },
       );
@@ -56,16 +52,17 @@ class ExampleSentencesBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dividerColor = PremiumColors.border.withValues(alpha: 0.82);
-    const mutedText = PremiumColors.textMuted;
+    final palette = context.premiumColors;
+    final dividerColor = palette.border.withValues(alpha: 0.82);
+    final mutedText = palette.textMuted;
     final meaning = meaningLanguage == MeaningLanguage.burmese
         ? item.translations.burmese
         : item.translations.english;
 
     return Container(
-      decoration: const BoxDecoration(
-        color: PremiumColors.panel,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+      decoration: BoxDecoration(
+        color: palette.panel,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
       ),
       child: Column(
         children: [
@@ -92,7 +89,7 @@ class ExampleSentencesBottomSheet extends StatelessWidget {
                         child: Text(
                           'Example sentences',
                           style: AppTheme.titleLarge.copyWith(
-                            color: PremiumColors.text,
+                            color: palette.text,
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
                           ),
@@ -114,7 +111,7 @@ class ExampleSentencesBottomSheet extends StatelessWidget {
                 const SizedBox(height: 34),
                 Divider(height: 1, color: dividerColor),
                 if (item.exampleSentences.isEmpty)
-                  const _EmptyExamples(mutedText: mutedText)
+                  _EmptyExamples(mutedText: mutedText)
                 else
                   ...item.exampleSentences.asMap().entries.map((entry) {
                     return _ExampleBlock(
@@ -148,6 +145,7 @@ class _WordSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.premiumColors;
     final meaningStyle =
         (meaning.contains(RegExp(r'[\u1000-\u109F]'))
                 ? AppTheme.burmeseText
@@ -165,7 +163,7 @@ class _WordSummary extends StatelessWidget {
         Text(
           item.word,
           style: AppTheme.japaneseMinchoText.copyWith(
-            color: PremiumColors.text,
+            color: palette.text,
             fontSize: 34,
             fontWeight: FontWeight.w900,
             height: 1.12,
@@ -175,7 +173,7 @@ class _WordSummary extends StatelessWidget {
         Text(
           item.reading,
           style: AppTheme.japaneseText.copyWith(
-            color: AppColors.greenLight,
+            color: palette.accent,
             fontSize: 15,
             fontWeight: FontWeight.w800,
             height: 1.2,
@@ -205,11 +203,13 @@ class _ExampleBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const accentColor = AppColors.greenLight;
-    const exampleTitleColor = AppColors.greenLight;
-    const mutedText = PremiumColors.textSoft;
-    final quietText = PremiumColors.textMuted.withValues(alpha: 0.54);
-    final dividerColor = PremiumColors.border.withValues(alpha: 0.82);
+    final cs = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
+    final accentColor = palette.accent;
+    final exampleTitleColor = palette.accent;
+    final mutedText = palette.textSoft;
+    final quietText = palette.textMuted.withValues(alpha: 0.54);
+    final dividerColor = palette.border.withValues(alpha: 0.82);
     final translation = meaningLanguage == MeaningLanguage.burmese
         ? sentence.burmese
         : sentence.english;
@@ -218,7 +218,9 @@ class _ExampleBlock extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(24, 18, 24, 0),
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       decoration: BoxDecoration(
-        color: PremiumColors.panelElevated.withValues(alpha: 0.92),
+        color: cs.brightness == Brightness.dark
+            ? palette.panelElevated.withValues(alpha: 0.92)
+            : palette.panel,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: dividerColor, width: 0.7),
       ),
@@ -270,7 +272,7 @@ class _ExampleBlock extends StatelessWidget {
                         target: item.word,
                         reading: item.reading,
                         partOfSpeech: item.partOfSpeech,
-                        foregroundColor: PremiumColors.text,
+                        foregroundColor: palette.text,
                         highlightColor: accentColor,
                       ),
                       const SizedBox(height: 18),
@@ -318,6 +320,7 @@ class _ExampleListenButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
     final foreground = enabled ? enabledColor : disabledColor;
+    final cs = Theme.of(context).colorScheme;
 
     return TextButton.icon(
       onPressed: onPressed,
@@ -337,7 +340,9 @@ class _ExampleListenButton extends StatelessWidget {
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         foregroundColor: foreground,
         disabledForegroundColor: disabledColor,
-        backgroundColor: enabledColor.withValues(alpha: enabled ? 0.10 : 0.04),
+        backgroundColor: cs.brightness == Brightness.dark
+            ? enabledColor.withValues(alpha: enabled ? 0.10 : 0.04)
+            : cs.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
           side: BorderSide(
@@ -468,10 +473,11 @@ class _CloseButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const borderColor = PremiumColors.border;
-    final iconColor = PremiumColors.textMuted.withValues(alpha: 0.82);
+    final palette = context.premiumColors;
+    final borderColor = palette.border;
+    final iconColor = palette.textMuted.withValues(alpha: 0.82);
     return Material(
-      color: PremiumColors.panelSoft.withValues(alpha: 0.78),
+      color: palette.panelSoft.withValues(alpha: 0.78),
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onTap,

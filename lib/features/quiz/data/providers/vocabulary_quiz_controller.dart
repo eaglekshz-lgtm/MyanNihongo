@@ -23,6 +23,8 @@ class VocabularyQuizConfig extends Equatable {
     required this.numberOfQuestions,
     required this.showBurmeseMeaning,
     required this.quizType,
+    this.startIndex,
+    this.batchSize,
   });
 
   factory VocabularyQuizConfig.fromArgs(VocabularyQuizArgs? args) {
@@ -33,6 +35,8 @@ class VocabularyQuizConfig extends Equatable {
       showBurmeseMeaning:
           args?.showBurmeseMeaning ?? kDefaultShowBurmeseMeaning,
       quizType: args?.quizType ?? kKanjiToHiraganaQuizType,
+      startIndex: args?.startIndex,
+      batchSize: args?.batchSize,
     );
   }
 
@@ -40,6 +44,10 @@ class VocabularyQuizConfig extends Equatable {
   final int numberOfQuestions;
   final bool showBurmeseMeaning;
   final String quizType;
+  final int? startIndex;
+  final int? batchSize;
+
+  bool get hasRange => startIndex != null && batchSize != null;
 
   @override
   List<Object?> get props => [
@@ -47,6 +55,8 @@ class VocabularyQuizConfig extends Equatable {
     numberOfQuestions,
     showBurmeseMeaning,
     quizType,
+    startIndex,
+    batchSize,
   ];
 }
 
@@ -169,12 +179,23 @@ class VocabularyQuizController
 
   Future<void> _loadQuiz() async {
     try {
-      final vocabulary = await _ref.read(
-        quizVocabularyProvider((
-          level: _config.level,
-          limit: max(_config.numberOfQuestions * 3, _config.numberOfQuestions),
-        )).future,
-      );
+      final vocabulary = _config.hasRange
+          ? await _ref.read(
+              vocabularyRangeProvider((
+                level: _config.level,
+                offset: _config.startIndex!,
+                limit: _config.batchSize!,
+              )).future,
+            )
+          : await _ref.read(
+              quizVocabularyProvider((
+                level: _config.level,
+                limit: max(
+                  _config.numberOfQuestions * 3,
+                  _config.numberOfQuestions,
+                ),
+              )).future,
+            );
       final questions = _buildQuestions(vocabulary);
 
       state = AsyncValue.data(

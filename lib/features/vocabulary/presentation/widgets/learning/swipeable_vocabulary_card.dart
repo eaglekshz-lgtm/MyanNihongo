@@ -3,8 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:myan_nihongo/core/enums/app_enums.dart';
-import 'package:myan_nihongo/core/theme/app_colors.dart';
 import 'package:myan_nihongo/core/theme/app_theme.dart';
+import 'package:myan_nihongo/core/widgets/premium_surface.dart';
 import '../../../data/models/vocabulary_item_model.dart';
 import 'learning_card_components.dart';
 import 'recall_card_widget.dart';
@@ -18,6 +18,7 @@ class SwipeableVocabularyCard extends StatefulWidget {
   final bool isBookmarked;
   final VoidCallback onFlipTap;
   final Future<void> Function(String text)? onSpeak;
+  final bool swipeEnabled;
   final VoidCallback? onBookmarkToggle;
   final VoidCallback onSwipeLeft;
   final VoidCallback onSwipeRight;
@@ -33,6 +34,7 @@ class SwipeableVocabularyCard extends StatefulWidget {
     required this.isBookmarked,
     required this.onFlipTap,
     this.onSpeak,
+    this.swipeEnabled = true,
     this.onBookmarkToggle,
     required this.onSwipeLeft,
     required this.onSwipeRight,
@@ -68,6 +70,7 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
   }
 
   void _onHorizontalDragStart(DragStartDetails details) {
+    if (!widget.swipeEnabled) return;
     if (_isAnimatingAway) return;
     _animController?.stop();
     _hasTriggeredHaptic = false;
@@ -75,6 +78,7 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
   }
 
   void _onHorizontalDragUpdate(DragUpdateDetails details) {
+    if (!widget.swipeEnabled) return;
     if (_isAnimatingAway) return;
     setState(() {
       _dragOffset += Offset(details.delta.dx, 0);
@@ -91,6 +95,7 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
   }
 
   void _onHorizontalDragEnd(DragEndDetails details) {
+    if (!widget.swipeEnabled) return;
     if (_isAnimatingAway) return;
 
     final velocity = details.velocity.pixelsPerSecond.dx;
@@ -107,6 +112,7 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
   }
 
   void _onHorizontalDragCancel() {
+    if (!widget.swipeEnabled) return;
     if (_isAnimatingAway) return;
     if (widget.onSwipeCancel != null) widget.onSwipeCancel!();
     _animateReturn();
@@ -217,10 +223,18 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
         return GestureDetector(
           behavior: HitTestBehavior.translucent,
           onTap: widget.onFlipTap,
-          onHorizontalDragStart: _onHorizontalDragStart,
-          onHorizontalDragUpdate: _onHorizontalDragUpdate,
-          onHorizontalDragEnd: _onHorizontalDragEnd,
-          onHorizontalDragCancel: _onHorizontalDragCancel,
+          onHorizontalDragStart: widget.swipeEnabled
+              ? _onHorizontalDragStart
+              : null,
+          onHorizontalDragUpdate: widget.swipeEnabled
+              ? _onHorizontalDragUpdate
+              : null,
+          onHorizontalDragEnd: widget.swipeEnabled
+              ? _onHorizontalDragEnd
+              : null,
+          onHorizontalDragCancel: widget.swipeEnabled
+              ? _onHorizontalDragCancel
+              : null,
           child: Center(
             child: SizedBox(
               width: cardWidth,
@@ -274,17 +288,17 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
             color: cs.fixedBlack.withValues(
               alpha: cs.learningSwipeLiftShadowAlpha * liftProgress,
             ),
-            blurRadius: 24 + (liftProgress * 18),
+            blurRadius: 10 + (liftProgress * 6),
             spreadRadius: -10,
-            offset: Offset(0, 12 + (liftProgress * 12)),
+            offset: Offset(0, 4 + (liftProgress * 4)),
           ),
           BoxShadow(
             color: activeColor.withValues(
               alpha: liftProgress * cs.learningSwipeActiveShadowAlpha,
             ),
-            blurRadius: 28,
+            blurRadius: 12,
             spreadRadius: -8,
-            offset: Offset(_dragOffset.dx.sign * 10, 14),
+            offset: Offset(_dragOffset.dx.sign * 6, 5),
           ),
         ],
       ),
@@ -317,15 +331,15 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
                   color: cs.fixedBlack.withValues(
                     alpha: cs.learningSwipeSlotPrimaryShadowAlpha,
                   ),
-                  blurRadius: 28,
+                  blurRadius: 10,
                   spreadRadius: -8,
-                  offset: const Offset(0, 16),
+                  offset: const Offset(0, 4),
                 ),
                 BoxShadow(
                   color: color.withValues(alpha: revealProgress * 0.06),
-                  blurRadius: 26,
+                  blurRadius: 10,
                   spreadRadius: -8,
-                  offset: Offset(_dragOffset.dx.sign * 6, 12),
+                  offset: Offset(_dragOffset.dx.sign * 4, 4),
                 ),
               ],
             ),
@@ -384,7 +398,7 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
   Widget _buildDirectionOverlay(Color color, ColorScheme cs) {
     final overlayOpacity = _swipeProgress * cs.learningSwipeOverlayAlpha;
     final borderOpacity = (0.18 + (_swipeProgress * 0.34)).clamp(0.0, 0.52);
-    final borderWidth = 1.2 + (_swipeProgress * 1.0);
+    final borderWidth = 1.2 + (_swipeProgress * 2.2);
 
     return IgnorePointer(
       child: DecoratedBox(
@@ -402,7 +416,7 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
   }
 
   Widget _buildCard(bool isBookmarked, Color activeColor) {
-    const baseColor = AppColors.greenLight;
+    final baseColor = context.premiumColors.accent;
     final stackedTopColor = _isSwiping && _swipeProgress > 0
         ? Color.lerp(baseColor, activeColor, _swipeProgress.clamp(0.0, 1.0)) ??
               baseColor

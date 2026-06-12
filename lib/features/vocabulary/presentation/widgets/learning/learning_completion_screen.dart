@@ -7,11 +7,13 @@ class LearningCompletionScreen extends ConsumerWidget {
   final int? blockNumber;
   final int hardCount;
   final int easyCount;
+  final bool showStats;
   final bool hasPlayedCompletionSound;
   final VoidCallback onSoundPlayed;
   final VoidCallback onRestart;
   final VoidCallback onExit;
   final VoidCallback onHome;
+  final VoidCallback? onQuiz;
 
   const LearningCompletionScreen({
     super.key,
@@ -19,11 +21,13 @@ class LearningCompletionScreen extends ConsumerWidget {
     this.blockNumber,
     required this.hardCount,
     required this.easyCount,
+    this.showStats = true,
     required this.hasPlayedCompletionSound,
     required this.onSoundPlayed,
     required this.onRestart,
     required this.onExit,
     required this.onHome,
+    this.onQuiz,
   });
 
   @override
@@ -40,9 +44,11 @@ class LearningCompletionScreen extends ConsumerWidget {
       blockNumber: blockNumber,
       hardCount: hardCount,
       easyCount: easyCount,
+      showStats: showStats,
       onRestart: onRestart,
       onExit: onExit,
       onHome: onHome,
+      onQuiz: onQuiz,
     );
   }
 }

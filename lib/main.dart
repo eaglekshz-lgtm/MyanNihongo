@@ -7,10 +7,12 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/theme/app_theme.dart';
 import 'core/constants/app_constants.dart';
+import 'core/providers/app_theme_provider.dart';
 import 'core/routes/route_names.dart';
 import 'core/routes/app_routes.dart';
 import 'core/utils/logger.dart';
 import 'core/config/supabase_config.dart';
+import 'core/widgets/brand_mark.dart';
 import 'features/vocabulary/data/models/vocabulary_item_model.dart';
 import 'features/vocabulary/data/models/user_progress_model.dart';
 import 'features/vocabulary/data/models/block_progress_model.dart';
@@ -40,7 +42,10 @@ void main() async {
 
     // Run app with error screen
     runApp(
-      MaterialApp(home: AppInitializationErrorScreen(error: e.toString())),
+      MaterialApp(
+        theme: AppTheme.premiumTheme,
+        home: AppInitializationErrorScreen(error: e.toString()),
+      ),
     );
   }
 }
@@ -136,14 +141,18 @@ Future<void> _clearVocabularyLevelIndexes(Box<dynamic> preferencesBox) async {
   await preferencesBox.deleteAll(indexKeys);
 }
 
-class MyanNihongoApp extends StatelessWidget {
+class MyanNihongoApp extends ConsumerWidget {
   const MyanNihongoApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appThemeMode = ref.watch(appThemeModeProvider);
+
     return MaterialApp(
       title: 'MyanNihongo - Learn Burmese to Japanese',
-      theme: AppTheme.lightTheme,
+      theme: AppTheme.premiumLightTheme,
+      darkTheme: AppTheme.premiumTheme,
+      themeMode: appThemeMode.materialThemeMode,
       debugShowCheckedModeBanner: false,
       // Use home for splash screen
       home: const SplashScreen(),
@@ -185,22 +194,20 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.primary,
+      backgroundColor: colorScheme.surfaceContainerLowest,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.school,
-              size: 100,
-              color: Theme.of(context).colorScheme.fixedWhite,
-            ),
+            const BrandMark(size: 104, showMonogram: true, borderRadius: 28),
             const SizedBox(height: 24),
             Text(
               'MyanNihongo',
               style: AppTheme.headlineLarge.copyWith(
-                color: Theme.of(context).colorScheme.fixedWhite,
+                color: colorScheme.onSurface,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -208,16 +215,12 @@ class _SplashScreenState extends State<SplashScreen> {
             Text(
               'Learn Burmese to Japanese',
               style: AppTheme.titleMedium.copyWith(
-                color: Theme.of(
-                  context,
-                ).colorScheme.fixedWhite.withValues(alpha: 0.7),
+                color: colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 48),
             CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(
-                Theme.of(context).colorScheme.fixedWhite,
-              ),
+              valueColor: AlwaysStoppedAnimation<Color>(colorScheme.primary),
             ),
           ],
         ),

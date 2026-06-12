@@ -110,6 +110,7 @@ class PreferenceKeys {
   static const String lastSyncDate = 'last_sync_date';
   static const String selectedLevel = 'selected_level';
   static const String lastLearningMode = 'last_learning_mode';
+  static const String lastStudyFlow = 'last_study_flow';
   static const String lastStudyLevel = 'last_study_level';
   static const String lastStudyStartIndex = 'last_study_start_index';
   static const String lastStudyBatchSize = 'last_study_batch_size';
@@ -119,6 +120,7 @@ class PreferenceKeys {
   static const String isFirstLaunch = 'is_first_launch';
   static const String soundEnabled = 'sound_enabled';
   static const String notificationsEnabled = 'notifications_enabled';
+  static const String themeMode = 'theme_mode';
   static const String darkMode = 'dark_mode';
   static const String language = 'language';
 }

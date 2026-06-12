@@ -1,15 +1,10 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:myan_nihongo/core/theme/app_theme.dart';
 
-/// A premium glassmorphism container.
+/// Legacy-named solid surface container.
 ///
-/// Works by clipping its region, applying a Gaussian blur on everything behind
-/// it (BackdropFilter), then overlaying a translucent tinted surface + border.
-///
-/// IMPORTANT: For the blur to be visible the widget must sit above something
-/// colourful (e.g. MeshBackground). A plain dark/white scaffold will make the
-/// blur indistinguishable.
+/// The public API is kept so existing pages do not need a parallel component,
+/// but the rendering is now an opaque/tinted panel without backdrop blur.
 class GlassContainer extends StatelessWidget {
   const GlassContainer({
     super.key,
@@ -29,20 +24,20 @@ class GlassContainer extends StatelessWidget {
 
   final Widget child;
 
-  /// Blur sigma applied to whatever is behind this widget.
+  /// Retained for compatibility; no backdrop blur is rendered.
   final double blur;
 
   final BorderRadiusGeometry borderRadius;
   final EdgeInsetsGeometry? padding;
   final EdgeInsetsGeometry? margin;
 
-  /// Base tint colour. Defaults to white (dark) / primary (light).
+  /// Base tint colour. Defaults to the current surface color.
   final Color? tintColor;
 
-  /// Alpha [0–1] of the tint overlay.  Keep this low (0.08–0.20).
+  /// Alpha [0-1] of the tint overlay.
   final double tintOpacity;
 
-  /// Border colour. Defaults to white @20% (dark) / primary @25% (light).
+  /// Border colour.
   final Color? borderColor;
   final double borderWidth;
 
@@ -56,16 +51,10 @@ class GlassContainer extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
 
-    final effectiveTint = (tintColor ?? cs.glassTintBase).withValues(
-      alpha: tintOpacity,
-    );
-
+    final effectiveTint = tintColor == null
+        ? cs.glassTintBase
+        : tintColor!.withValues(alpha: tintOpacity);
     final effectiveBorder = borderColor ?? cs.glassBorder;
-    final content = Container(
-      padding: padding,
-      color: effectiveTint,
-      child: child,
-    );
 
     return Container(
       margin: margin,
@@ -77,9 +66,9 @@ class GlassContainer extends StatelessWidget {
               boxShadow: [
                 BoxShadow(
                   color: cs.fixedBlack.withValues(alpha: cs.glassShadowAlpha),
-                  blurRadius: 28,
-                  offset: const Offset(0, 8),
-                  spreadRadius: -4,
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                  spreadRadius: -6,
                 ),
               ],
             )
@@ -92,12 +81,11 @@ class GlassContainer extends StatelessWidget {
         ),
         child: ClipRRect(
           borderRadius: borderRadius,
-          child: blur <= 0
-              ? content
-              : BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-                  child: content,
-                ),
+          child: Container(
+            padding: padding,
+            color: effectiveTint,
+            child: child,
+          ),
         ),
       ),
     );

@@ -1,16 +1,15 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_tts/flutter_tts.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../core/widgets/premium_surface.dart';
 
 import '../../../../core/routes/arguments/vocabulary_learning_args.dart';
 import '../../../../core/routes/route_names.dart';
+import '../../../quiz/data/providers/vocabulary_quiz_controller.dart';
+import '../../../quiz/domain/models/vocabulary_quiz_args.dart';
 import '../../data/models/vocabulary_filter.dart';
 import '../../data/models/vocabulary_item_model.dart';
 import '../../data/providers/srs_progress_provider.dart';
@@ -18,6 +17,7 @@ import '../../data/providers/streak_provider.dart';
 import '../../data/providers/vocabulary_learning_controller.dart';
 import '../../data/providers/vocabulary_provider.dart';
 import '../../domain/services/srs_scheduler.dart';
+import '../../domain/services/vocabulary_study_flow.dart';
 import '../constants/vocabulary_learning_constants.dart';
 import '../widgets/learning/learning_completion_screen.dart';
 import '../widgets/learning/learning_screen.dart';
@@ -98,7 +98,7 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
     if (!config.hasBlock) return config.level;
 
     final chapterNumber = (config.startIndex! / 200).floor() + 1;
-    return 'CHAPTER $chapterNumber · ${config.level}';
+    return 'CHAPTER $chapterNumber · ${config.level} · ${VocabularyStudyFlow.modeLabel(config.studyFlow)}';
   }
 
   Future<void> _speak(String text) async {
@@ -187,6 +187,8 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
     VocabularyItemModel currentItem,
     int totalVocabularyLength,
   ) async {
+    if (!config.isReviewFlow) return;
+
     _triggerFlash(
       Theme.of(context).colorScheme.learningHardFlash,
       swipeLeft: true,
@@ -204,6 +206,8 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
     VocabularyItemModel currentItem,
     int totalVocabularyLength,
   ) async {
+    if (!config.isReviewFlow) return;
+
     _triggerFlash(
       Theme.of(context).colorScheme.learningEasyFlash,
       swipeLeft: false,
@@ -232,6 +236,46 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
     } catch (e) {
       AppLogger.warning('SRS review save error: $e', 'VocabLearning');
     }
+  }
+
+  Future<void> _handlePreviousCard(VocabularyLearningConfig config) async {
+    _flipController.value = 0;
+    ref.read(vocabularyLearningControllerProvider(config).notifier).goBack();
+  }
+
+  Future<void> _handleNextCard(
+    VocabularyLearningConfig config,
+    int totalVocabularyLength,
+  ) async {
+    _flipController.value = 0;
+    await ref
+        .read(vocabularyLearningControllerProvider(config).notifier)
+        .goNext(totalVocabularyLength);
+
+    try {
+      await ref.read(userStreakProvider.notifier).recordStudySession();
+    } catch (e) {
+      AppLogger.warning('Card study session save error: $e', 'VocabLearning');
+    }
+  }
+
+  Future<void> _openCurrentSetQuiz(
+    VocabularyLearningConfig config,
+    int totalCards,
+  ) async {
+    await Navigator.pushNamed(
+      context,
+      RouteNames.vocabularyQuiz,
+      arguments: VocabularyQuizArgs(
+        level: config.level,
+        wordType: config.wordType,
+        numberOfQuestions: totalCards,
+        showBurmeseMeaning: false,
+        quizType: kKanjiToHiraganaQuizType,
+        startIndex: config.startIndex,
+        batchSize: totalCards,
+      ),
+    );
   }
 
   @override
@@ -273,31 +317,52 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
     );
 
     return Scaffold(
-      backgroundColor: PremiumColors.ink,
-      body: Theme(
-        data: AppTheme.premiumTheme,
-        child: PremiumAtmosphere(
-          child: Stack(
-            children: [
-              SafeArea(
-                child: Column(
-                  children: [
-                    _LearningStudyAppBar(
-                      title: _getAppBarTitle(config),
-                      subtitle: _getAppBarSubtitle(config),
-                      onBack: () => Navigator.of(context).pop(),
-                      onReset: () => _showResetDialog(context, config),
-                    ),
-                    Expanded(
-                      child: _buildBody(config, vocabularyAsync, learningAsync),
-                    ),
-                  ],
-                ),
+      backgroundColor: context.premiumColors.ink,
+      appBar: AppBar(
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(_getAppBarTitle(config)),
+            Text(
+              _getAppBarSubtitle(config).toUpperCase(),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
               ),
-              Positioned.fill(child: _buildFlashOverlay()),
-            ],
-          ),
+            ),
+          ],
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded),
+            tooltip: 'Reset to start',
+            onPressed: () => _showResetDialog(context, config),
+          ),
+        ],
+      ),
+      body: PremiumAtmosphere(
+        child: Stack(
+          children: [
+            SafeArea(
+              child: Column(
+                children: [
+                  Expanded(
+                    child: _buildBody(config, vocabularyAsync, learningAsync),
+                  ),
+                ],
+              ),
+            ),
+            Positioned.fill(child: _buildFlashOverlay()),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLoading() {
+    return Center(
+      child: CircularProgressIndicator(
+        color: Theme.of(context).colorScheme.primary,
       ),
     );
   }
@@ -361,9 +426,7 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
     AsyncValue<VocabularyLearningState> learningAsync,
   ) {
     if (vocabularyAsync.isLoading || learningAsync.isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.greenLight),
-      );
+      return _buildLoading();
     }
 
     final vocabularyError = vocabularyAsync.error;
@@ -379,9 +442,7 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
     final allVocabulary = vocabularyAsync.valueOrNull ?? const [];
     final learningState = learningAsync.valueOrNull;
     if (learningState == null) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.greenLight),
-      );
+      return _buildLoading();
     }
 
     return _buildLearningContent(config, allVocabulary, learningState);
@@ -421,6 +482,7 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
       blockNumber: config.blockNumber,
       hardCount: learningState.hardCount,
       easyCount: learningState.easyCount,
+      showStats: config.isReviewFlow,
       hasPlayedCompletionSound: learningState.hasPlayedCompletionSound,
       onSoundPlayed: () {
         if (!learningState.hasPlayedCompletionSound) {
@@ -442,6 +504,9 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
           context,
         ).pushNamedAndRemoveUntil(RouteNames.home, (route) => false);
       },
+      onQuiz: config.isCardsFlow && config.hasBlock
+          ? () => _openCurrentSetQuiz(config, totalCards)
+          : null,
     );
   }
 
@@ -457,9 +522,12 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
       isFinishing: learningState.isFinishing,
       level: config.level,
       learningMode: config.learningMode,
+      studyFlow: config.studyFlow,
       flipController: _flipController,
       onSpeak: _speak,
       onFlipTap: _handleFlipTap,
+      onPrevious: () => _handlePreviousCard(config),
+      onNext: () => _handleNextCard(config, vocabulary.length),
       onSwipeLeft: () => _handleSwipeLeft(
         config,
         vocabulary[learningState.viewingIndex],
@@ -474,129 +542,6 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
   }
 }
 
-class _LearningStudyAppBar extends StatelessWidget {
-  const _LearningStudyAppBar({
-    required this.title,
-    required this.subtitle,
-    required this.onBack,
-    required this.onReset,
-  });
-
-  final String title;
-  final String subtitle;
-  final VoidCallback onBack;
-  final VoidCallback onReset;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(22),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: Container(
-            height: 64,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            decoration: BoxDecoration(
-              color: PremiumColors.panel.withValues(alpha: 0.70),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(
-                color: AppColors.surfaceWhite.withValues(alpha: 0.08),
-                width: 0.8,
-              ),
-            ),
-            child: Row(
-              children: [
-                _LearningChromeButton(
-                  icon: Icons.chevron_left_rounded,
-                  tooltip: 'Back',
-                  onTap: onBack,
-                ),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: AppTheme.titleLarge.copyWith(
-                          color: PremiumColors.text,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0,
-                          height: 1,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        subtitle.toUpperCase(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: AppTheme.bodySmall.copyWith(
-                          color: PremiumColors.textMuted,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.8,
-                          height: 1,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                _LearningChromeButton(
-                  icon: Icons.refresh_rounded,
-                  tooltip: 'Reset to start',
-                  onTap: onReset,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _LearningChromeButton extends StatelessWidget {
-  const _LearningChromeButton({
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: PremiumColors.panelSoft.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: PremiumColors.border, width: 0.8),
-            ),
-            child: Icon(icon, color: PremiumColors.text, size: 24),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _LearningMessage extends StatelessWidget {
   const _LearningMessage({required this.message});
 
@@ -604,18 +549,20 @@ class _LearningMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
         child: PremiumPanel(
           shadow: false,
-          color: PremiumColors.panel.withValues(alpha: 0.76),
-          borderColor: PremiumColors.border,
+          color: palette.panel.withValues(alpha: 0.76),
+          borderColor: palette.border,
           child: Text(
             message,
             textAlign: TextAlign.center,
             style: AppTheme.bodyMedium.copyWith(
-              color: PremiumColors.textSoft,
+              color: palette.textSoft,
               fontWeight: FontWeight.w700,
             ),
           ),

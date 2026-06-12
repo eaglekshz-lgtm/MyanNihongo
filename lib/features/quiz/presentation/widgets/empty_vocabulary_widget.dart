@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../../../core/enums/app_enums.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/premium_surface.dart';
 import 'jlpt_level_selector.dart';
@@ -36,7 +35,7 @@ class EmptyVocabularyWidget extends StatelessWidget {
                     Text(
                       'CHOOSE LEVEL',
                       style: AppTextStyles.eyebrow.copyWith(
-                        color: PremiumColors.textMuted,
+                        color: context.premiumColors.textMuted,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0,
@@ -75,18 +74,21 @@ class _EmptySummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       decoration: BoxDecoration(
-        color: PremiumColors.panelElevated,
+        color: context.premiumColors.panelElevated,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: PremiumColors.border, width: 0.8),
+        border: Border.all(color: context.premiumColors.border, width: 0.8),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.34),
-            blurRadius: 34,
-            offset: const Offset(0, 18),
+            color: colorScheme.primary.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -96,7 +98,7 @@ class _EmptySummaryCard extends StatelessWidget {
           Text(
             'VOCABULARY QUIZ',
             style: AppTextStyles.eyebrow.copyWith(
-              color: AppColors.textMutedDark,
+              color: palette.textMuted,
               fontSize: 10,
               fontWeight: FontWeight.w600,
               letterSpacing: 0,
@@ -107,7 +109,7 @@ class _EmptySummaryCard extends StatelessWidget {
           Text(
             'No words ready',
             style: AppTextStyles.headingLarge.copyWith(
-              color: AppColors.textPrimaryInv,
+              color: palette.text,
               fontSize: 29,
               fontWeight: FontWeight.w700,
               letterSpacing: 0,
@@ -118,7 +120,7 @@ class _EmptySummaryCard extends StatelessWidget {
           Text(
             'Try another level to start a vocabulary quiz.',
             style: AppTextStyles.titleMedium.copyWith(
-              color: PremiumColors.textMuted,
+              color: context.premiumColors.textMuted,
               fontSize: 15,
               fontWeight: FontWeight.w700,
               letterSpacing: 0,

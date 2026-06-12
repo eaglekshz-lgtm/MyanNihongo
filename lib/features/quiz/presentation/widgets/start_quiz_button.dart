@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/premium_surface.dart';
 
@@ -17,23 +16,24 @@ class StartQuizButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final background = isEnabled
-        ? AppColors.greenLight
-        : PremiumColors.panelSoft;
-    final foreground = isEnabled ? PremiumColors.text : PremiumColors.textMuted;
+    final cs = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
+    final background = isEnabled ? palette.accent : palette.panelSoft;
+    final foreground = isEnabled ? palette.onAccent : palette.textMuted;
+    final borderColor = isEnabled ? palette.accent : palette.border;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       decoration: BoxDecoration(
-        color: PremiumColors.ink,
-        border: const Border(
-          top: BorderSide(color: PremiumColors.border, width: 0.8),
-        ),
+        color: palette.panel,
+        border: Border(top: BorderSide(color: palette.border, width: 0.8)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.36),
-            blurRadius: 12,
-            offset: const Offset(0, -5),
+            color: cs.shadow.withValues(
+              alpha: cs.brightness == Brightness.dark ? 0.20 : 0.06,
+            ),
+            blurRadius: 8,
+            offset: const Offset(0, -2),
           ),
         ],
       ),
@@ -55,11 +55,7 @@ class StartQuizButton extends StatelessWidget {
                   padding: EdgeInsets.zero,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side: BorderSide(
-                      color: isEnabled
-                          ? AppColors.greenLight
-                          : PremiumColors.border,
-                    ),
+                    side: BorderSide(color: borderColor),
                   ),
                   elevation: 0,
                 ),

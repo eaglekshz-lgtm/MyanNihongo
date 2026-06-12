@@ -9,6 +9,8 @@ import 'package:flutter_tts/flutter_tts.dart';
 import '../../../../core/routes/arguments/listening_mode_args.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/logger.dart';
+import '../../../../core/widgets/premium_surface.dart';
+import '../../../quiz/presentation/widgets/vocabulary_quiz_widgets.dart';
 import '../../data/models/vocabulary_item_model.dart';
 import '../../data/providers/srs_progress_provider.dart';
 import '../../data/providers/streak_provider.dart';
@@ -188,7 +190,7 @@ class _ListeningModePageState extends ConsumerState<ListeningModePage> {
             .where(
               (item) =>
                   item.word.trim().isNotEmpty &&
-                  item.translations.english.trim().isNotEmpty,
+                  _listeningMeaning(item).isNotEmpty,
             )
             .toList()
           ..shuffle(_random);
@@ -198,11 +200,11 @@ class _ListeningModePageState extends ConsumerState<ListeningModePage> {
         .toList();
 
     for (final item in selectedItems) {
-      final correctMeaning = item.translations.english.trim();
+      final correctMeaning = _listeningMeaning(item);
       final distractors =
           usableVocabulary
               .where((candidate) => candidate.id != item.id)
-              .map((candidate) => candidate.translations.english.trim())
+              .map(_listeningMeaning)
               .where(
                 (meaning) => meaning.isNotEmpty && meaning != correctMeaning,
               )
@@ -216,11 +218,11 @@ class _ListeningModePageState extends ConsumerState<ListeningModePage> {
       ];
 
       const fallbackChoices = [
-        'daily expression',
-        'formal phrase',
-        'common action',
-        'descriptive word',
-        'time or place',
+        'နေ့စဉ်သုံး စကားစု',
+        'ရိုသေသုံး စကားစု',
+        'အသုံးများသော လုပ်ဆောင်ချက်',
+        'ဖော်ပြချက် စကားလုံး',
+        'အချိန် သို့မဟုတ် နေရာ',
       ];
 
       for (final fallback in fallbackChoices) {
@@ -242,6 +244,12 @@ class _ListeningModePageState extends ConsumerState<ListeningModePage> {
     }
   }
 
+  String _listeningMeaning(VocabularyItemModel item) {
+    final burmese = item.translations.burmese.trim();
+    if (burmese.isNotEmpty) return burmese;
+    return item.translations.english.trim();
+  }
+
   void _handleChoice(int index) {
     if (_selectedAnswerIndex != null || _currentIndex >= _questions.length) {
       return;
@@ -261,19 +269,6 @@ class _ListeningModePageState extends ConsumerState<ListeningModePage> {
     setState(() => _selectedAnswerIndex = index);
     _advanceTimer?.cancel();
     _advanceTimer = Timer(const Duration(seconds: 1), _goNext);
-  }
-
-  void _handleManualRating(SrsRating rating) {
-    if (_currentIndex >= _questions.length) return;
-
-    unawaited(
-      _recordListeningOutcome(
-        _questions[_currentIndex],
-        rating: rating,
-        isCorrect: rating == SrsRating.easy,
-      ),
-    );
-    _goNext();
   }
 
   void _goNext() {
@@ -332,75 +327,90 @@ class _ListeningModePageState extends ConsumerState<ListeningModePage> {
     final vocabularyAsync = ref.watch(
       vocabularyRangeProvider((level: _level, offset: 0, limit: _sourceLimit)),
     );
-    final cs = Theme.of(context).colorScheme;
-
     return Scaffold(
-      backgroundColor: cs.learningPageScaffold,
-      body: SafeArea(
-        child: vocabularyAsync.when(
-          data: (vocabulary) {
-            _prepareQuestions(vocabulary);
+      backgroundColor: context.premiumColors.ink,
+      body: PremiumAtmosphere(
+        child: SafeArea(
+          child: vocabularyAsync.when(
+            data: (vocabulary) {
+              _prepareQuestions(vocabulary);
 
-            if (_questions.isEmpty) {
-              return _EmptyListeningState(level: _level);
-            }
+              if (_questions.isEmpty) {
+                return _EmptyListeningState(level: _level);
+              }
 
-            if (_currentIndex >= _questions.length) {
-              return _ListeningCompletion(
-                level: _level,
-                totalQuestions: _questions.length,
-                onRestart: _restart,
-                onBack: () => Navigator.of(context).pop(),
-              );
-            }
+              if (_currentIndex >= _questions.length) {
+                return _ListeningCompletion(
+                  level: _level,
+                  totalQuestions: _questions.length,
+                  onRestart: _restart,
+                  onBack: () => Navigator.of(context).pop(),
+                );
+              }
 
-            final question = _questions[_currentIndex];
-            return Column(
-              children: [
-                _ListeningHeader(level: _level),
-                _ListeningProgressBar(
-                  currentIndex: _currentIndex,
-                  totalCount: _questions.length,
-                ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 18),
-                    child: Column(
-                      children: [
-                        _ListeningPromptCard(
-                          question: question,
-                          hasAnswered: _selectedAnswerIndex != null,
-                          onPlay: _speakCurrentWord,
-                          isPlaying: _isTtsPlaying,
-                          statusMessage: _ttsStatusMessage,
+              final question = _questions[_currentIndex];
+              return Column(
+                children: [
+                  _ListeningHeader(level: _level),
+                  _ListeningProgressBar(
+                    currentIndex: _currentIndex,
+                    totalCount: _questions.length,
+                  ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 480),
+                          child: Column(
+                            children: [
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  'Question ${_currentIndex + 1} of ${_questions.length}',
+                                  style: AppTheme.bodySmall.copyWith(
+                                    color: context.premiumColors.textMuted,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13,
+                                    letterSpacing: 0,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              _ListeningPromptCard(
+                                question: question,
+                                hasAnswered: _selectedAnswerIndex != null,
+                                onPlay: _speakCurrentWord,
+                                isPlaying: _isTtsPlaying,
+                                statusMessage: _ttsStatusMessage,
+                              ),
+                              const SizedBox(height: 16),
+                              _ListeningChoices(
+                                question: question,
+                                selectedAnswerIndex: _selectedAnswerIndex,
+                                onChoiceSelected: _handleChoice,
+                              ),
+                            ],
+                          ),
                         ),
-                        const SizedBox(height: 24),
-                        _ListeningChoices(
-                          question: question,
-                          selectedAnswerIndex: _selectedAnswerIndex,
-                          onChoiceSelected: _handleChoice,
-                        ),
-                      ],
+                      ),
                     ),
                   ),
+                ],
+              );
+            },
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (error, _) => Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  'Error loading listening practice: $error',
+                  textAlign: TextAlign.center,
+                  style: AppTheme.bodyMedium.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
                 ),
-                _ListeningRatingBar(
-                  onHard: () => _handleManualRating(SrsRating.hard),
-                  onEasy: () => _handleManualRating(SrsRating.easy),
-                ),
-                const SizedBox(height: 18),
-              ],
-            );
-          },
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                'Error loading listening practice: $error',
-                textAlign: TextAlign.center,
-                style: AppTheme.bodyMedium.copyWith(color: cs.onSurface),
               ),
             ),
           ),
@@ -549,60 +559,57 @@ class _ListeningPromptCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 34),
+      height: statusMessage == null ? 206 : 234,
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 22),
       decoration: BoxDecoration(
-        color: cs.learningFlashcardSurface,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: cs.learningFlashcardBorder, width: 1.4),
+        color: palette.panelElevated,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: palette.border, width: 0.8),
         boxShadow: [
           BoxShadow(
-            color: cs.fixedBlack.withValues(alpha: cs.learningPanelShadowAlpha),
-            blurRadius: 24,
-            offset: const Offset(0, 14),
+            color: cs.primary.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Column(
         children: [
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 180),
-            child: hasAnswered
-                ? _ListeningWordReveal(question: question)
-                : Icon(
-                    Icons.headphones_rounded,
-                    key: const ValueKey('listening-hidden-word'),
-                    color: cs.learningWordForeground,
-                    size: 62,
-                  ),
+          Text(
+            'LISTEN AND CHOOSE',
+            style: AppTheme.bodySmall.copyWith(
+              color: palette.textMuted,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.5,
+              height: 1,
+            ),
           ),
-          const SizedBox(height: 28),
-          Material(
-            color: cs.primary,
-            shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: onPlay,
-              child: SizedBox(
-                width: 76,
-                height: 76,
-                child: Icon(
-                  isPlaying
-                      ? Icons.graphic_eq_rounded
-                      : Icons.volume_up_rounded,
-                  color: cs.onPrimary,
-                  size: 34,
-                ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: Center(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 180),
+                child: hasAnswered
+                    ? _ListeningWordReveal(question: question)
+                    : _ListeningPlayPrompt(
+                        onPlay: onPlay,
+                        isPlaying: isPlaying,
+                      ),
               ),
             ),
           ),
           if (statusMessage != null) ...[
-            const SizedBox(height: 18),
+            const SizedBox(height: 8),
             Text(
               statusMessage!,
               textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: AppTheme.bodySmall.copyWith(
                 color: cs.error,
                 fontWeight: FontWeight.w700,
@@ -615,6 +622,45 @@ class _ListeningPromptCard extends StatelessWidget {
   }
 }
 
+class _ListeningPlayPrompt extends StatelessWidget {
+  final VoidCallback onPlay;
+  final bool isPlaying;
+
+  const _ListeningPlayPrompt({required this.onPlay, required this.isPlaying});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
+
+    return Column(
+      key: const ValueKey('listening-play-prompt'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.headphones_rounded, color: palette.text, size: 42),
+        const SizedBox(height: 14),
+        Material(
+          color: cs.primary,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onPlay,
+            child: SizedBox(
+              width: 58,
+              height: 58,
+              child: Icon(
+                isPlaying ? Icons.graphic_eq_rounded : Icons.volume_up_rounded,
+                color: cs.onPrimary,
+                size: 28,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _ListeningWordReveal extends StatelessWidget {
   final _ListeningQuestion question;
 
@@ -622,27 +668,30 @@ class _ListeningWordReveal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
 
     return Column(
       key: const ValueKey('listening-word-reveal'),
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text(
           question.item.word,
           textAlign: TextAlign.center,
           style: AppTheme.japaneseText.copyWith(
-            color: cs.learningWordForeground,
-            fontSize: 46,
+            color: palette.text,
+            fontSize: 42,
             fontWeight: FontWeight.w800,
+            height: 1.15,
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Text(
           question.item.reading,
           textAlign: TextAlign.center,
           style: AppTheme.bodyMedium.copyWith(
-            color: cs.onSurfaceVariant,
-            fontSize: 15,
+            color: palette.textMuted,
+            fontSize: 16,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -668,248 +717,18 @@ class _ListeningChoices extends StatelessWidget {
       children: List.generate(question.choices.length, (index) {
         return Padding(
           padding: EdgeInsets.only(
-            bottom: index == question.choices.length - 1 ? 0 : 12,
+            bottom: index == question.choices.length - 1 ? 0 : 10,
           ),
-          child: _ListeningChoiceButton(
-            label: question.choices[index],
-            index: index,
-            isCorrect: question.correctIndex == index,
+          child: QuizOptionButton(
+            option: question.choices[index],
+            optionIndex: index,
             isSelected: selectedAnswerIndex == index,
+            isCorrect: question.correctIndex == index,
             hasAnswered: selectedAnswerIndex != null,
             onTap: () => onChoiceSelected(index),
           ),
         );
       }),
-    );
-  }
-}
-
-class _ListeningChoiceButton extends StatelessWidget {
-  final String label;
-  final int index;
-  final bool isCorrect;
-  final bool isSelected;
-  final bool hasAnswered;
-  final VoidCallback onTap;
-
-  const _ListeningChoiceButton({
-    required this.label,
-    required this.index,
-    required this.isCorrect,
-    required this.isSelected,
-    required this.hasAnswered,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final showCorrect = hasAnswered && isCorrect;
-    final showWrong = hasAnswered && isSelected && !isCorrect;
-    final accent = showCorrect
-        ? cs.success
-        : showWrong
-        ? cs.error
-        : cs.primary;
-    final fill = showCorrect
-        ? cs.successMuted
-        : showWrong
-        ? cs.errorMuted
-        : cs.surfaceContainerHigh;
-
-    return Material(
-      color: cs.transparent,
-      child: InkWell(
-        onTap: hasAnswered ? null : onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-          decoration: BoxDecoration(
-            color: fill,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: (showCorrect || showWrong)
-                  ? accent
-                  : cs.outlineVariant.withValues(alpha: 0.9),
-              width: 1.4,
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.14),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: accent.withValues(alpha: 0.45)),
-                ),
-                child: Center(
-                  child: Text(
-                    String.fromCharCode(65 + index),
-                    style: AppTheme.bodySmall.copyWith(
-                      color: accent,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  label,
-                  style: AppTheme.bodyLarge.copyWith(
-                    color: showCorrect || showWrong ? accent : cs.onSurface,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15,
-                  ),
-                ),
-              ),
-              if (showCorrect)
-                Icon(Icons.check_circle_rounded, color: cs.success)
-              else if (showWrong)
-                Icon(Icons.cancel_rounded, color: cs.error),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ListeningRatingBar extends StatelessWidget {
-  final VoidCallback onHard;
-  final VoidCallback onEasy;
-
-  const _ListeningRatingBar({required this.onHard, required this.onEasy});
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final hardColor = cs.learningRecallHard;
-    final easyColor = cs.learningRecallEasy;
-
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 24),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: cs.learningActionBarSurface,
-        borderRadius: BorderRadius.circular(28),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _RatingAction(
-              label: 'Hard',
-              icon: Icons.close_rounded,
-              color: hardColor,
-              prefixChevron: false,
-              onTap: onHard,
-            ),
-          ),
-          Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(
-              color: cs.outlineVariant,
-              shape: BoxShape.circle,
-            ),
-          ),
-          Expanded(
-            child: _RatingAction(
-              label: 'Easy',
-              icon: Icons.check_rounded,
-              color: easyColor,
-              prefixChevron: true,
-              onTap: onEasy,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RatingAction extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final Color color;
-  final bool prefixChevron;
-  final VoidCallback onTap;
-
-  const _RatingAction({
-    required this.label,
-    required this.icon,
-    required this.color,
-    required this.prefixChevron,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final chevron = Icon(
-      prefixChevron ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
-      color: color,
-      size: 20,
-    );
-    final circle = Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: color, width: 2),
-      ),
-      child: Center(child: Icon(icon, color: color, size: 20)),
-    );
-
-    return Material(
-      color: Theme.of(context).colorScheme.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(22),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: prefixChevron
-                ? [
-                    chevron,
-                    const SizedBox(width: 2),
-                    _RatingLabel(label: label, color: color),
-                    const SizedBox(width: 8),
-                    circle,
-                  ]
-                : [
-                    circle,
-                    const SizedBox(width: 8),
-                    _RatingLabel(label: label, color: color),
-                    const SizedBox(width: 2),
-                    chevron,
-                  ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RatingLabel extends StatelessWidget {
-  final String label;
-  final Color color;
-
-  const _RatingLabel({required this.label, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      label,
-      style: AppTheme.bodyLarge.copyWith(
-        color: color,
-        fontSize: 17,
-        fontWeight: FontWeight.w800,
-      ),
     );
   }
 }

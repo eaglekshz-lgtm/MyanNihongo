@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:audioplayers/audioplayers.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/routes/route_names.dart';
@@ -62,9 +61,9 @@ class _VocabularyQuizPageState extends ConsumerState<VocabularyQuizPage> {
   Widget build(BuildContext context) {
     final config = _config;
     if (config == null) {
-      return const Scaffold(
-        backgroundColor: PremiumColors.ink,
-        body: Center(child: CircularProgressIndicator()),
+      return Scaffold(
+        backgroundColor: context.premiumColors.ink,
+        body: const Center(child: CircularProgressIndicator()),
       );
     }
 
@@ -78,7 +77,7 @@ class _VocabularyQuizPageState extends ConsumerState<VocabularyQuizPage> {
         ),
       ),
       child: Scaffold(
-        backgroundColor: PremiumColors.ink,
+        backgroundColor: context.premiumColors.ink,
         body: PremiumAtmosphere(
           child: SafeArea(
             child: quizAsync.when(
@@ -117,13 +116,7 @@ class _VocabularyQuizPageState extends ConsumerState<VocabularyQuizPage> {
     return Column(
       children: [
         // Top bar
-        _QuizTopBar(
-          showBurmeseMeaning: quizState.showBurmeseMeaning,
-          onToggleMeaning: () => ref
-              .read(vocabularyQuizControllerProvider(config).notifier)
-              .toggleMeaningLanguage(),
-          onBack: () => Navigator.of(context).pop(),
-        ),
+        _QuizTopBar(onBack: () => Navigator.of(context).pop()),
         // Progress bar
         _QuizProgressBar(
           currentQuestionIndex: quizState.currentQuestionIndex,
@@ -145,7 +138,7 @@ class _VocabularyQuizPageState extends ConsumerState<VocabularyQuizPage> {
                       child: Text(
                         'Question ${quizState.currentQuestionIndex + 1} of ${quizState.totalQuestions}',
                         style: AppTextStyles.bodySmall.copyWith(
-                          color: PremiumColors.textMuted,
+                          color: context.premiumColors.textMuted,
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
                           letterSpacing: 0,
@@ -156,7 +149,6 @@ class _VocabularyQuizPageState extends ConsumerState<VocabularyQuizPage> {
                     _QuizQuestionCard(
                       quizData: currentQuestion.quizData,
                       vocabularyItem: currentQuestion.item,
-                      showBurmeseMeaning: quizState.showBurmeseMeaning,
                     ),
                     const SizedBox(height: 20),
                     ...currentQuestion.options.asMap().entries.map((entry) {
@@ -272,54 +264,13 @@ class _VocabularyQuizPageState extends ConsumerState<VocabularyQuizPage> {
 // ============================================================================
 
 class _QuizTopBar extends StatelessWidget {
-  final bool showBurmeseMeaning;
-  final VoidCallback onToggleMeaning;
   final VoidCallback onBack;
 
-  const _QuizTopBar({
-    required this.showBurmeseMeaning,
-    required this.onToggleMeaning,
-    required this.onBack,
-  });
+  const _QuizTopBar({required this.onBack});
 
   @override
   Widget build(BuildContext context) {
-    return PremiumAppBar(
-      title: 'Kanji Quiz',
-      onBack: onBack,
-      actions: [
-        Material(
-          color: showBurmeseMeaning
-              ? AppColors.greenLight.withValues(alpha: 0.14)
-              : PremiumColors.panelSoft.withValues(alpha: 0.72),
-          borderRadius: BorderRadius.circular(16),
-          child: InkWell(
-            onTap: onToggleMeaning,
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: showBurmeseMeaning
-                      ? AppColors.greenLight.withValues(alpha: 0.22)
-                      : PremiumColors.border,
-                  width: 0.8,
-                ),
-              ),
-              child: Icon(
-                Icons.translate_rounded,
-                size: 18,
-                color: showBurmeseMeaning
-                    ? AppColors.greenLight
-                    : PremiumColors.textMuted,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
+    return PremiumAppBar(title: 'Kanji Quiz', onBack: onBack);
   }
 }
 
@@ -340,6 +291,8 @@ class _QuizProgressBar extends StatelessWidget {
   Widget build(BuildContext context) {
     if (totalQuestions == 0) return const SizedBox.shrink();
 
+    final colorScheme = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
     final progress = (currentQuestionIndex + 1) / totalQuestions;
     final segmentCount = totalQuestions < 5 ? totalQuestions : 5;
     final filledSegments = (progress * segmentCount).ceil();
@@ -355,7 +308,7 @@ class _QuizProgressBar extends StatelessWidget {
               height: 4,
               margin: EdgeInsets.only(right: index == segmentCount - 1 ? 0 : 6),
               decoration: BoxDecoration(
-                color: isFilled ? AppColors.amber : PremiumColors.panelSoft,
+                color: isFilled ? colorScheme.tertiary : palette.panelSoft,
                 borderRadius: BorderRadius.circular(99),
               ),
             ),
@@ -373,16 +326,24 @@ class _QuizProgressBar extends StatelessWidget {
 class _QuizQuestionCard extends StatelessWidget {
   final QuizQuestionModel quizData;
   final VocabularyItemModel vocabularyItem;
-  final bool showBurmeseMeaning;
 
   const _QuizQuestionCard({
     required this.quizData,
     required this.vocabularyItem,
-    required this.showBurmeseMeaning,
   });
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
+    final isLight = colorScheme.brightness == Brightness.light;
+    final cardBorder = isLight
+        ? colorScheme.outline.withValues(alpha: 0.28)
+        : palette.border;
+    final badgeBorder = isLight
+        ? colorScheme.primary.withValues(alpha: 0.22)
+        : palette.border;
+
     return RepaintBoundary(
       child: Container(
         width: double.infinity,
@@ -393,86 +354,79 @@ class _QuizQuestionCard extends StatelessWidget {
           kQuestionCardPadding,
         ),
         decoration: BoxDecoration(
-          color: PremiumColors.panelElevated,
+          color: palette.panelElevated,
           borderRadius: BorderRadius.circular(kCardBorderRadius),
-          border: Border.all(color: PremiumColors.border, width: 0.8),
+          border: Border.all(color: cardBorder, width: isLight ? 1.0 : 0.8),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.34),
-              blurRadius: 34,
-              offset: const Offset(0, 18),
+              color: colorScheme.primary.withValues(alpha: 0.05),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
-        child: SizedBox(
-          width: double.infinity,
-          height: 230,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // Hint label
-              Text(
-                'CHOOSE THE CORRECT ANSWER',
-                style: AppTextStyles.eyebrow.copyWith(
-                  color: AppColors.textMutedDark,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.5,
-                  height: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 230),
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // Hint label
+                Text(
+                  'CHOOSE THE CORRECT ANSWER',
+                  style: AppTextStyles.eyebrow.copyWith(
+                    color: palette.textMuted,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.5,
+                    height: 1,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 22),
-              // Japanese word
-              Text(
-                quizData.question,
-                style: AppTheme.japaneseText.copyWith(
-                  fontSize: kQuestionFontSize,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimaryInv,
-                  height: 1.2,
+                const SizedBox(height: 22),
+                // Japanese word
+                Text(
+                  quizData.question,
+                  style: AppTheme.japaneseText.copyWith(
+                    fontSize: kQuestionFontSize,
+                    fontWeight: FontWeight.w800,
+                    color: palette.text,
+                    height: 1.2,
+                  ),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 18),
-              // Meaning badge
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: PremiumColors.ink.withValues(alpha: 0.56),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: PremiumColors.border, width: 0.8),
-                ),
-                child: Column(
-                  children: [
-                    Text(
-                      vocabularyItem.translations.burmese,
-                      style: AppTheme.burmeseText.copyWith(
-                        color: AppColors.textPrimaryInv,
-                        fontSize: 19,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      textAlign: TextAlign.center,
+                const SizedBox(height: 18),
+                // Meaning badge
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: palette.ink.withValues(alpha: 0.56),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: badgeBorder,
+                      width: isLight ? 1.0 : 0.8,
                     ),
-                    if (showBurmeseMeaning) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        vocabularyItem.translations.english,
-                        style: AppTheme.bodyLarge.copyWith(
-                          color: PremiumColors.textMuted,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ],
+                  ),
+                  child: Text(
+                    vocabularyItem.translations.burmese,
+                    style: AppTheme.burmeseText.copyWith(
+                      color: palette.text,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

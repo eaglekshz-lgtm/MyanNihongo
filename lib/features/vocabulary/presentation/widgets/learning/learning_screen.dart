@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:myan_nihongo/core/enums/app_enums.dart';
-import 'package:myan_nihongo/core/theme/app_colors.dart';
 import 'package:myan_nihongo/core/widgets/premium_surface.dart';
 import '../../../../../core/providers/meaning_language_provider.dart';
 import '../../../../../core/widgets/mesh_background.dart';
@@ -9,6 +8,7 @@ import '../../../../../core/widgets/mesh_background.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../data/models/vocabulary_item_model.dart';
 import '../../../data/providers/bookmark_providers.dart';
+import '../../../domain/services/vocabulary_study_flow.dart';
 import 'example_sentences_bottom_sheet.dart';
 import 'swipeable_vocabulary_card.dart';
 import 'vocabulary_progress_header.dart';
@@ -20,9 +20,12 @@ class LearningScreen extends ConsumerStatefulWidget {
   final bool isFinishing;
   final String? level;
   final String? learningMode;
+  final String? studyFlow;
   final AnimationController flipController;
   final Future<void> Function(String text)? onSpeak;
   final VoidCallback onFlipTap;
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
   final VoidCallback onSwipeLeft;
   final VoidCallback onSwipeRight;
 
@@ -34,9 +37,12 @@ class LearningScreen extends ConsumerStatefulWidget {
     required this.isFinishing,
     this.level,
     this.learningMode,
+    this.studyFlow,
     required this.flipController,
     this.onSpeak,
     required this.onFlipTap,
+    this.onPrevious,
+    this.onNext,
     required this.onSwipeLeft,
     required this.onSwipeRight,
   });
@@ -70,6 +76,7 @@ class _LearningScreenState extends ConsumerState<LearningScreen> {
     final effectiveLearningMode =
         widget.learningMode ?? CardStyle.recallMode.code;
     final isRecallMode = effectiveLearningMode == CardStyle.recallMode.code;
+    final isCardStudyFlow = VocabularyStudyFlow.isCards(widget.studyFlow);
     final meaningLanguage = ref.watch(meaningLanguageProvider);
 
     final content = SafeArea(
@@ -92,9 +99,13 @@ class _LearningScreenState extends ConsumerState<LearningScreen> {
           if (isRecallMode) ...[
             _buildRecallUtilityBar(context, currentItem, meaningLanguage),
             const SizedBox(height: 12),
-            _buildRecallChoiceBar(context, cs),
-            const SizedBox(height: 16),
-            _buildActionHint(context),
+            if (isCardStudyFlow)
+              _buildCardNavigationBar(context, cs)
+            else ...[
+              _buildRecallChoiceBar(context, cs),
+              const SizedBox(height: 16),
+              _buildActionHint(context),
+            ],
           ],
           if (!isRecallMode) const SizedBox(height: 24),
         ],
@@ -114,7 +125,7 @@ class _LearningScreenState extends ConsumerState<LearningScreen> {
     return SizedBox(
       height: 58,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 15),
         child: Row(
           children: [
             Expanded(
@@ -153,8 +164,9 @@ class _LearningScreenState extends ConsumerState<LearningScreen> {
   }
 
   Widget _buildRecallChoiceBar(BuildContext context, ColorScheme cs) {
-    const hardColor = AppColors.red;
-    const easyColor = AppColors.greenLight;
+    final palette = context.premiumColors;
+    final hardColor = cs.error;
+    final easyColor = palette.accent;
     final activeChoice = _activeRecallChoice;
 
     return Padding(
@@ -166,7 +178,7 @@ class _LearningScreenState extends ConsumerState<LearningScreen> {
               label: 'Hard',
               icon: Icons.close_rounded,
               color: hardColor,
-              backgroundColor: PremiumColors.panel.withValues(alpha: 0.72),
+              backgroundColor: hardColor.withValues(alpha: 0.08),
               borderColor: hardColor.withValues(alpha: 0.24),
               isActive: activeChoice == _RecallChoice.hard,
               onTap: () => _handleRecallChoice(_RecallChoice.hard),
@@ -178,10 +190,44 @@ class _LearningScreenState extends ConsumerState<LearningScreen> {
               label: 'Easy',
               icon: Icons.check_rounded,
               color: easyColor,
-              backgroundColor: PremiumColors.panel.withValues(alpha: 0.72),
+              backgroundColor: easyColor.withValues(alpha: 0.10),
               borderColor: easyColor.withValues(alpha: 0.30),
               isActive: activeChoice == _RecallChoice.easy,
               onTap: () => _handleRecallChoice(_RecallChoice.easy),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCardNavigationBar(BuildContext context, ColorScheme cs) {
+    final blue = cs.primary;
+    final canGoPrevious = widget.viewingIndex > 0;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Row(
+        children: [
+          Expanded(
+            child: _CardNavigationButton(
+              label: 'Prev',
+              icon: Icons.chevron_left_rounded,
+              color: cs.previousCardText,
+              backgroundColor: cs.previousCardFill,
+              borderColor: cs.previousCardBorder,
+              onTap: canGoPrevious ? widget.onPrevious : null,
+            ),
+          ),
+          const SizedBox(width: 18),
+          Expanded(
+            child: _CardNavigationButton(
+              label: 'Next',
+              icon: Icons.chevron_right_rounded,
+              color: blue,
+              backgroundColor: blue.withValues(alpha: 0.10),
+              borderColor: blue.withValues(alpha: 0.30),
+              onTap: widget.onNext,
             ),
           ),
         ],
@@ -217,7 +263,7 @@ class _LearningScreenState extends ConsumerState<LearningScreen> {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: AppTheme.bodySmall.copyWith(
-          color: PremiumColors.textMuted.withValues(alpha: 0.44),
+          color: context.premiumColors.textMuted.withValues(alpha: 0.44),
           fontSize: 11,
           fontWeight: FontWeight.w900,
           letterSpacing: 1.1,
@@ -243,6 +289,7 @@ class _LearningScreenState extends ConsumerState<LearningScreen> {
         isBookmarked: isBookmarked,
         onFlipTap: widget.onFlipTap,
         onSpeak: widget.onSpeak,
+        swipeEnabled: !VocabularyStudyFlow.isCards(widget.studyFlow),
         onBookmarkToggle: () {
           final notifier = ref.read(bookmarkNotifierProvider.notifier);
           notifier.toggleBookmark(item.id.toString());
@@ -295,27 +342,33 @@ class _RecallUtilityTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final effectiveForeground = PremiumColors.textMuted.withValues(alpha: 0.70);
-    final effectiveSurface = PremiumColors.panel.withValues(alpha: 0.64);
-    final effectiveBorder = PremiumColors.border.withValues(alpha: 0.62);
+    final palette = context.premiumColors;
+    final effectiveForeground = cs.brightness == Brightness.dark
+        ? palette.textMuted.withValues(alpha: 0.70)
+        : palette.textSoft;
+    final effectiveSurface = cs.brightness == Brightness.dark
+        ? palette.panel.withValues(alpha: 0.64)
+        : cs.surface;
+    final effectiveBorder = cs.brightness == Brightness.dark
+        ? palette.border.withValues(alpha: 0.62)
+        : palette.border;
 
     return Material(
-      color: Colors.transparent,
+      color: Theme.of(context).colorScheme.transparent,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(12),
         splashColor: effectiveForeground.withValues(alpha: 0.12),
         highlightColor: effectiveForeground.withValues(alpha: 0.08),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           curve: Curves.easeOutCubic,
-          height: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 12),
           decoration: BoxDecoration(
             color: effectiveSurface,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: effectiveBorder, width: 0.9),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: effectiveBorder, width: 1.1),
             boxShadow: [
               BoxShadow(
                 color: cs.fixedBlack.withValues(alpha: 0.22),
@@ -329,7 +382,7 @@ class _RecallUtilityTab extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, color: effectiveForeground, size: 20),
+              Icon(icon, size: 20),
               const SizedBox(width: 7),
               Flexible(
                 child: Text(
@@ -337,7 +390,6 @@ class _RecallUtilityTab extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.bodySmall.copyWith(
-                    color: effectiveForeground,
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0,
@@ -375,7 +427,7 @@ class _RecallRatingButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.transparent,
+      color: Theme.of(context).colorScheme.transparent,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         onTap: onTap,
@@ -403,6 +455,74 @@ class _RecallRatingButton extends StatelessWidget {
                 label,
                 style: AppTheme.titleMedium.copyWith(
                   color: color,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w400,
+                  letterSpacing: 0,
+                  height: 1,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CardNavigationButton extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final Color color;
+  final Color backgroundColor;
+  final Color borderColor;
+  final VoidCallback? onTap;
+
+  const _CardNavigationButton({
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.backgroundColor,
+    required this.borderColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isEnabled = onTap != null;
+    final effectiveColor = isEnabled ? color : color.withValues(alpha: 0.58);
+    final effectiveBackground = isEnabled
+        ? backgroundColor
+        : backgroundColor.withValues(alpha: 0.08);
+    final effectiveBorder = isEnabled
+        ? borderColor
+        : borderColor.withValues(alpha: 0.36);
+
+    return Material(
+      color: Theme.of(context).colorScheme.transparent,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        splashColor: effectiveColor.withValues(alpha: 0.12),
+        highlightColor: effectiveColor.withValues(alpha: 0.08),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          curve: Curves.easeOutCubic,
+          height: 58,
+          decoration: BoxDecoration(
+            color: effectiveBackground,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: effectiveBorder, width: 1),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: effectiveColor, size: 22),
+              const SizedBox(width: 10),
+              Text(
+                label,
+                style: AppTheme.titleMedium.copyWith(
+                  color: effectiveColor,
                   fontSize: 18,
                   fontWeight: FontWeight.w400,
                   letterSpacing: 0,

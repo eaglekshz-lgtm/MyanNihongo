@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../../../core/enums/app_enums.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/premium_surface.dart';
 
@@ -25,6 +24,7 @@ class JlptLevelSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.premiumColors;
     final selectedIndex = _levels.indexWhere(
       (level) => level.level == selectedLevel,
     );
@@ -34,9 +34,9 @@ class JlptLevelSelector extends StatelessWidget {
       height: 66,
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
-        color: PremiumColors.panel.withValues(alpha: 0.82),
+        color: palette.panel.withValues(alpha: 0.82),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: PremiumColors.border, width: 0.8),
+        border: Border.all(color: palette.border, width: 0.8),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -55,20 +55,19 @@ class JlptLevelSelector extends StatelessWidget {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                      color: AppColors.greenLight.withValues(alpha: 0.34),
+                      color: palette.borderStrong.withValues(alpha: 0.34),
                       width: 0.8,
                     ),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        AppColors.greenLight.withValues(alpha: 0.88),
-                        AppColors.green.withValues(alpha: 0.78),
-                      ],
-                    ),
+                    color: palette.accent,
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.greenLight.withValues(alpha: 0.22),
+                        color: Theme.of(context).colorScheme.shadow.withValues(
+                          alpha:
+                              Theme.of(context).colorScheme.brightness ==
+                                  Brightness.dark
+                              ? 0.22
+                              : 0.08,
+                        ),
                         blurRadius: 16,
                         offset: const Offset(0, 8),
                       ),
@@ -82,15 +81,15 @@ class JlptLevelSelector extends StatelessWidget {
 
                   return Expanded(
                     child: Material(
-                      color: Colors.transparent,
+                      color: Theme.of(context).colorScheme.transparent,
                       borderRadius: BorderRadius.circular(14),
                       child: InkWell(
                         onTap: isSelected
                             ? null
                             : () => onSelected(level.level),
                         borderRadius: BorderRadius.circular(14),
-                        splashColor: AppColors.green.withValues(alpha: 0.10),
-                        highlightColor: AppColors.green.withValues(alpha: 0.04),
+                        splashColor: palette.accent.withValues(alpha: 0.10),
+                        highlightColor: palette.accent.withValues(alpha: 0.04),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
@@ -99,8 +98,8 @@ class JlptLevelSelector extends StatelessWidget {
                               curve: Curves.easeOutCubic,
                               style: AppTheme.titleLarge.copyWith(
                                 color: isSelected
-                                    ? PremiumColors.text
-                                    : PremiumColors.textMuted,
+                                    ? palette.onAccent
+                                    : palette.textMuted,
                                 fontSize: level.level == null ? 14 : 16,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 0,
@@ -118,8 +117,8 @@ class JlptLevelSelector extends StatelessWidget {
                               curve: Curves.easeOutCubic,
                               style: AppTheme.bodySmall.copyWith(
                                 color: isSelected
-                                    ? const Color(0xFFD8F3D4)
-                                    : PremiumColors.textMuted,
+                                    ? palette.onAccent.withValues(alpha: 0.72)
+                                    : palette.textMuted,
                                 fontSize: 10,
                                 fontWeight: FontWeight.w600,
                                 letterSpacing: 0,

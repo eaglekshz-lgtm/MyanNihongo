@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/premium_surface.dart';
@@ -75,6 +74,7 @@ class _QuestionCountSelectorState extends State<QuestionCountSelector> {
   @override
   Widget build(BuildContext context) {
     const sliderMin = 1.0;
+    final palette = context.premiumColors;
     final sliderMax = widget.maxQuestions.toDouble().clamp(
       sliderMin,
       double.infinity,
@@ -85,9 +85,9 @@ class _QuestionCountSelectorState extends State<QuestionCountSelector> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       decoration: BoxDecoration(
-        color: PremiumColors.panel.withValues(alpha: 0.82),
+        color: palette.panel.withValues(alpha: 0.82),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: PremiumColors.border, width: 0.8),
+        border: Border.all(color: palette.border, width: 0.8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -101,7 +101,7 @@ class _QuestionCountSelectorState extends State<QuestionCountSelector> {
                     Text(
                       'Question Count',
                       style: AppTextStyles.titleMedium.copyWith(
-                        color: PremiumColors.text,
+                        color: palette.text,
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0,
@@ -111,7 +111,7 @@ class _QuestionCountSelectorState extends State<QuestionCountSelector> {
                     Text(
                       '${widget.maxQuestions} words available',
                       style: AppTheme.bodySmall.copyWith(
-                        color: PremiumColors.textMuted,
+                        color: palette.textMuted,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0,
@@ -124,7 +124,7 @@ class _QuestionCountSelectorState extends State<QuestionCountSelector> {
                 width: 80,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: PremiumColors.panelElevated,
+                  color: palette.panelElevated,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -136,7 +136,7 @@ class _QuestionCountSelectorState extends State<QuestionCountSelector> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.titleMedium.copyWith(
-                            color: AppColors.textPrimaryInv,
+                            color: palette.text,
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0,
@@ -146,12 +146,9 @@ class _QuestionCountSelectorState extends State<QuestionCountSelector> {
                     ),
                     Container(
                       width: 26,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         border: Border(
-                          left: BorderSide(
-                            color: PremiumColors.border,
-                            width: 0.5,
-                          ),
+                          left: BorderSide(color: palette.border, width: 0.5),
                         ),
                       ),
                       child: Column(
@@ -166,10 +163,10 @@ class _QuestionCountSelectorState extends State<QuestionCountSelector> {
                               ),
                             ),
                           ),
-                          const Divider(
+                          Divider(
                             height: 0.5,
                             thickness: 0.5,
-                            color: AppColors.borderDark,
+                            color: palette.border,
                           ),
                           Expanded(
                             child: _CountArrowButton(
@@ -192,13 +189,13 @@ class _QuestionCountSelectorState extends State<QuestionCountSelector> {
           const SizedBox(height: 16),
           SliderTheme(
             data: SliderTheme.of(context).copyWith(
-              activeTrackColor: AppColors.green,
-              inactiveTrackColor: PremiumColors.panelSoft,
-              thumbColor: Colors.white,
-              overlayColor: AppColors.green.withValues(alpha: 0.12),
-              valueIndicatorColor: PremiumColors.panelElevated,
+              activeTrackColor: palette.accent,
+              inactiveTrackColor: palette.panelSoft,
+              thumbColor: palette.accent,
+              overlayColor: palette.accent.withValues(alpha: 0.12),
+              valueIndicatorColor: palette.panelElevated,
               valueIndicatorTextStyle: AppTheme.bodySmall.copyWith(
-                color: AppColors.textPrimaryInv,
+                color: palette.text,
                 fontWeight: FontWeight.w700,
               ),
               trackHeight: 5,
@@ -246,7 +243,7 @@ class _CountArrowButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.transparent,
+      color: Theme.of(context).colorScheme.transparent,
       child: InkWell(
         onTap: isEnabled ? onTap : null,
         child: Center(
@@ -254,8 +251,8 @@ class _CountArrowButton extends StatelessWidget {
             icon,
             size: 16,
             color: isEnabled
-                ? AppColors.textPrimaryInv
-                : PremiumColors.textMuted,
+                ? context.premiumColors.text
+                : context.premiumColors.textMuted,
           ),
         ),
       ),

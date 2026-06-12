@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/premium_surface.dart';
@@ -25,7 +24,9 @@ class QuizResultScoreCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scoreColor = isPassed ? AppColors.green : AppColors.orange;
+    final colorScheme = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
+    final scoreColor = isPassed ? colorScheme.success : colorScheme.warning;
 
     return AnimatedBuilder(
       animation: animation,
@@ -49,12 +50,12 @@ class QuizResultScoreCircle extends StatelessWidget {
                 height: 140,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: PremiumColors.panelElevated,
+                  color: palette.panelElevated,
                   boxShadow: [
                     BoxShadow(
-                      color: scoreColor.withValues(alpha: 0.18),
-                      blurRadius: 28,
-                      offset: const Offset(0, 8),
+                      color: scoreColor.withValues(alpha: 0.08),
+                      blurRadius: 12,
+                      offset: const Offset(0, 3),
                     ),
                   ],
                 ),
@@ -67,7 +68,7 @@ class QuizResultScoreCircle extends StatelessWidget {
                   painter: _CircularProgressPainter(
                     progress: animation.value * (scorePercentage / 100),
                     color: scoreColor,
-                    trackColor: PremiumColors.panelSoft,
+                    trackColor: palette.panelSoft,
                   ),
                 ),
               ),
@@ -80,7 +81,7 @@ class QuizResultScoreCircle extends StatelessWidget {
                     style: AppTextStyles.headingLarge.copyWith(
                       fontSize: 34,
                       fontWeight: FontWeight.w700,
-                      color: PremiumColors.text,
+                      color: palette.text,
                       letterSpacing: 0,
                       height: 1,
                     ),
@@ -89,7 +90,7 @@ class QuizResultScoreCircle extends StatelessWidget {
                   Text(
                     'Your Score',
                     style: AppTextStyles.bodySmall.copyWith(
-                      color: PremiumColors.textMuted,
+                      color: palette.textMuted,
                       fontWeight: FontWeight.w600,
                       fontSize: 11,
                       letterSpacing: 0,
@@ -127,11 +128,13 @@ class QuizResultMessageCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusColor = isPassed ? AppColors.green : AppColors.orange;
-    final statusBg = isPassed ? AppColors.greenDarkBg : const Color(0xFF2C1F10);
-    final statusBorder = isPassed
-        ? AppColors.greenBorder
-        : AppColors.orange.withValues(alpha: 0.28);
+    final colorScheme = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
+    final statusColor = isPassed ? colorScheme.success : colorScheme.warning;
+    final statusBg = isPassed
+        ? colorScheme.successMuted
+        : colorScheme.warningMuted;
+    final statusBorder = statusColor.withValues(alpha: 0.28);
 
     return FadeTransition(
       opacity: animation,
@@ -167,9 +170,7 @@ class QuizResultMessageCard extends StatelessWidget {
                   child: Text(
                     isPassed ? 'Excellent Work!' : 'Keep Going!',
                     style: AppTextStyles.headingLarge.copyWith(
-                      color: isPassed
-                          ? AppColors.textPrimaryInv
-                          : AppColors.textPrimaryInv,
+                      color: palette.text,
                       fontWeight: FontWeight.w700,
                       fontSize: 20,
                       letterSpacing: 0,
@@ -185,7 +186,7 @@ class QuizResultMessageCard extends StatelessWidget {
                   ? "You've mastered this quiz!"
                   : 'Practice makes perfect!',
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textMutedDark,
+                color: palette.textMuted,
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
                 letterSpacing: 0,
@@ -197,7 +198,7 @@ class QuizResultMessageCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
               decoration: BoxDecoration(
-                color: PremiumColors.ink.withValues(alpha: 0.56),
+                color: palette.ink.withValues(alpha: 0.56),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: statusColor.withValues(alpha: 0.28),
@@ -226,7 +227,7 @@ class QuizResultMessageCard extends StatelessWidget {
                   Text(
                     'correct',
                     style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textMutedDark,
+                      color: palette.textMuted,
                       fontWeight: FontWeight.w500,
                       fontSize: 13,
                       letterSpacing: 0,
@@ -253,6 +254,9 @@ class QuizResultInsightsHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
+
     return FadeTransition(
       opacity: animation,
       child: Row(
@@ -260,9 +264,9 @@ class QuizResultInsightsHeader extends StatelessWidget {
           Expanded(
             child: Container(
               height: 0.5,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [Colors.transparent, PremiumColors.border],
+                  colors: [colorScheme.transparent, palette.border],
                 ),
               ),
             ),
@@ -271,16 +275,16 @@ class QuizResultInsightsHeader extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.analytics_outlined,
                   size: 16,
-                  color: PremiumColors.textMuted,
+                  color: palette.textMuted,
                 ),
                 const SizedBox(width: 6),
                 Text(
                   'Performance Insights',
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: PremiumColors.textMuted,
+                    color: palette.textMuted,
                     fontWeight: FontWeight.w600,
                     fontSize: 12,
                     letterSpacing: 0,
@@ -292,9 +296,9 @@ class QuizResultInsightsHeader extends StatelessWidget {
           Expanded(
             child: Container(
               height: 0.5,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [PremiumColors.border, Colors.transparent],
+                  colors: [palette.border, colorScheme.transparent],
                 ),
               ),
             ),
@@ -325,7 +329,8 @@ class QuizResultStatistics extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusColor = isPassed ? AppColors.green : AppColors.orange;
+    final colorScheme = Theme.of(context).colorScheme;
+    final statusColor = isPassed ? colorScheme.success : colorScheme.warning;
 
     return FadeTransition(
       opacity: animation,
@@ -337,7 +342,7 @@ class QuizResultStatistics extends StatelessWidget {
               icon: Icons.school_rounded,
               label: 'Difficulty Level',
               value: level!.toUpperCase(),
-              accentColor: AppColors.amber,
+              accentColor: colorScheme.tertiary,
             ),
             const SizedBox(height: 10),
           ],
@@ -380,6 +385,8 @@ class QuizResultStatisticCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+
     return TweenAnimationBuilder<double>(
       duration: const Duration(milliseconds: 350),
       tween: Tween(begin: 0.92, end: 1.0),
@@ -390,9 +397,9 @@ class QuizResultStatisticCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: PremiumColors.panel.withValues(alpha: 0.86),
+          color: palette.panel.withValues(alpha: 0.86),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: PremiumColors.border, width: 0.8),
+          border: Border.all(color: palette.border, width: 0.8),
         ),
         child: Row(
           children: [
@@ -417,7 +424,7 @@ class QuizResultStatisticCard extends StatelessWidget {
                   Text(
                     label,
                     style: AppTextStyles.bodySmall.copyWith(
-                      color: PremiumColors.textMuted,
+                      color: palette.textMuted,
                       fontWeight: FontWeight.w600,
                       fontSize: 12,
                       letterSpacing: 0,
@@ -427,7 +434,7 @@ class QuizResultStatisticCard extends StatelessWidget {
                   Text(
                     value,
                     style: AppTextStyles.titleMedium.copyWith(
-                      color: PremiumColors.text,
+                      color: palette.text,
                       fontWeight: FontWeight.w700,
                       fontSize: 18,
                       letterSpacing: 0,
@@ -461,13 +468,13 @@ class QuizResultActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      decoration: const BoxDecoration(
-        color: PremiumColors.ink,
-        border: Border(
-          top: BorderSide(color: PremiumColors.border, width: 0.8),
-        ),
+      decoration: BoxDecoration(
+        color: palette.ink,
+        border: Border(top: BorderSide(color: palette.border, width: 0.8)),
       ),
       child: SafeArea(
         top: false,
@@ -513,9 +520,11 @@ class _ResultActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = isPrimary ? AppColors.greenLight : PremiumColors.panelSoft;
-    final fg = isPrimary ? PremiumColors.text : PremiumColors.textSoft;
-    final borderColor = isPrimary ? AppColors.greenLight : PremiumColors.border;
+    final colorScheme = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
+    final bg = isPrimary ? colorScheme.success : palette.panelSoft;
+    final fg = isPrimary ? colorScheme.onTertiary : palette.textSoft;
+    final borderColor = isPrimary ? colorScheme.success : palette.border;
 
     return SizedBox(
       width: double.infinity,
@@ -580,7 +589,7 @@ class _CelebrationBadge extends StatelessWidget {
                 color: color,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: PremiumColors.panelElevated,
+                  color: context.premiumColors.panelElevated,
                   width: 2,
                 ),
                 boxShadow: [
@@ -591,9 +600,9 @@ class _CelebrationBadge extends StatelessWidget {
                   ),
                 ],
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.emoji_events_rounded,
-                color: PremiumColors.ink,
+                color: context.premiumColors.ink,
                 size: 18,
               ),
             ),

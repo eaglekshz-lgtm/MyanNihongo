@@ -1,12 +1,9 @@
-import 'dart:ui';
-
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
 import '../../../../core/routes/route_names.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../core/widgets/premium_surface.dart';
@@ -160,28 +157,37 @@ class _SrsDueReviewPageState extends ConsumerState<SrsDueReviewPage>
     final dueAsync = ref.watch(srsDueVocabularyProvider);
 
     return Scaffold(
-      backgroundColor: PremiumColors.ink,
-      body: Theme(
-        data: AppTheme.premiumTheme,
-        child: PremiumAtmosphere(
-          child: Stack(
-            children: [
-              SafeArea(
-                child: Column(
-                  children: [
-                    _ReviewStudyAppBar(
-                      title: 'Due Review',
-                      subtitle: 'SRS recall session',
-                      onBack: () => Navigator.of(context).pop(),
-                      onRefresh: _restartWithFreshDueWords,
-                    ),
-                    Expanded(child: _buildBody(dueAsync)),
-                  ],
-                ),
+      backgroundColor: context.premiumColors.ink,
+      appBar: AppBar(
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Due Review'),
+            Text(
+              'SRS RECALL SESSION',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
               ),
-              Positioned.fill(child: _buildFlashOverlay()),
-            ],
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded),
+            tooltip: 'Refresh due words',
+            onPressed: _restartWithFreshDueWords,
           ),
+        ],
+      ),
+      body: PremiumAtmosphere(
+        child: Stack(
+          children: [
+            SafeArea(
+              child: Column(children: [Expanded(child: _buildBody(dueAsync))]),
+            ),
+            Positioned.fill(child: _buildFlashOverlay()),
+          ],
         ),
       ),
     );
@@ -199,8 +205,10 @@ class _SrsDueReviewPageState extends ConsumerState<SrsDueReviewPage>
         _sessionVocabulary = vocabulary;
         return _buildReviewContent(vocabulary);
       },
-      loading: () => const Center(
-        child: CircularProgressIndicator(color: AppColors.greenLight),
+      loading: () => Center(
+        child: CircularProgressIndicator(
+          color: Theme.of(context).colorScheme.success,
+        ),
       ),
       error: (error, _) => _ReviewMessage(message: 'Error: $error'),
     );
@@ -308,12 +316,15 @@ class _NoDueWordsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
         child: PremiumPanel(
-          color: PremiumColors.panel.withValues(alpha: 0.80),
-          borderColor: PremiumColors.border,
+          color: palette.panel.withValues(alpha: 0.80),
+          borderColor: palette.border,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -321,16 +332,16 @@ class _NoDueWordsView extends StatelessWidget {
                 width: 76,
                 height: 76,
                 decoration: BoxDecoration(
-                  color: AppColors.greenLight.withValues(alpha: 0.14),
+                  color: colorScheme.success.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(
-                    color: AppColors.greenLight.withValues(alpha: 0.24),
+                    color: colorScheme.success.withValues(alpha: 0.24),
                     width: 0.8,
                   ),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.check_rounded,
-                  color: AppColors.greenLight,
+                  color: colorScheme.success,
                   size: 42,
                 ),
               ),
@@ -338,7 +349,7 @@ class _NoDueWordsView extends StatelessWidget {
               Text(
                 'All caught up',
                 style: AppTheme.headlineMedium.copyWith(
-                  color: PremiumColors.text,
+                  color: palette.text,
                   fontWeight: FontWeight.w900,
                 ),
                 textAlign: TextAlign.center,
@@ -347,7 +358,7 @@ class _NoDueWordsView extends StatelessWidget {
               Text(
                 'No vocabulary is due right now. Learn a new set or come back later for review.',
                 style: AppTheme.bodyLarge.copyWith(
-                  color: PremiumColors.textMuted,
+                  color: palette.textMuted,
                   height: 1.45,
                   fontWeight: FontWeight.w600,
                 ),
@@ -371,129 +382,6 @@ class _NoDueWordsView extends StatelessWidget {
   }
 }
 
-class _ReviewStudyAppBar extends StatelessWidget {
-  const _ReviewStudyAppBar({
-    required this.title,
-    required this.subtitle,
-    required this.onBack,
-    required this.onRefresh,
-  });
-
-  final String title;
-  final String subtitle;
-  final VoidCallback onBack;
-  final VoidCallback onRefresh;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(22),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: Container(
-            height: 64,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            decoration: BoxDecoration(
-              color: PremiumColors.panel.withValues(alpha: 0.70),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(
-                color: AppColors.surfaceWhite.withValues(alpha: 0.08),
-                width: 0.8,
-              ),
-            ),
-            child: Row(
-              children: [
-                _ReviewChromeButton(
-                  icon: Icons.chevron_left_rounded,
-                  tooltip: 'Back',
-                  onTap: onBack,
-                ),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: AppTheme.titleLarge.copyWith(
-                          color: PremiumColors.text,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0,
-                          height: 1,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        subtitle.toUpperCase(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: AppTheme.bodySmall.copyWith(
-                          color: PremiumColors.textMuted,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.8,
-                          height: 1,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                _ReviewChromeButton(
-                  icon: Icons.refresh_rounded,
-                  tooltip: 'Refresh due words',
-                  onTap: onRefresh,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ReviewChromeButton extends StatelessWidget {
-  const _ReviewChromeButton({
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: PremiumColors.panelSoft.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: PremiumColors.border, width: 0.8),
-            ),
-            child: Icon(icon, color: PremiumColors.text, size: 24),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _ReviewMessage extends StatelessWidget {
   const _ReviewMessage({required this.message});
 
@@ -501,18 +389,20 @@ class _ReviewMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
         child: PremiumPanel(
           shadow: false,
-          color: PremiumColors.panel.withValues(alpha: 0.76),
-          borderColor: PremiumColors.border,
+          color: palette.panel.withValues(alpha: 0.76),
+          borderColor: palette.border,
           child: Text(
             message,
             textAlign: TextAlign.center,
             style: AppTheme.bodyMedium.copyWith(
-              color: PremiumColors.textSoft,
+              color: palette.textSoft,
               fontWeight: FontWeight.w700,
             ),
           ),

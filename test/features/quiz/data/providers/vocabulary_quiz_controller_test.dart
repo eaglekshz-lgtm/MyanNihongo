@@ -22,6 +22,15 @@ const config = VocabularyQuizConfig(
   quizType: kKanjiToHiraganaQuizType,
 );
 
+const rangedConfig = VocabularyQuizConfig(
+  level: 'N5',
+  numberOfQuestions: 2,
+  showBurmeseMeaning: false,
+  quizType: kKanjiToHiraganaQuizType,
+  startIndex: 20,
+  batchSize: 2,
+);
+
 void main() {
   group('VocabularyQuizController', () {
     test('loads valid questions and toggles meaning language', () async {
@@ -42,6 +51,32 @@ void main() {
           .value!;
 
       expect(updated.showBurmeseMeaning, isTrue);
+    });
+
+    test('loads set-scoped quiz questions from the vocabulary range', () async {
+      final rangeVocabulary = [
+        _vocabularyItem(
+          id: 3,
+          word: '友達',
+          reading: 'ともだち',
+          correctAnswer: 'ともだち',
+        ),
+        _vocabularyItem(id: 4, word: '本', reading: 'ほん', correctAnswer: 'ほん'),
+      ];
+      final container = _createContainer(
+        vocabulary: const [],
+        rangeVocabulary: rangeVocabulary,
+        targetConfig: rangedConfig,
+      );
+      addTearDown(container.dispose);
+
+      final state = await _readLoaded(container, rangedConfig);
+
+      expect(state.questions, hasLength(2));
+      expect(
+        state.questions.map((question) => question.item.id),
+        unorderedEquals([3, 4]),
+      );
     });
 
     test('selectAnswer scores once and saves progress plus easy SRS', () async {
@@ -140,8 +175,11 @@ void main() {
   });
 }
 
-Future<VocabularyQuizState> _readLoaded(ProviderContainer container) async {
-  final provider = vocabularyQuizControllerProvider(config);
+Future<VocabularyQuizState> _readLoaded(
+  ProviderContainer container, [
+  VocabularyQuizConfig targetConfig = config,
+]) async {
+  final provider = vocabularyQuizControllerProvider(targetConfig);
   final current = container.read(provider);
   if (current.hasValue) return current.value!;
 
@@ -167,23 +205,38 @@ Future<VocabularyQuizState> _readLoaded(ProviderContainer container) async {
 
 ProviderContainer _createContainer({
   required List<VocabularyItemModel> vocabulary,
+  List<VocabularyItemModel>? rangeVocabulary,
+  VocabularyQuizConfig targetConfig = config,
   _FakeVocabularyRepository? repository,
   _FakeSrsProgressRepository? srsRepository,
 }) {
-  return ProviderContainer(
-    overrides: [
+  final overrides = [
+    vocabularyRepositoryProvider.overrideWithValue(
+      repository ?? _FakeVocabularyRepository(),
+    ),
+    srsProgressRepositoryProvider.overrideWithValue(
+      srsRepository ?? _FakeSrsProgressRepository(),
+    ),
+  ];
+
+  if (targetConfig.hasRange) {
+    overrides.add(
+      vocabularyRangeProvider((
+        level: targetConfig.level,
+        offset: targetConfig.startIndex!,
+        limit: targetConfig.batchSize!,
+      )).overrideWith((ref) async => rangeVocabulary ?? vocabulary),
+    );
+  } else {
+    overrides.add(
       quizVocabularyProvider((
-        level: config.level,
-        limit: config.numberOfQuestions * 3,
+        level: targetConfig.level,
+        limit: targetConfig.numberOfQuestions * 3,
       )).overrideWith((ref) async => vocabulary),
-      vocabularyRepositoryProvider.overrideWithValue(
-        repository ?? _FakeVocabularyRepository(),
-      ),
-      srsProgressRepositoryProvider.overrideWithValue(
-        srsRepository ?? _FakeSrsProgressRepository(),
-      ),
-    ],
-  );
+    );
+  }
+
+  return ProviderContainer(overrides: overrides);
 }
 
 List<VocabularyItemModel> _vocabularyItems() {

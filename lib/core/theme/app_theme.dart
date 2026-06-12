@@ -19,26 +19,24 @@ class AppTheme {
   // LIGHT THEME — raw palette values
   // ============================================================
 
-  // Primary brand blue. Used by ColorScheme.primary for main actions, selected
-  // states, progress fills, focused borders, and prominent vocabulary/quiz
-  // affordances. This exact shade preserves the current light-mode identity.
-  static const Color primaryColor = Color(0xFF1D4ED8);
+  // Primary learner blue. Used for main actions, selected states, progress
+  // fills, focused borders, and prominent vocabulary/quiz affordances.
+  static const Color primaryColor = AppColors.educationBlue;
 
-  // Positive green. Used for correct answers, completed states, success
-  // snackbars, streak wins, and success semantic extension colors.
-  static const Color successColor = Color(0xFF4CAF50);
+  // Positive/accomplishment states use the learner blue family so progress,
+  // resume, and study encouragement stay inside the brand palette.
+  static const Color successColor = AppColors.successGreen;
 
   // Destructive red. Used by ColorScheme.error for incorrect answers,
   // validation errors, destructive actions, and error feedback.
-  static const Color errorColor = Color(0xFFF44336);
+  static const Color errorColor = AppColors.errorRed;
 
-  // Warning amber. Used by ColorScheme.tertiary for caution states, warm
-  // attention panels, and warning semantic extension colors.
-  static const Color warningColor = Color(0xFFFF9800);
+  // Warning amber. Used for caution states and warm attention panels.
+  static const Color warningColor = AppColors.warningAmber;
 
-  // Informational blue. Used by informational badges/notices and older learning
-  // card gradients where the color should not imply a primary action.
-  static const Color infoColor = Color(0xFF2196F3);
+  // Informational accent used by notices and older learning card treatments
+  // where the color should not imply a primary action.
+  static const Color infoColor = AppColors.educationBlue;
 
   // ============================================================
   // DARK THEME — raw palette values
@@ -46,19 +44,19 @@ class AppTheme {
 
   // Dark scaffold black. Used by ColorScheme lowest containers, the dark
   // scaffold, fixed black, modal scrims, and high-contrast dark backgrounds.
-  static const Color darkBackground = Color(0xFF000000);
+  static const Color darkBackground = Color(0xFF0E1116);
 
   // Dark base surface. Used by ColorScheme.surface for cards, inputs, dialogs,
   // navigation, and most raised content over the black scaffold.
-  static const Color darkSurface = Color(0xFF121212);
+  static const Color darkSurface = Color(0xFF161B23);
 
   // First dark elevation. Used by surfaceContainerHigh and dark card gradients
   // for panels that need visible depth without becoming grey.
-  static const Color darkSurfaceEl1 = Color(0xFF1C1C1E);
+  static const Color darkSurfaceEl1 = Color(0xFF1B222D);
 
   // Second dark elevation. Used by surfaceContainerHighest for inner panels,
   // progress tracks, selected surfaces, and nested dark fills.
-  static const Color darkSurfaceEl2 = Color(0xFF2C2C2E);
+  static const Color darkSurfaceEl2 = Color(0xFF222B38);
 
   // Dark primary text. Used by ColorScheme.onSurface for headings, body text,
   // icons, and high-emphasis content on charcoal surfaces.
@@ -66,71 +64,69 @@ class AppTheme {
 
   // Dark secondary text. Used by onSurfaceVariant for metadata, inactive
   // states, hint-adjacent text, and lower-emphasis icons.
-  static const Color darkTextSecondary = Color(0xFF8E8E93);
+  static const Color darkTextSecondary = Color(0xFFB3B3B3);
 
   // Dark tertiary text. Used by dark input hints where the existing UI wants a
   // quieter grey than onSurfaceVariant.
-  static const Color darkTextTertiary = Color(0xFF636366);
+  static const Color darkTextTertiary = Color(0xFF737373);
 
-  // Dark primary blue. Used by ColorScheme.primary for main actions, progress,
+  // Dark primary learner blue. Used by ColorScheme.primary for main actions, progress,
   // selected controls, and active learning accents in dark mode.
-  static const Color darkPrimary = Color(0xFF5A9DFF);
+  static const Color darkPrimary = AppColors.educationBlue;
 
   // Muted dark primary container. Used by primaryContainer for active/selected
   // dark surfaces that should read blue without becoming luminous.
-  static const Color darkPrimaryMuted = Color(0xFF112A4F);
+  static const Color darkPrimaryMuted = AppColors.educationBlueMuted;
 
-  // Dark secondary purple. Used by ColorScheme.secondary for bookmark,
-  // floating-action, and secondary emphasis moments in dark mode.
-  static const Color darkSecondary = Color(0xFFBF5AF2);
+  // Dark secondary sky accent. Used for secondary emphasis moments.
+  static const Color darkSecondary = AppColors.educationBlueLight;
 
-  // Dark tertiary amber. Used by ColorScheme.tertiary for warnings and warm
-  // accents that must remain vivid on black and charcoal surfaces.
-  static const Color darkTertiary = Color(0xFFFF9F0A);
+  // Dark tertiary amber highlight for progress warmth and study momentum.
+  static const Color darkTertiary = AppColors.warningAmber;
 
-  // Dark success green. Used by success semantic colors and correct/completed
-  // states so positive feedback stays legible on dark surfaces.
-  static const Color darkSuccess = Color(0xFF32D74B);
+  // Dark success/accomplishment blue. Used by success semantic colors and
+  // completed states so positive feedback stays brand-aligned on dark surfaces.
+  static const Color darkSuccess = AppColors.successGreenDark;
 
   // Dark muted success fill. Used by low-emphasis success containers and
   // correct-answer backgrounds in dark mode.
-  static const Color darkSuccessMuted = Color(0xFF0A3614);
+  static const Color darkSuccessMuted = Color(0xFF0F2A5F);
 
   // Dark error red. Used by ColorScheme.error for destructive and incorrect
   // states in dark mode.
-  static const Color darkError = Color(0xFFFF453A);
+  static const Color darkError = AppColors.errorRedDark;
 
   // Dark muted error fill. Used by errorContainer and low-emphasis incorrect
   // answer surfaces in dark mode.
-  static const Color darkErrorMuted = Color(0xFF40110F);
+  static const Color darkErrorMuted = Color(0xFF450A0A);
 
   // Dark warning amber. Used by warning semantic colors and matches tertiary so
   // caution states stay consistent with Material's warm accent role.
-  static const Color darkWarning = Color(0xFFFF9F0A);
+  static const Color darkWarning = AppColors.warningAmber;
 
   // Dark muted warning fill. Used by low-emphasis caution panels and warning
   // backgrounds in dark mode.
-  static const Color darkWarningMuted = Color(0xFF402802);
+  static const Color darkWarningMuted = Color(0xFF451A03);
 
-  // Dark informational cyan. Used by info semantic colors where an informational
-  // state needs to remain separate from primary action blue.
-  static const Color darkInfo = Color(0xFF64D2FF);
+  // Dark informational sky blue. Used by info semantic colors where an
+  // informational state needs to remain separate from primary action blue.
+  static const Color darkInfo = AppColors.educationBlueLight;
 
   // Deep secondary container. Used by ColorScheme.secondaryContainer for muted
   // secondary surfaces where a full purple fill would be too strong.
-  static const Color _darkSecondaryContainer = Color(0xFF3D1F17);
+  static const Color _darkSecondaryContainer = Color(0xFF1E335F);
 
   // Deep tertiary container. Used by ColorScheme.tertiaryContainer for muted
   // warm/purple supporting surfaces in dark mode.
-  static const Color _darkTertiaryContainer = Color(0xFF2D1F45);
+  static const Color _darkTertiaryContainer = Color(0xFF3B2A11);
 
   // Strong dark outline. Used by ColorScheme.outline for input, chip, and
   // component borders that need a clear visible edge.
-  static const Color _darkOutline = Color(0xFF30363D);
+  static const Color _darkOutline = Color(0xFF2C3448);
 
   // Subtle dark outline. Used by outlineVariant for separators and low-emphasis
   // card borders.
-  static const Color _darkOutlineVariant = Color(0xFF21262D);
+  static const Color _darkOutlineVariant = Color(0xFF232B3A);
 
   // ============================================================
   // TEXT STYLES — Inter with Noto Sans JP for Japanese text
@@ -248,11 +244,11 @@ class AppTheme {
           onError: AppColors.textPrimaryInv,
           errorContainer: AppColors.redTint,
           onErrorContainer: AppColors.red,
-          surface: AppColors.surfaceLight,
+          surface: AppColors.surfaceWhite,
           onSurface: AppColors.textPrimary,
-          surfaceContainerHighest: AppColors.pageBg,
-          surfaceContainerHigh: AppColors.surfaceLight,
-          surfaceContainer: AppColors.surfaceLight,
+          surfaceContainerHighest: AppColors.surfaceLight,
+          surfaceContainerHigh: AppColors.surfaceWhite,
+          surfaceContainer: AppColors.surfaceWhite,
           surfaceContainerLow: AppColors.pageBg,
           surfaceContainerLowest: AppColors.pageBg,
           onSurfaceVariant: AppColors.textSecondary,
@@ -281,12 +277,15 @@ class AppTheme {
       appBarTheme: AppBarTheme(
         elevation: 0,
         centerTitle: true,
-        backgroundColor: AppColors.pageBg,
-        foregroundColor: AppColors.textTertiary,
+        backgroundColor: AppColors.surfaceWhite,
+        foregroundColor: AppColors.textPrimary,
         surfaceTintColor: Colors.transparent,
         shadowColor: Colors.transparent,
-        iconTheme: const IconThemeData(color: AppColors.textTertiary),
-        titleTextStyle: AppTextStyles.titleMedium,
+        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+        titleTextStyle: AppTextStyles.titleMedium.copyWith(
+          color: AppColors.textPrimary,
+          fontWeight: FontWeight.w700,
+        ),
       ),
       cardTheme: CardThemeData(
         elevation: 0,
@@ -295,7 +294,7 @@ class AppTheme {
           borderRadius: BorderRadius.circular(18),
           side: const BorderSide(color: AppColors.borderLight, width: 0.5),
         ),
-        color: AppColors.surfaceLight,
+        color: AppColors.surfaceWhite,
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -330,7 +329,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surfaceLight,
+        fillColor: AppColors.surfaceWhite,
         hintStyle: AppTextStyles.bodySmall,
         labelStyle: AppTextStyles.bodySmall,
         border: OutlineInputBorder(
@@ -383,9 +382,9 @@ class AppTheme {
   }
 
   // ============================================================
-  // PREMIUM SURFACE THEME — scoped to intentionally dark study surfaces
+  // PREMIUM SURFACE THEME — scoped study surfaces
   // ============================================================
-  static const ColorScheme _darkColorScheme = ColorScheme(
+  static const ColorScheme _premiumColorScheme = ColorScheme(
     brightness: Brightness.dark,
 
     // primary is the vivid dark-mode blue used for main actions, progress,
@@ -394,10 +393,7 @@ class AppTheme {
     // and charcoal surfaces.
     primary: darkPrimary,
 
-    // onPrimary is pure black because filled dark-mode primary controls use
-    // bright blue backgrounds; black text/icons preserve the original high
-    // contrast treatment.
-    onPrimary: darkBackground,
+    onPrimary: AppColors.textPrimary,
 
     // primaryContainer is the deep muted blue used behind selected or active
     // primary content in dark mode. It keeps highlights visible without
@@ -414,9 +410,7 @@ class AppTheme {
     // with the main blue action language.
     secondary: darkSecondary,
 
-    // onSecondary is black because purple filled controls in this dark theme
-    // are bright enough to carry dark text/icons cleanly.
-    onSecondary: darkBackground,
+    onSecondary: AppColors.textPrimaryInv,
 
     // secondaryContainer is a deep warm container retained from the existing
     // dark palette. It is used for muted secondary surfaces where a full
@@ -432,8 +426,7 @@ class AppTheme {
     // the brand action blue nor the secondary purple.
     tertiary: darkTertiary,
 
-    // onTertiary is black for text/icons placed directly on amber fills.
-    onTertiary: darkBackground,
+    onTertiary: AppColors.textPrimaryInv,
 
     // tertiaryContainer is the existing deep purple-tinted container used for
     // low-emphasis tertiary surfaces in dark mode. Keeping this value avoids
@@ -449,9 +442,7 @@ class AppTheme {
     // red so it remains legible on black surfaces.
     error: darkError,
 
-    // onError is black because the dark-mode error fill is bright enough to
-    // support dark text/icons while matching the existing filled-state style.
-    onError: darkBackground,
+    onError: AppColors.textPrimaryInv,
 
     // errorContainer is the deep red muted background used for incorrect answer
     // fills and low-emphasis error panels.
@@ -460,12 +451,11 @@ class AppTheme {
     // onErrorContainer is vivid red for text/icons on muted error surfaces.
     onErrorContainer: darkError,
 
-    // surface is the base charcoal surface used by cards, dialogs, inputs,
-    // bottom navigation, list tiles, and most raised content. It is distinct
-    // from the pure black scaffold to preserve the existing OLED-like depth.
+    // surface is the solid warm panel used by cards, dialogs, inputs,
+    // bottom navigation, list tiles, and most raised content.
     surface: darkSurface,
 
-    // onSurface is pure white for primary text and icons on dark surfaces.
+    // onSurface is the charcoal text color for primary text and icons.
     onSurface: darkTextPrimary,
 
     // surfaceContainerHighest is the nested elevated container color used for
@@ -479,10 +469,8 @@ class AppTheme {
     // surfaceContainer is the normal dark card/input surface.
     surfaceContainer: darkSurface,
 
-    // surfaceContainerLow and surfaceContainerLowest are pure black because the
-    // scaffold and lowest layers intentionally use an OLED-style base.
-    surfaceContainerLow: darkBackground,
-    surfaceContainerLowest: darkBackground,
+    surfaceContainerLow: Color(0xFF111111),
+    surfaceContainerLowest: AppColors.pageBg,
 
     // onSurfaceVariant is the cool grey used for secondary text, hint labels,
     // inactive navigation items, supporting copy, and default icons.
@@ -496,23 +484,239 @@ class AppTheme {
     // separators where the UI needs depth without a high-contrast stroke.
     outlineVariant: _darkOutlineVariant,
 
-    // shadow and scrim use the theme-owned fixed black to preserve the existing
-    // dark overlay, modal barrier, and shadow behavior.
-    shadow: darkBackground,
-    scrim: darkBackground,
+    shadow: AppColors.pageBg,
+    scrim: AppColors.pageBg,
 
-    // inverseSurface/onInverseSurface support inverted components such as
-    // snackbars. White on black mirrors the existing high-contrast dark mode.
-    inverseSurface: darkTextPrimary,
-    onInverseSurface: darkBackground,
+    inverseSurface: AppColors.surfaceDark,
+    onInverseSurface: AppColors.textPrimaryInv,
 
-    // inversePrimary is the original light-mode primary blue, giving inverse
-    // surfaces a stable brand color if Material components request it.
-    inversePrimary: primaryColor,
+    inversePrimary: AppColors.educationBlueLight,
   );
 
+  static const ColorScheme _premiumLightColorScheme = ColorScheme(
+    brightness: Brightness.light,
+    // ── Primary: cobalt blue — actions, selected states, progress fills ──────
+    primary: AppColors.educationBlue,
+    onPrimary: Color(0xFFFFFFFF),
+    primaryContainer: AppColors.educationBlueSoft,
+    onPrimaryContainer: Color(0xFF2148B8),
+    // ── Secondary: softer periwinkle blue for supporting affordances ─────────
+    secondary: AppColors.educationBlueLight,
+    onSecondary: Color(0xFFFFFFFF),
+    secondaryContainer: Color(0xFFEEF3FF),
+    onSecondaryContainer: Color(0xFF3150A7),
+    // ── Tertiary: warm amber — streak and progress signals only ─────────────
+    tertiary: AppColors.warningAmber,
+    onTertiary: Color(0xFFFFFFFF),
+    tertiaryContainer: Color(0xFFFFF4E0),
+    onTertiaryContainer: Color(0xFF7A5118),
+    // ── Error ───────────────────────────────────────────────────────────────
+    error: AppColors.errorRed,
+    onError: Color(0xFFFFFFFF),
+    errorContainer: Color(0xFFFFEEF0),
+    onErrorContainer: Color(0xFFE7354B),
+    // ── Warm off-white surface stack ─────────────────────────────────────────
+    surface: AppColors.warmSurface,
+    onSurface: Color(0xFF1C1916),
+    surfaceContainerHighest: AppColors.warmContainer,
+    surfaceContainerHigh: AppColors.warmSurfaceHigh,
+    surfaceContainer: AppColors.warmSurface,
+    surfaceContainerLow: AppColors.warmScaffold,
+    surfaceContainerLowest: AppColors.warmScaffold,
+    onSurfaceVariant: AppColors.warmTextSecondary,
+    outline: AppColors.warmBorder,
+    outlineVariant: AppColors.warmBorderVariant,
+    shadow: Color(0xFF1C1916),
+    scrim: Color(0xFF1C1916),
+    inverseSurface: Color(0xFF1C1916),
+    onInverseSurface: Color(0xFFF5F3EF),
+    inversePrimary: AppColors.educationBlueLight,
+  );
+
+  static ThemeData get premiumLightTheme {
+    const colorScheme = _premiumLightColorScheme;
+
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: colorScheme,
+      extensions: const [AppThemeColors.light],
+      splashColor: colorScheme.primary.withValues(alpha: 0.08),
+      highlightColor: colorScheme.primary.withValues(alpha: 0.04),
+      scaffoldBackgroundColor: AppColors.warmScaffold,
+      textTheme: _interTextTheme(ThemeData.light().textTheme).apply(
+        bodyColor: colorScheme.onSurface,
+        displayColor: colorScheme.onSurface,
+      ),
+      appBarTheme: AppBarTheme(
+        elevation: 0,
+        centerTitle: true,
+        backgroundColor: colorScheme.surfaceContainerLowest,
+        foregroundColor: colorScheme.onSurface,
+        surfaceTintColor: colorScheme.transparent,
+        shadowColor: colorScheme.transparent,
+        titleTextStyle: titleLarge.copyWith(
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+          color: colorScheme.onSurface,
+        ),
+        iconTheme: IconThemeData(color: colorScheme.onSurface),
+      ),
+      cardTheme: CardThemeData(
+        elevation: 1,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: colorScheme.outlineVariant, width: 1),
+        ),
+        color: colorScheme.surface,
+        surfaceTintColor: colorScheme.transparent,
+        shadowColor: colorScheme.shadow.withValues(alpha: 0.08),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          elevation: 1,
+          backgroundColor: colorScheme.primary,
+          foregroundColor: colorScheme.onPrimary,
+          shadowColor: colorScheme.primary.withValues(alpha: 0.18),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: titleMedium.copyWith(fontSize: 16),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: colorScheme.primary,
+          side: BorderSide(color: colorScheme.outline, width: 1.2),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: titleMedium.copyWith(fontSize: 16),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: colorScheme.primary,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+          textStyle: labelLarge,
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: colorScheme.surface,
+        hintStyle: TextStyle(color: colorScheme.onSurfaceVariant),
+        labelStyle: TextStyle(color: colorScheme.onSurfaceVariant),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: colorScheme.outline, width: 1),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: colorScheme.outline, width: 1),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: colorScheme.primary, width: 1.5),
+        ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 16,
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: colorScheme.inverseSurface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        contentTextStyle: bodyMedium.copyWith(
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+          color: colorScheme.onInverseSurface,
+        ),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: colorScheme.primary,
+        linearTrackColor: colorScheme.surfaceContainerHighest,
+      ),
+      dividerTheme: DividerThemeData(
+        color: colorScheme.outlineVariant,
+        thickness: 1,
+      ),
+      listTileTheme: ListTileThemeData(
+        tileColor: colorScheme.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        textColor: colorScheme.onSurface,
+        iconColor: colorScheme.onSurfaceVariant,
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: colorScheme.surfaceContainerHigh,
+        selectedColor: colorScheme.primary.withValues(alpha: 0.08),
+        labelStyle: bodyMedium.copyWith(color: colorScheme.onSurface),
+        secondaryLabelStyle: bodyMedium.copyWith(color: colorScheme.primary),
+        side: BorderSide(color: colorScheme.outline),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+      bottomNavigationBarTheme: BottomNavigationBarThemeData(
+        backgroundColor: colorScheme.surface,
+        selectedItemColor: colorScheme.primary,
+        unselectedItemColor: colorScheme.onSurfaceVariant,
+        type: BottomNavigationBarType.fixed,
+        elevation: 0,
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: colorScheme.primary,
+        foregroundColor: colorScheme.onPrimary,
+        elevation: 2,
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: colorScheme.surface,
+        surfaceTintColor: colorScheme.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        titleTextStyle: titleMedium.copyWith(
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          color: colorScheme.onSurface,
+        ),
+        contentTextStyle: bodyMedium.copyWith(
+          fontSize: 14,
+          color: colorScheme.onSurfaceVariant,
+        ),
+      ),
+      iconTheme: IconThemeData(color: colorScheme.onSurfaceVariant),
+      primaryIconTheme: IconThemeData(color: colorScheme.primary),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: colorScheme.surface,
+        elevation: 0,
+        indicatorColor: colorScheme.primaryContainer,
+        labelTextStyle: WidgetStatePropertyAll(
+          labelLarge.copyWith(color: colorScheme.onSurface),
+        ),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          return IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? colorScheme.primary
+                : colorScheme.onSurfaceVariant,
+          );
+        }),
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: colorScheme.surface,
+        indicatorColor: colorScheme.primaryContainer,
+        selectedIconTheme: IconThemeData(color: colorScheme.primary),
+        selectedLabelTextStyle: labelLarge.copyWith(color: colorScheme.primary),
+        unselectedIconTheme: IconThemeData(color: colorScheme.onSurfaceVariant),
+        unselectedLabelTextStyle: labelLarge.copyWith(
+          color: colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+
   static ThemeData get premiumTheme {
-    const colorScheme = _darkColorScheme;
+    const colorScheme = _premiumColorScheme;
 
     return ThemeData(
       useMaterial3: true,
@@ -540,22 +744,24 @@ class AppTheme {
         iconTheme: IconThemeData(color: colorScheme.onSurface),
       ),
       cardTheme: CardThemeData(
-        elevation: 0,
+        elevation: 1,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           side: BorderSide(color: colorScheme.outlineVariant, width: 1),
         ),
         color: colorScheme.surface,
-        shadowColor: colorScheme.transparent,
+        surfaceTintColor: colorScheme.transparent,
+        shadowColor: colorScheme.shadow.withValues(alpha: 0.35),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          elevation: 0,
+          elevation: 1,
           backgroundColor: colorScheme.primary,
           foregroundColor: colorScheme.onPrimary,
+          shadowColor: colorScheme.primary.withValues(alpha: 0.28),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
           ),
           textStyle: titleMedium.copyWith(fontSize: 16),
         ),
@@ -566,7 +772,7 @@ class AppTheme {
           side: BorderSide(color: colorScheme.primary, width: 1.5),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
           ),
           textStyle: titleMedium.copyWith(fontSize: 16),
         ),
@@ -633,7 +839,7 @@ class AppTheme {
         labelStyle: bodyMedium.copyWith(color: colorScheme.onSurface),
         secondaryLabelStyle: bodyMedium.copyWith(color: colorScheme.primary),
         side: BorderSide(color: colorScheme.outline),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: colorScheme.surface,
@@ -643,14 +849,14 @@ class AppTheme {
         elevation: 0,
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: colorScheme.secondary,
-        foregroundColor: colorScheme.onSecondary,
-        elevation: 4,
+        backgroundColor: colorScheme.primary,
+        foregroundColor: colorScheme.onPrimary,
+        elevation: 2,
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: colorScheme.surfaceContainerHigh,
         surfaceTintColor: colorScheme.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         titleTextStyle: titleMedium.copyWith(
           fontSize: 18,
           fontWeight: FontWeight.w700,
@@ -663,6 +869,31 @@ class AppTheme {
       ),
       iconTheme: IconThemeData(color: colorScheme.onSurfaceVariant),
       primaryIconTheme: IconThemeData(color: colorScheme.primary),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: colorScheme.surface,
+        elevation: 0,
+        indicatorColor: colorScheme.primaryContainer,
+        labelTextStyle: WidgetStatePropertyAll(
+          labelLarge.copyWith(color: colorScheme.onSurface),
+        ),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          return IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? colorScheme.primary
+                : colorScheme.onSurfaceVariant,
+          );
+        }),
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: colorScheme.surface,
+        indicatorColor: colorScheme.primaryContainer,
+        selectedIconTheme: IconThemeData(color: colorScheme.primary),
+        selectedLabelTextStyle: labelLarge.copyWith(color: colorScheme.primary),
+        unselectedIconTheme: IconThemeData(color: colorScheme.onSurfaceVariant),
+        unselectedLabelTextStyle: labelLarge.copyWith(
+          color: colorScheme.onSurfaceVariant,
+        ),
+      ),
     );
   }
 }
@@ -672,17 +903,17 @@ extension ColorSchemeExtension on ColorScheme {
   /// themes, such as text/icons on gradients, decorative light overlays, and
   /// branded hero/banner elements. This preserves existing hardcoded white
   /// areas without tying them to theme brightness.
-  Color get fixedWhite => AppColors.surfaceWhite;
+  Color get fixedWhite => const Color(0xFFFFFFFF);
 
   /// Fixed black is used for shadows and rare text/icon cases that were
   /// intentionally pure black in both themes. Most UI should prefer shadow,
   /// scrim, or onSurface; this keeps exact legacy black where needed.
-  Color get fixedBlack => AppTheme.darkBackground;
+  Color get fixedBlack => AppColors.pageBg;
 
-  /// Light green color used for highlighted green icons
+  /// Legacy green alias now resolves to the light home-dot blue accent.
   Color get greenLight => AppColors.greenLight;
 
-  /// Dark green background color
+  /// Legacy green background alias now resolves to a muted blue surface.
   Color get greenDarkBg => AppColors.greenDarkBg;
 
   /// Dark grey surface color
@@ -732,14 +963,14 @@ extension ColorSchemeExtension on ColorScheme {
   Color get neutral800 => const Color(0xFF424242);
 
   /// Home scaffold surface. Keeps the home page black in dark mode and the
-  /// soft blue #F0F5FF base in light mode.
+  /// soft blue-tinted base in light mode.
   Color get homeScaffold =>
-      brightness == Brightness.dark ? fixedBlack : softBlueSurface;
+      brightness == Brightness.dark ? AppColors.pageBg : softBlueSurface;
 
   /// Home hero gradient colors. Dark mode uses the existing purple-to-black
   /// header, while light mode keeps the bright blue-to-soft-blue stack.
   List<Color> get homeGradientColors => brightness == Brightness.dark
-      ? [homePurple, fixedBlack]
+      ? [AppColors.pageBg, surface]
       : [homePrimary, homeSecondary, softBlueSurface];
 
   /// Home hero gradient stops. Preserves the two-stop dark fade and three-stop
@@ -764,65 +995,52 @@ extension ColorSchemeExtension on ColorScheme {
       ? fixedWhite.withValues(alpha: 0.05)
       : accent.withValues(alpha: 0.15);
 
-  /// Glass default tint base. Glass containers tint with white in dark mode and
-  /// primary blue in light mode before the caller's opacity is applied.
-  Color get glassTintBase =>
-      brightness == Brightness.dark ? fixedWhite : primary;
+  /// Legacy panel tint base. Existing GlassContainer call sites now render as
+  /// solid surfaces without backdrop blur.
+  Color get glassTintBase => surface;
 
-  /// Glass default border. Preserves the stronger dark white edge and the
-  /// primary-blue light edge for frosted panels.
-  Color get glassBorder => brightness == Brightness.dark
-      ? fixedWhite.withValues(alpha: 0.28)
-      : primary.withValues(alpha: 0.30);
+  /// Legacy panel border for existing GlassContainer call sites.
+  Color get glassBorder => outlineVariant;
 
-  /// Glass shadow alpha. Dark glass uses a deeper shadow than light glass.
-  double get glassShadowAlpha => brightness == Brightness.dark ? 0.28 : 0.10;
+  /// Legacy panel shadow alpha.
+  double get glassShadowAlpha => 0.04;
 
-  /// Mesh primary orb alpha. Light mode returns zero because the previous light
-  /// mesh path rendered a plain solid background.
-  double get meshPrimaryOrbAlpha => brightness == Brightness.dark ? 0.30 : 0.0;
+  /// Mesh background is now solid; ambient orb alpha stays disabled.
+  double get meshPrimaryOrbAlpha => 0.0;
 
   /// Mesh secondary primary-orb alpha for the smaller lower-left glow.
-  double get meshPrimaryOrbSecondaryAlpha =>
-      brightness == Brightness.dark ? 0.21 : 0.0;
+  double get meshPrimaryOrbSecondaryAlpha => 0.0;
 
   /// Mesh secondary accent alpha for the center ambient glow.
-  double get meshSecondaryOrbAlpha =>
-      brightness == Brightness.dark ? 0.20 : 0.0;
+  double get meshSecondaryOrbAlpha => 0.0;
 
   /// Mesh scrim alpha. Dark mesh keeps the readability scrim; light mode stays
   /// exactly solid by returning zero.
-  double get meshScrimAlpha => brightness == Brightness.dark ? 0.50 : 0.0;
+  double get meshScrimAlpha => 0.0;
 
   /// Shared card border for learning progress panels.
   Color get learningPanelBorder =>
       brightness == Brightness.dark ? outlineVariant : transparent;
 
   /// Shared card shadow alpha for learning progress panels.
-  double get learningPanelShadowAlpha =>
-      brightness == Brightness.dark ? 0.30 : 0.06;
+  double get learningPanelShadowAlpha => 0.04;
 
   /// Configuration card shadow alpha used by setup sections.
-  double get configSectionShadowAlpha =>
-      brightness == Brightness.dark ? 0.20 : 0.05;
+  double get configSectionShadowAlpha => 0.04;
 
   /// Bottom start/action bar shadow alpha used by learning and quiz setup
   /// bottom controls.
-  double get bottomActionBarShadowAlpha =>
-      brightness == Brightness.dark ? 0.20 : 0.05;
+  double get bottomActionBarShadowAlpha => 0.04;
 
-  /// Quiz result bottom glass tint opacity. Dark mode needs a lighter tint than
-  /// the brighter light-mode glass bar.
+  /// Quiz result bottom panel tint opacity.
   double get quizResultBottomTintOpacity =>
       brightness == Brightness.dark ? 0.22 : 0.38;
 
   /// Meaning-language card shadow alpha used by setup sections.
-  double get meaningLanguageShadowAlpha =>
-      brightness == Brightness.dark ? 0.15 : 0.03;
+  double get meaningLanguageShadowAlpha => 0.03;
 
-  /// Recall card blur sigma. Dark mode keeps the frosted effect; light mode
-  /// remains flat.
-  double get recallCardBlur => brightness == Brightness.dark ? 20.0 : 0.0;
+  /// Recall card blur sigma. Kept at zero for solid card rendering.
+  double get recallCardBlur => 0.0;
 
   /// Recall card tint opacity.
   double get recallCardTintOpacity =>
@@ -831,9 +1049,8 @@ extension ColorSchemeExtension on ColorScheme {
   /// Shared flashcard surface for absorb and recall learning cards. Light mode
   /// uses a soft warm surface instead of pure white so detail cards feel lighter
   /// and calmer against the learning page background.
-  Color get learningFlashcardSurface => brightness == Brightness.dark
-      ? learningDarkSurface
-      : const Color(0xFFFFFCF6);
+  Color get learningFlashcardSurface =>
+      brightness == Brightness.dark ? learningDarkSurface : surface;
 
   /// Main vocabulary word foreground on learning flashcards.
   Color get learningWordForeground =>
@@ -924,9 +1141,8 @@ extension ColorSchemeExtension on ColorScheme {
       brightness == Brightness.dark ? learningDarkIconAccent : primary;
 
   /// Example sentence card fill.
-  Color get exampleCardSurface => brightness == Brightness.dark
-      ? learningDarkElevated
-      : primary.withValues(alpha: 0.05);
+  Color get exampleCardSurface =>
+      brightness == Brightness.dark ? learningDarkElevated : surface;
 
   /// Example sentence card border.
   Color get exampleCardBorder => brightness == Brightness.dark
@@ -976,9 +1192,8 @@ extension ColorSchemeExtension on ColorScheme {
       brightness == Brightness.dark ? learningDarkMutedForeground : secondary;
 
   /// Example translation box fill.
-  Color get exampleTranslationSurface => brightness == Brightness.dark
-      ? learningDarkSurfaceAlt
-      : surfaceContainerHighest;
+  Color get exampleTranslationSurface =>
+      brightness == Brightness.dark ? learningDarkSurfaceAlt : surface;
 
   /// Example translation box border.
   Color get exampleTranslationBorder => brightness == Brightness.dark
@@ -1071,23 +1286,28 @@ extension ColorSchemeExtension on ColorScheme {
   bool get usesLearningMesh => false;
 
   /// Hard swipe flash color.
-  Color get learningHardFlash => const Color(0xFFF87171);
+  Color get learningHardFlash => brightness == Brightness.dark
+      ? AppColors.errorRedDark
+      : AppColors.errorRed;
 
   /// Easy swipe flash color.
-  Color get learningEasyFlash => const Color(0xFF34D399);
+  Color get learningEasyFlash => brightness == Brightness.dark
+      ? AppColors.successGreenDark
+      : AppColors.successGreen;
 
   /// Recall choice "Hard" action color.
-  Color get learningRecallHard => bookmarkActive;
+  Color get learningRecallHard =>
+      brightness == Brightness.dark ? const Color(0xFFC0564C) : bookmarkActive;
 
   /// Recall choice "Easy" action color.
   Color get learningRecallEasy => brightness == Brightness.dark
-      ? learningEasyFlash
-      : const Color(0xFF2E7D32);
+      ? AppColors.educationBlueLight
+      : AppColors.successGreen;
 
   /// Bottom action bar background for learning screens.
   Color get learningActionBarSurface => brightness == Brightness.dark
-      ? const Color(0xFF111827)
-      : AppColors.surfaceLight;
+      ? const Color(0xFF111111)
+      : surfaceContainerLow;
 
   /// Bottom action bar and detail flashcard border for learning screens.
   Color get learningActionBarBorder =>
@@ -1099,24 +1319,23 @@ extension ColorSchemeExtension on ColorScheme {
 
   Color get learningWriteActionForeground => brightness == Brightness.dark
       ? learningEasyFlash
-      : const Color(0xFF3E7B38);
+      : AppColors.successGreen;
 
-  Color get learningExampleActionForeground => brightness == Brightness.dark
-      ? const Color(0xFFF6C56A)
-      : const Color(0xFFC87830);
+  Color get learningExampleActionForeground =>
+      brightness == Brightness.dark ? AppColors.educationBlueLight : secondary;
 
   /// Utility action surfaces for compact learning controls.
   Color get learningListenActionSurface => brightness == Brightness.dark
       ? learningDarkIconFill
-      : primary.withValues(alpha: 0.09);
+      : surfaceContainerHighest;
 
   Color get learningWriteActionSurface => brightness == Brightness.dark
       ? learningEasyFlash.withValues(alpha: 0.12)
-      : const Color(0xFFE8F4E6);
+      : surfaceContainerHighest;
 
   Color get learningExampleActionSurface => brightness == Brightness.dark
-      ? const Color(0xFF3A2B14)
-      : const Color(0xFFFDF0E4);
+      ? primaryContainer
+      : surfaceContainerHighest;
 
   /// Utility action borders for compact learning controls.
   Color get learningListenActionBorder => brightness == Brightness.dark
@@ -1125,27 +1344,23 @@ extension ColorSchemeExtension on ColorScheme {
 
   Color get learningWriteActionBorder => brightness == Brightness.dark
       ? learningEasyFlash.withValues(alpha: 0.24)
-      : const Color(0xFFBBE4BB);
+      : AppColors.educationBlue.withValues(alpha: 0.24);
 
   Color get learningExampleActionBorder => brightness == Brightness.dark
-      ? const Color(0xFF6B4D1B)
-      : const Color(0xFFF4D0A7);
+      ? AppColors.educationBlueLight.withValues(alpha: 0.24)
+      : secondary.withValues(alpha: 0.24);
 
   /// Learning swipe primary lift shadow alpha.
-  double get learningSwipeLiftShadowAlpha =>
-      brightness == Brightness.dark ? 0.34 : 0.12;
+  double get learningSwipeLiftShadowAlpha => 0.06;
 
   /// Learning swipe active-color shadow alpha multiplier.
-  double get learningSwipeActiveShadowAlpha =>
-      brightness == Brightness.dark ? 0.16 : 0.10;
+  double get learningSwipeActiveShadowAlpha => 0.05;
 
   /// Learning swipe next-card primary slot shadow alpha.
-  double get learningSwipeSlotPrimaryShadowAlpha =>
-      brightness == Brightness.dark ? 0.28 : 0.12;
+  double get learningSwipeSlotPrimaryShadowAlpha => 0.05;
 
   /// Learning swipe next-card secondary slot shadow alpha.
-  double get learningSwipeSlotSecondaryShadowAlpha =>
-      brightness == Brightness.dark ? 0.10 : 0.05;
+  double get learningSwipeSlotSecondaryShadowAlpha => 0.03;
 
   /// Empty card-stack slot fill.
   Color get learningSwipeEmptySlotSurface =>
@@ -1181,29 +1396,28 @@ extension ColorSchemeExtension on ColorScheme {
       brightness == Brightness.dark ? null : 16;
 
   /// Vocabulary progress level pill fill.
-  Color get learningLevelPillSurface => brightness == Brightness.dark
-      ? AppColors.greenDarkBg
-      : AppColors.greenTint;
+  Color get learningLevelPillSurface =>
+      brightness == Brightness.dark ? AppColors.greenDarkBg : primaryContainer;
 
   /// Vocabulary progress level pill border.
   Color get learningLevelPillBorder => brightness == Brightness.dark
       ? AppColors.greenLight.withValues(alpha: 0.24)
-      : AppColors.greenBorder;
+      : primary.withValues(alpha: 0.24);
 
   /// Vocabulary progress level pill foreground.
   Color get learningLevelPillForeground =>
-      brightness == Brightness.dark ? AppColors.greenLight : AppColors.green;
+      brightness == Brightness.dark ? AppColors.greenLight : primary;
 
   /// Vocabulary progress track.
   Color get learningProgressTrack => brightness == Brightness.dark
       ? learningDarkProgressTrack
-      : AppColors.textDisabled;
+      : surfaceContainerHighest;
 
   /// Vocabulary progress fill.
   Color learningProgressFill(bool highlightSuccess) =>
       brightness == Brightness.dark
       ? learningDarkIconAccent
-      : (highlightSuccess ? AppColors.greenLight : AppColors.green);
+      : (highlightSuccess ? AppColors.educationBlueLight : primary);
 
   /// Vocabulary progress glow.
   List<BoxShadow>? get learningProgressGlow => brightness == Brightness.dark
@@ -1247,309 +1461,309 @@ extension ColorSchemeExtension on ColorScheme {
   /// active/completed vocabulary blocks.
   Color get batchLockedSurface => brightness == Brightness.dark
       ? fixedWhite.withValues(alpha: 0.05)
-      : const Color(0xFFF8F9FA);
+      : surfaceContainerHigh;
 
   /// Locked batch border/status fill. Used by locked block borders, badges, and
   /// progress range pills to preserve the original cool grey inactive styling.
   Color get batchLockedContainer => brightness == Brightness.dark
       ? fixedWhite.withValues(alpha: 0.10)
-      : const Color(0xFFF1F3F5);
+      : surfaceContainerHighest;
 
   /// Locked batch icon/text background. Gives locked block numbers a muted
   /// circular fill distinct from the card surface.
   Color get batchLockedCircle => brightness == Brightness.dark
       ? fixedWhite.withValues(alpha: 0.10)
-      : const Color(0xFFE9ECEF);
+      : outlineVariant;
 
   /// Locked batch primary text. This is the darker grey label used for locked
   /// block titles in light mode and the matching muted grey in dark mode.
   Color get batchLockedTitle =>
-      brightness == Brightness.dark ? neutral400 : const Color(0xFF495057);
+      brightness == Brightness.dark ? neutral400 : onSurfaceVariant;
 
   /// Locked batch secondary text. Used for locked block numbers, subtitles, and
   /// range pills so inactive metadata stays visibly subdued.
   Color get batchLockedText =>
-      brightness == Brightness.dark ? neutral600 : const Color(0xFFADB5BD);
+      brightness == Brightness.dark ? neutral600 : onSurfaceVariant;
 
   /// Completed batch surface. Used for completed block cards; the dark value is
   /// intentionally alpha-blended to keep completion visible without overpowering
   /// the dark grid.
   Color get batchCompletedSurface => brightness == Brightness.dark
-      ? const Color(0xFF2B4A3E).withValues(alpha: 0.30)
-      : const Color(0xFFF2FCF5);
+      ? const Color(0xFF1A1A1A).withValues(alpha: 0.30)
+      : AppColors.educationBlue.withValues(alpha: 0.10);
 
-  /// Completed batch border. Keeps the original light green success border for
-  /// completed vocabulary blocks.
+  /// Completed batch border. Uses the home-dot blue family for completed
+  /// vocabulary blocks.
   Color get batchCompletedOutline => brightness == Brightness.dark
-      ? const Color(0xFF51CF66).withValues(alpha: 0.30)
-      : const Color(0xFFB2F2BB);
+      ? AppColors.educationBlueLight.withValues(alpha: 0.30)
+      : AppColors.educationBlue.withValues(alpha: 0.42);
 
   /// Completed batch circle/pill background. Used for completed block numbers
   /// and completion-count chips.
-  Color get batchCompletedContainer => brightness == Brightness.dark
-      ? const Color(0xFF2B4A3E)
-      : const Color(0xFFD3F9D8);
+  Color get batchCompletedContainer =>
+      brightness == Brightness.dark ? const Color(0xFF1A1A1A) : surface;
 
   /// Completed batch foreground. Used for completed block numbers and text on
-  /// completed chips, preserving the original darker green in light mode.
+  /// completed chips while staying in the blue brand family.
   Color get batchCompletedForeground => brightness == Brightness.dark
-      ? const Color(0xFF51CF66)
-      : const Color(0xFF2B8A3E);
+      ? AppColors.educationBlueLight
+      : AppColors.educationBlue;
 
   /// Completed batch badge fill. Used by the small check badge on completed
-  /// blocks; it remains a stronger success green than the card container.
-  Color get batchCompletedBadge => brightness == Brightness.dark
-      ? const Color(0xFF51CF66)
-      : const Color(0xFF40C057);
+  /// blocks; it remains stronger than the card container.
+  Color get batchCompletedBadge =>
+      brightness == Brightness.dark ? AppColors.educationBlueLight : success;
 
   /// Active batch surface. Used for unlocked but incomplete block cards and
   /// keeps the original pale blue progress-selection treatment.
   Color get batchActiveSurface => brightness == Brightness.dark
-      ? const Color(0xFF3B5BDB).withValues(alpha: 0.15)
-      : const Color(0xFFF0F4FF);
+      ? AppColors.green.withValues(alpha: 0.15)
+      : primaryContainer;
 
   /// Active batch border. Used around available block cards to keep the
   /// previous periwinkle blue outline exactly.
   Color get batchActiveOutline => brightness == Brightness.dark
-      ? const Color(0xFF748FFC).withValues(alpha: 0.40)
-      : const Color(0xFF748FFC);
+      ? AppColors.greenLight.withValues(alpha: 0.40)
+      : primary.withValues(alpha: 0.42);
 
   /// Active batch circle background. Used behind unlocked block numbers.
-  Color get batchActiveContainer => brightness == Brightness.dark
-      ? const Color(0xFF335499)
-      : const Color(0xFFDCE4FF);
+  Color get batchActiveContainer =>
+      brightness == Brightness.dark ? const Color(0xFF161616) : surface;
 
   /// Active batch foreground. Used for unlocked block numbers, icons, and
   /// progress percentages.
-  Color get batchActiveForeground => brightness == Brightness.dark
-      ? const Color(0xFF748FFC)
-      : const Color(0xFF3B5BDB);
+  Color get batchActiveForeground =>
+      brightness == Brightness.dark ? AppColors.greenLight : primary;
 
   /// Brand banner gradient start. Used by level and batch selection hero cards
   /// where the original design used a saturated indigo gradient rather than
   /// the standard primary blue.
-  Color get bannerGradientStart => const Color(0xFF3B5BDB);
+  Color get bannerGradientStart => AppColors.educationBlueDark;
 
   /// Brand banner gradient end. Used with bannerGradientStart for the existing
   /// indigo-to-periwinkle header gradients.
-  Color get bannerGradientEnd => const Color(0xFF5C7CFA);
+  Color get bannerGradientEnd => AppColors.educationBlue;
 
-  /// Soft banner/card background. Used by home panels that previously used a
-  /// pale blue #F0F5FF surface.
-  Color get softBlueSurface => const Color(0xFFF0F5FF);
+  /// Soft banner/card background. Used by home panels that need a pale blue
+  /// surface.
+  Color get softBlueSurface =>
+      brightness == Brightness.dark ? AppColors.pageBg : surfaceContainerLow;
 
   /// Dark feature card surface. Used by the legacy home feature card where the
   /// design called for a near-black #1A1A1F card instead of the global dark
   /// surface layer.
-  Color get darkFeatureSurface => const Color(0xFF1A1A1F);
+  Color get darkFeatureSurface => AppColors.surfaceWhite;
 
   /// Deep learning scaffold. Used on the vocabulary learning page behind the
   /// progress header, flipped vocabulary card, and bottom controls. The
   /// screenshot uses an almost-black navy rather than pure black, so this keeps
   /// the learning experience deep and calm while preserving the blue undertone
   /// that lets the card borders remain visible.
-  Color get learningDeepScaffold => const Color(0xFF060C18);
+  Color get learningDeepScaffold => AppColors.pageBg;
 
-  /// Secondary strong blue. Used where the UI needs #2563EB as a stronger
-  /// endpoint than ColorScheme.secondary.
-  Color get secondaryStrong => const Color(0xFF2563EB);
+  /// Secondary strong blue. Used where the UI needs a stronger endpoint than
+  /// ColorScheme.secondary.
+  Color get secondaryStrong => AppColors.educationBlueDark;
 
   /// Amber accent. Used by home streak/stat highlights that previously used
   /// #FFC107, which is brighter than the global warning amber.
-  Color get amberAccent => const Color(0xFFFFC107);
+  Color get amberAccent => AppColors.warningAmber;
 
-  /// Home primary accent. Used by home feature panels that used the brighter
-  /// #1D6BF3 blue instead of the core primary action shade.
-  Color get homePrimary => const Color(0xFF1D6BF3);
+  /// Home primary accent. Used by home feature panels that need the core
+  /// primary action shade.
+  Color get homePrimary => AppColors.educationBlue;
 
   /// Home secondary accent. Used in the home gradient pair with homePrimary.
-  Color get homeSecondary => const Color(0xFF3B8EF7);
+  Color get homeSecondary => AppColors.educationBlueDark;
 
   /// Home deep purple accent. Used as the second custom home card accent.
-  Color get homePurple => const Color(0xFF2A1C6A);
+  Color get homePurple => AppColors.educationBlueLight;
 
   /// Bookmark active red. Used on the bookmarked vocabulary page for active
   /// bookmark icons and chips; it is slightly different from ColorScheme.error
   /// and therefore stays as its own semantic role.
-  Color get bookmarkActive => const Color(0xFFE53935);
+  Color get bookmarkActive =>
+      brightness == Brightness.dark ? AppColors.educationBlueLight : secondary;
 
   /// Streak gradient start. Used by streak cards to preserve the existing warm
   /// orange achievement treatment.
-  Color get streakGradientStart => const Color(0xFFE85D04);
+  Color get streakGradientStart => AppColors.educationBlue;
 
   /// Streak gradient end. Used with streakGradientStart for streak cards.
-  Color get streakGradientEnd => const Color(0xFFFF7E27);
+  Color get streakGradientEnd => AppColors.educationBlueLight;
 
   /// JLPT N5 accent. Used by level chips and vocabulary learning level badges
-  /// for beginner-level green states.
-  Color get jlptN5 => const Color(0xFF3FB950);
+  /// for beginner-level states.
+  Color get jlptN5 => AppColors.educationBlueLight;
 
   /// JLPT N4 accent. Used by level chips and default JLPT badge fallbacks for
   /// blue states.
-  Color get jlptN4 => const Color(0xFF58A6FF);
+  Color get jlptN4 => AppColors.educationBlue;
 
   /// JLPT N3 accent. Used by level chips for amber mid-level states.
-  Color get jlptN3 => const Color(0xFFD29922);
+  Color get jlptN3 => AppColors.educationBlueLight;
 
   /// JLPT N2 accent. Used by level chips for the salmon advanced-level state.
-  Color get jlptN2 => const Color(0xFFFF8C72);
+  Color get jlptN2 => AppColors.warningAmber;
 
   /// JLPT N1 accent. Used by level chips and category accents for the purple
   /// highest-level state.
-  Color get jlptN1 => const Color(0xFFBC8CFF);
+  Color get jlptN1 => brightness == Brightness.dark
+      ? AppColors.educationBlueLight
+      : AppColors.educationBlueDark;
 
-  /// Statistics success accent for emerald progress metrics that differ from
-  /// the standard success green.
-  Color get statsSuccess => const Color(0xFF10B981);
+  /// Statistics success accent for progress metrics.
+  Color get statsSuccess => AppColors.educationBlueLight;
 
   /// Statistics purple accent.
-  Color get statsPurple => const Color(0xFF8B5CF6);
+  Color get statsPurple => AppColors.educationBlueDark;
 
   /// Statistics orange accent.
-  Color get statsOrange => const Color(0xFFF97316);
+  Color get statsOrange => AppColors.educationBlueLight;
 
   /// Legacy level blue. Used by older JLPT level cards that used #4361EE as
   /// their N5/N4-style primary accent.
-  Color get legacyLevelBlue => const Color(0xFF4361EE);
+  Color get legacyLevelBlue => AppColors.educationBlue;
 
-  /// Legacy level green. Used by older JLPT level cards for success/easy level
-  /// accents.
-  Color get legacyLevelGreen => const Color(0xFF28A745);
+  /// Legacy level green alias. Used by older JLPT level cards for success/easy
+  /// level accents, now mapped to blue.
+  Color get legacyLevelGreen => AppColors.educationBlueLight;
 
   /// Legacy level teal. Used by older level cards for informational JLPT
   /// accents.
-  Color get legacyLevelTeal => const Color(0xFF17A2B8);
+  Color get legacyLevelTeal => AppColors.educationBlueLight;
 
   /// Legacy level orange. Used by older level cards for warm JLPT accents.
-  Color get legacyLevelOrange => const Color(0xFFE67E22);
+  Color get legacyLevelOrange => AppColors.warningAmber;
 
   /// Legacy level red. Used by older level cards for hard/advanced JLPT accents.
-  Color get legacyLevelRed => const Color(0xFFDC3545);
+  Color get legacyLevelRed => AppColors.errorRed;
 
   /// Deep purple accent. Used by category selection for the advanced purple
   /// category chip that previously referenced Colors.deepPurpleAccent.
-  Color get deepPurpleAccent => const Color(0xFF7C4DFF);
+  Color get deepPurpleAccent => AppColors.educationBlueDark;
 
   /// Teal accent. Used by category selection where the original category chip
   /// used Flutter's teal material color.
-  Color get tealAccent => const Color(0xFF009688);
+  Color get tealAccent => AppColors.educationBlueLight;
 
   /// Learning card gradient start. Used by vocabulary learning cards and
   /// reusable card components for the existing bright cyan-blue face gradient.
-  Color get learningCardGradientStart => const Color(0xFF4DB8FF);
+  Color get learningCardGradientStart => AppColors.educationBlue;
 
   /// Learning card gradient end. Used with learningCardGradientStart for card
   /// faces, and matches the app's informational blue.
-  Color get learningCardGradientEnd => const Color(0xFF2196F3);
+  Color get learningCardGradientEnd => AppColors.educationBlueDark;
 
   /// Learning card back gradient start. Preserves the older recall/flip card
   /// back gradient where it is still referenced.
-  Color get learningCardBackStart => const Color(0xFF1E88E5);
+  Color get learningCardBackStart => AppColors.educationBlueLight;
 
   /// Learning card back gradient end. Preserves the darker blue endpoint used
   /// by older recall/flip card backs.
-  Color get learningCardBackEnd => const Color(0xFF1565C0);
+  Color get learningCardBackEnd => AppColors.educationBlue;
 
   /// Light learning page background used behind vocabulary flashcards.
-  Color get lightLearningPage => AppColors.pageBg;
+  /// Warm off-white matches the global scaffold tone.
+  Color get lightLearningPage => AppColors.warmScaffold;
 
   /// Light empty stack slot shown when there is no next vocabulary card.
-  Color get lightStackSlot => const Color(0xFFDDE6F8);
+  Color get lightStackSlot => AppColors.warmContainer;
 
   /// Dark learning surface. Used by the large flipped vocabulary card that
   /// contains "Example Sentences". The selected shade matches the screenshot's
   /// raised navy panel: lighter than the scaffold, darker than the nested
   /// example cards, and quiet enough for the bright blue title to stand out.
-  Color get learningDarkSurface => const Color(0xFF111824);
+  Color get learningDarkSurface => const Color(0xFF161616);
 
   /// Dark learning translation surface. Used inside each example sentence for
   /// the Burmese/English translation pill. This shade is intentionally bluer
   /// than the surrounding example card so the translation area reads as an
   /// interactive/supporting surface while keeping the same low-light tone.
-  Color get learningDarkSurfaceAlt => const Color(0xFF17243A);
+  Color get learningDarkSurfaceAlt => const Color(0xFF1A1A1A);
 
   /// Dark learning elevated surface. Used by individual example sentence cards
   /// and small elevated learning panels. It is one step above the main card
   /// surface, matching the screenshot where examples sit as distinct nested
   /// panels without becoming bright grey boxes.
-  Color get learningDarkElevated => const Color(0xFF1A202C);
+  Color get learningDarkElevated => const Color(0xFF161616);
 
   /// Dark learning primary container. Used by the N-level pill, example number
   /// badges, and blue-tinted learning controls. This color keeps the exact
   /// dark-blue badge family shown in the screenshot while mapping semantically
   /// to a primary container state rather than a one-off hardcoded chip color.
-  Color get learningDarkPrimaryContainer => const Color(0xFF1B3768);
+  Color get learningDarkPrimaryContainer => const Color(0xFF1A1A1A);
 
   /// Dark learning outline. Used by the outer learning card border. The value
   /// is a low-contrast blue-grey chosen so the big card edge remains visible on
   /// the near-black scaffold without creating a heavy frame.
-  Color get learningDarkOutline => const Color(0xFF2A3342);
+  Color get learningDarkOutline => AppColors.educationBlueMuted;
 
   /// Dark learning elevated outline. Used by example sentence card borders. It
   /// is slightly brighter than learningDarkOutline because nested cards need a
   /// clearer edge against the dark learning surface.
-  Color get learningDarkOutlineAlt => const Color(0xFF303847);
+  Color get learningDarkOutlineAlt => AppColors.educationBlueDark;
 
   /// Dark learning translation outline. Used by translation boxes inside
   /// example cards. The screenshot gives these boxes a more saturated blue
   /// border, so this role preserves that emphasis while keeping it separate
   /// from general card outlines.
-  Color get learningDarkTranslationOutline => const Color(0xFF21437E);
+  Color get learningDarkTranslationOutline => AppColors.educationBlue;
 
   /// Dark learning icon fill. Used by the active speaker button background in
   /// example sentence rows. It shares the badge's blue family but is tuned
   /// darker so the bright speaker icon remains the focal point.
-  Color get learningDarkIconFill => const Color(0xFF1D3768);
+  Color get learningDarkIconFill => const Color(0xFF1A1A1A);
 
   /// Dark learning icon border. Used by the active speaker button border and
   /// level pill border. This saturated outline is what gives the controls their
   /// crisp blue edge in the screenshot.
-  Color get learningDarkIconBorder => const Color(0xFF2C57A3);
+  Color get learningDarkIconBorder => AppColors.educationBlue;
 
   /// Dark learning secondary icon fill. Used by inactive secondary icon
   /// buttons such as copy. The screenshot shows these controls as filled
   /// charcoal buttons, not transparent outlines, so this role gives secondary
   /// actions a solid muted surface.
-  Color get learningDarkSecondaryIconFill => const Color(0xFF252B37);
+  Color get learningDarkSecondaryIconFill => const Color(0xFF1A1A1A);
 
   /// Dark learning secondary icon border. Used by copy buttons in absorb cards.
   /// This blue-grey border is softer than the speaker border to communicate
   /// secondary action priority while still matching the visible rounded control.
-  Color get learningDarkSecondaryIconBorder => const Color(0xFF3A4352);
+  Color get learningDarkSecondaryIconBorder => AppColors.educationBlueMuted;
 
-  /// Dark learning accent blue. Used for the progress number, progress fill,
+  /// Dark learning accent color. Used for the progress number, progress fill,
   /// "Example Sentences" title, speaker icons, and translation leading icon.
-  /// It matches the screenshot's vivid periwinkle-blue action color and keeps
+  /// It matches the earthy action color and keeps
   /// all active learning accents tied to one semantic learning role.
-  Color get learningDarkIconAccent => const Color(0xFF5A9DFF);
+  Color get learningDarkIconAccent => AppColors.educationBlueLight;
 
   /// Dark learning progress track. Used by the thin progress bar track below
   /// the word count. The track is deliberately close to the card outline color
   /// so progress is visible but understated behind the bright fill.
-  Color get learningDarkProgressTrack => const Color(0xFF1B2330);
+  Color get learningDarkProgressTrack => const Color(0xFF222222);
 
   /// Dark learning muted foreground. Used by back/reset app-bar icons, copy
   /// icons, and low-emphasis controls on the learning screen. This grey-blue
   /// matches the screenshot's inactive icon treatment and avoids stark white
   /// for non-primary actions.
-  Color get learningDarkMutedForeground => const Color(0xFF8B95A5);
+  Color get learningDarkMutedForeground => const Color(0xFFB3B3B3);
 
   /// Dark learning badge foreground. Used by the N-level pill and "Example 1"
   /// badges. It is a lighter companion to learningDarkPrimaryContainer so text
   /// remains readable while staying within the screenshot's blue badge palette.
-  Color get learningDarkBadgeForeground => const Color(0xFFA5C6FF);
+  Color get learningDarkBadgeForeground => AppColors.educationBlueLight;
 
   /// Dark learning body foreground. Used by translated example text. The
   /// screenshot renders Burmese translations as muted blue-grey rather than
   /// pure white, which keeps them secondary to the Japanese sentence while
   /// preserving legibility on the blue translation surface.
-  Color get learningDarkBodyForeground => const Color(0xFFAEB8CB);
+  Color get learningDarkBodyForeground => const Color(0xFFB3B3B3);
 
   /// Dark stat surface.
-  Color get statsDarkSurface => const Color(0xFF16161A);
+  Color get statsDarkSurface => const Color(0xFF161616);
 
   /// Dark stat elevated surface.
-  Color get statsDarkElevated => const Color(0xFF212124);
+  Color get statsDarkElevated => const Color(0xFF1A1A1A);
 
   /// Success maps correct answers, completed states, streak wins, and positive
   /// feedback. Material 3 does not provide a built-in success slot, so this
@@ -1584,6 +1798,21 @@ extension ColorSchemeExtension on ColorScheme {
       ? AppTheme.darkWarningMuted
       : AppTheme.warningColor.withValues(alpha: 0.1);
 
+  /// Previous card navigation fill.
+  Color get previousCardFill => brightness == Brightness.dark
+      ? AppColors.previousCardFillDark
+      : AppColors.previousCardFill;
+
+  /// Previous card navigation border.
+  Color get previousCardBorder => brightness == Brightness.dark
+      ? AppColors.previousCardBorderDark
+      : AppColors.previousCardBorder;
+
+  /// Previous card navigation text and icon color.
+  Color get previousCardText => brightness == Brightness.dark
+      ? AppColors.previousCardTextDark
+      : AppColors.previousCardText;
+
   /// Quiz progress track color.
   Color get quizProgressTrack => brightness == Brightness.light
       ? primary.withValues(alpha: 0.15)
@@ -1592,7 +1821,7 @@ extension ColorSchemeExtension on ColorScheme {
   /// Whether quiz options use the light-mode leading letter circle treatment.
   bool get usesQuizOptionLetterCircle => brightness == Brightness.light;
 
-  /// Quiz option glass tint.
+  /// Quiz option panel tint.
   Color quizOptionTint({
     required bool hasAnswered,
     required bool isCorrect,
@@ -1614,7 +1843,7 @@ extension ColorSchemeExtension on ColorScheme {
     return fixedWhite;
   }
 
-  /// Quiz option glass tint opacity.
+  /// Quiz option panel tint opacity.
   double quizOptionTintOpacity({
     required bool hasAnswered,
     required bool isCorrect,
@@ -1673,11 +1902,11 @@ extension ColorSchemeExtension on ColorScheme {
   /// Quiz option trailing icon size.
   double get quizOptionIconSize => brightness == Brightness.light ? 24 : 28;
 
-  /// Vocabulary quiz question card glass tint.
+  /// Vocabulary quiz question card panel tint.
   Color get vocabularyQuizQuestionTint =>
       brightness == Brightness.light ? surface : primary;
 
-  /// Vocabulary quiz question card glass tint opacity.
+  /// Vocabulary quiz question card panel tint opacity.
   double get vocabularyQuizQuestionTintOpacity =>
       brightness == Brightness.light ? 1.0 : 0.18;
 

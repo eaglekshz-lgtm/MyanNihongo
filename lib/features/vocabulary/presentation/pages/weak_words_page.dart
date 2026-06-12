@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/providers/meaning_language_provider.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/premium_surface.dart';
 import '../../../../core/utils/logger.dart';
@@ -21,21 +20,23 @@ class WeakWordsPage extends ConsumerWidget {
     final language = ref.watch(meaningLanguageProvider);
 
     return Scaffold(
-      backgroundColor: PremiumColors.ink,
+      backgroundColor: context.premiumColors.ink,
+      appBar: AppBar(
+        title: const Text('Weak Words'),
+        actions: [
+          weakWordsAsync.maybeWhen(
+            data: (entries) => Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Center(child: _WeakCountPill(count: entries.length)),
+            ),
+            orElse: () => const SizedBox(width: 52),
+          ),
+        ],
+      ),
       body: PremiumAtmosphere(
         child: SafeArea(
           child: Column(
             children: [
-              PremiumAppBar(
-                title: 'Weak Words',
-                onBack: () => Navigator.of(context).pop(),
-                actions: [
-                  weakWordsAsync.maybeWhen(
-                    data: (entries) => _WeakCountPill(count: entries.length),
-                    orElse: () => const SizedBox(width: 40),
-                  ),
-                ],
-              ),
               Expanded(
                 child: weakWordsAsync.when(
                   data: (entries) {
@@ -43,6 +44,8 @@ class WeakWordsPage extends ConsumerWidget {
                       return const _WeakWordsEmptyState();
                     }
 
+                    final colorScheme = Theme.of(context).colorScheme;
+                    final palette = context.premiumColors;
                     final highRiskCount = entries
                         .where(
                           (entry) =>
@@ -51,8 +54,8 @@ class WeakWordsPage extends ConsumerWidget {
                         .length;
 
                     return RefreshIndicator(
-                      color: AppColors.greenLight,
-                      backgroundColor: PremiumColors.panelElevated,
+                      color: colorScheme.success,
+                      backgroundColor: palette.panelElevated,
                       onRefresh: () async => ref.invalidate(weakWordsProvider),
                       child: ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
@@ -88,9 +91,9 @@ class WeakWordsPage extends ConsumerWidget {
                       ),
                     );
                   },
-                  loading: () => const Center(
+                  loading: () => Center(
                     child: CircularProgressIndicator(
-                      color: AppColors.greenLight,
+                      color: Theme.of(context).colorScheme.success,
                     ),
                   ),
                   error: (error, _) => const _WeakWordsMessage(
@@ -143,7 +146,7 @@ class WeakWordsPage extends ConsumerWidget {
         SnackBar(
           content: Text(isEasy ? 'Marked easy' : 'Marked hard'),
           behavior: SnackBarBehavior.floating,
-          backgroundColor: PremiumColors.panelElevated,
+          backgroundColor: context.premiumColors.panelElevated,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -162,16 +165,28 @@ class _WeakCountPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
+    final accent = colorScheme.primary;
+    final background = Color.alphaBlend(
+      accent.withValues(
+        alpha: colorScheme.brightness == Brightness.dark ? 0.18 : 0.10,
+      ),
+      palette.panelSoft,
+    );
+
     return Container(
       constraints: const BoxConstraints(minWidth: 40),
       height: 36,
       margin: const EdgeInsets.only(right: 2),
       padding: const EdgeInsets.symmetric(horizontal: 11),
       decoration: BoxDecoration(
-        color: AppColors.greenLight.withValues(alpha: 0.12),
+        color: background,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: AppColors.greenLight.withValues(alpha: 0.22),
+          color: accent.withValues(
+            alpha: colorScheme.brightness == Brightness.dark ? 0.30 : 0.22,
+          ),
           width: 0.8,
         ),
       ),
@@ -179,7 +194,9 @@ class _WeakCountPill extends StatelessWidget {
         child: Text(
           count.toString(),
           style: AppTheme.titleMedium.copyWith(
-            color: AppColors.greenLight,
+            color: colorScheme.brightness == Brightness.dark
+                ? palette.text
+                : accent,
             fontSize: 15,
             fontWeight: FontWeight.w900,
             letterSpacing: 0,
@@ -201,18 +218,21 @@ class _WeakWordsSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
+
     return PremiumPanel(
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
       radius: 22,
-      color: PremiumColors.panelElevated.withValues(alpha: 0.88),
-      borderColor: PremiumColors.border,
+      color: palette.panelElevated.withValues(alpha: 0.88),
+      borderColor: palette.border,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'FOCUS QUEUE',
             style: AppTheme.bodySmall.copyWith(
-              color: PremiumColors.textMuted,
+              color: palette.textMuted,
               fontSize: 11,
               fontWeight: FontWeight.w900,
               letterSpacing: 0.8,
@@ -225,13 +245,13 @@ class _WeakWordsSummary extends StatelessWidget {
               _SummaryMetric(
                 value: totalCount.toString(),
                 label: 'Weak',
-                color: AppColors.greenLight,
+                color: colorScheme.success,
               ),
               const SizedBox(width: 10),
               _SummaryMetric(
                 value: highRiskCount.toString(),
                 label: 'High risk',
-                color: AppColors.amber,
+                color: colorScheme.warning,
               ),
             ],
           ),
@@ -254,13 +274,15 @@ class _SummaryMetric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+
     return Expanded(
       child: Container(
         height: 62,
         decoration: BoxDecoration(
-          color: PremiumColors.ink.withValues(alpha: 0.48),
+          color: palette.panel,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: PremiumColors.border, width: 0.8),
+          border: Border.all(color: palette.border, width: 0.8),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -283,7 +305,7 @@ class _SummaryMetric extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTheme.bodySmall.copyWith(
-                color: PremiumColors.textMuted,
+                color: palette.textMuted,
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0,
@@ -313,6 +335,7 @@ class _WeakWordCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
     final meaning = language == MeaningLanguage.burmese
         ? entry.item.translations.burmese
         : entry.item.translations.english;
@@ -326,17 +349,14 @@ class _WeakWordCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       decoration: BoxDecoration(
-        color: PremiumColors.panelElevated.withValues(alpha: 0.88),
+        color: palette.panelElevated.withValues(alpha: 0.88),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: scoreColor.withValues(alpha: 0.28),
-          width: 0.8,
-        ),
+        border: Border.all(color: palette.border, width: 0.8),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.30),
-            blurRadius: 26,
-            offset: const Offset(0, 14),
+            color: cs.shadow.withValues(alpha: 0.07),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -355,7 +375,7 @@ class _WeakWordCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTheme.japaneseMinchoText.copyWith(
-                        color: PremiumColors.text,
+                        color: palette.text,
                         fontSize: 32,
                         fontWeight: FontWeight.w900,
                         height: 1.08,
@@ -367,7 +387,7 @@ class _WeakWordCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTheme.bodyMedium.copyWith(
-                        color: PremiumColors.textMuted,
+                        color: palette.textMuted,
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.3,
@@ -425,7 +445,7 @@ class _WeakWordCard extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: AppTheme.bodyMedium.copyWith(
-              color: PremiumColors.textSoft,
+              color: palette.textSoft,
               fontSize: 14,
               fontWeight: FontWeight.w700,
               height: 1.35,
@@ -446,7 +466,7 @@ class _WeakWordCard extends StatelessWidget {
                 child: _WeakWordMetric(
                   label: 'Hard',
                   value: entry.hardCount.toString(),
-                  color: AppColors.amber,
+                  color: cs.warning,
                 ),
               ),
               const SizedBox(width: 8),
@@ -454,7 +474,7 @@ class _WeakWordCard extends StatelessWidget {
                 child: _WeakWordMetric(
                   label: 'Accuracy',
                   value: entry.accuracyLabel,
-                  color: AppColors.greenLight,
+                  color: cs.success,
                 ),
               ),
             ],
@@ -478,9 +498,9 @@ class _WeakWordCard extends StatelessWidget {
                   onPressed: onEasy,
                   icon: Icons.check_rounded,
                   label: 'Easy',
-                  foreground: AppColors.greenLight,
-                  background: AppColors.greenLight.withValues(alpha: 0.13),
-                  border: AppColors.greenLight.withValues(alpha: 0.30),
+                  foreground: cs.success,
+                  background: cs.success.withValues(alpha: 0.13),
+                  border: cs.success.withValues(alpha: 0.30),
                 ),
               ),
             ],
@@ -504,13 +524,15 @@ class _WeakWordMetric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+
     return Container(
       height: 58,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: PremiumColors.ink.withValues(alpha: 0.46),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: color.withValues(alpha: 0.16), width: 0.8),
+        border: Border.all(color: palette.border, width: 0.8),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -533,7 +555,7 @@ class _WeakWordMetric extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTheme.bodySmall.copyWith(
-              color: PremiumColors.textMuted,
+              color: palette.textMuted,
               fontSize: 11,
               fontWeight: FontWeight.w800,
               letterSpacing: 0,
@@ -606,12 +628,15 @@ class _WeakWordsEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
         child: PremiumPanel(
-          color: PremiumColors.panel.withValues(alpha: 0.80),
-          borderColor: PremiumColors.border,
+          color: palette.panel.withValues(alpha: 0.80),
+          borderColor: palette.border,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -619,16 +644,16 @@ class _WeakWordsEmptyState extends StatelessWidget {
                 width: 72,
                 height: 72,
                 decoration: BoxDecoration(
-                  color: AppColors.greenLight.withValues(alpha: 0.14),
+                  color: colorScheme.success.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(
-                    color: AppColors.greenLight.withValues(alpha: 0.24),
+                    color: colorScheme.success.withValues(alpha: 0.24),
                     width: 0.8,
                   ),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.task_alt_rounded,
-                  color: AppColors.greenLight,
+                  color: colorScheme.success,
                   size: 38,
                 ),
               ),
@@ -636,7 +661,7 @@ class _WeakWordsEmptyState extends StatelessWidget {
               Text(
                 'No weak words yet',
                 style: AppTheme.titleLarge.copyWith(
-                  color: PremiumColors.text,
+                  color: palette.text,
                   fontWeight: FontWeight.w900,
                 ),
               ),
@@ -645,7 +670,7 @@ class _WeakWordsEmptyState extends StatelessWidget {
                 'Words that need extra review will appear here after quizzes and SRS sessions.',
                 textAlign: TextAlign.center,
                 style: AppTheme.bodyMedium.copyWith(
-                  color: PremiumColors.textMuted,
+                  color: palette.textMuted,
                   fontWeight: FontWeight.w600,
                   height: 1.4,
                 ),
@@ -671,23 +696,26 @@ class _WeakWordsMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
         child: PremiumPanel(
           shadow: false,
-          color: PremiumColors.panel.withValues(alpha: 0.80),
-          borderColor: PremiumColors.border,
+          color: palette.panel.withValues(alpha: 0.80),
+          borderColor: palette.border,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, color: AppColors.amber, size: 38),
+              Icon(icon, color: colorScheme.warning, size: 38),
               const SizedBox(height: 14),
               Text(
                 title,
                 textAlign: TextAlign.center,
                 style: AppTheme.titleMedium.copyWith(
-                  color: PremiumColors.text,
+                  color: palette.text,
                   fontWeight: FontWeight.w900,
                 ),
               ),
@@ -696,7 +724,7 @@ class _WeakWordsMessage extends StatelessWidget {
                 message,
                 textAlign: TextAlign.center,
                 style: AppTheme.bodyMedium.copyWith(
-                  color: PremiumColors.textMuted,
+                  color: palette.textMuted,
                   fontWeight: FontWeight.w600,
                   height: 1.4,
                 ),

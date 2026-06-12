@@ -5,6 +5,7 @@ import '../../../../core/routes/arguments/vocabulary_learning_args.dart';
 import '../../../../core/utils/logger.dart';
 import '../../presentation/constants/vocabulary_learning_constants.dart';
 import '../models/block_progress_model.dart';
+import '../../domain/services/vocabulary_study_flow.dart';
 import 'vocabulary_provider.dart';
 
 class VocabularyLearningConfig extends Equatable {
@@ -12,6 +13,7 @@ class VocabularyLearningConfig extends Equatable {
     required this.level,
     this.wordType,
     required this.learningMode,
+    this.studyFlow = VocabularyStudyFlow.review,
     this.startIndex,
     this.batchSize,
   });
@@ -22,6 +24,7 @@ class VocabularyLearningConfig extends Equatable {
       wordType: args?.wordType,
       learningMode:
           args?.learningMode ?? VocabularyLearningConstants.defaultLearningMode,
+      studyFlow: VocabularyStudyFlow.normalize(args?.studyFlow),
       startIndex: args?.startIndex,
       batchSize: args?.batchSize,
     );
@@ -30,10 +33,13 @@ class VocabularyLearningConfig extends Equatable {
   final String level;
   final String? wordType;
   final String learningMode;
+  final String studyFlow;
   final int? startIndex;
   final int? batchSize;
 
   bool get hasBlock => startIndex != null && batchSize != null;
+  bool get isReviewFlow => VocabularyStudyFlow.isReview(studyFlow);
+  bool get isCardsFlow => VocabularyStudyFlow.isCards(studyFlow);
 
   int? get blockNumber {
     if (!hasBlock) return null;
@@ -43,7 +49,12 @@ class VocabularyLearningConfig extends Equatable {
   String? get blockId {
     final number = blockNumber;
     if (number == null) return null;
-    return BlockProgressModel.generateBlockId(level, wordType, number);
+    return VocabularyStudyFlow.blockId(
+      level: level,
+      wordType: wordType,
+      blockNumber: number,
+      studyFlow: studyFlow,
+    );
   }
 
   @override
@@ -51,6 +62,7 @@ class VocabularyLearningConfig extends Equatable {
     level,
     wordType,
     learningMode,
+    studyFlow,
     startIndex,
     batchSize,
   ];

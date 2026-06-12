@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/premium_surface.dart';
@@ -31,7 +30,7 @@ class QuizProgressHeader extends StatelessWidget {
               Text(
                 'Question $currentQuestion of $totalQuestions',
                 style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
                   letterSpacing: 0,
@@ -57,14 +56,16 @@ class QuizProgressHeader extends StatelessWidget {
             duration: const Duration(milliseconds: 400),
             curve: Curves.easeOutCubic,
             builder: (context, value, _) {
+              final palette = context.premiumColors;
+
               return ClipRRect(
                 borderRadius: BorderRadius.circular(6),
                 child: LinearProgressIndicator(
                   value: value,
                   minHeight: 4,
-                  backgroundColor: PremiumColors.panelSoft,
-                  valueColor: const AlwaysStoppedAnimation<Color>(
-                    AppColors.amber,
+                  backgroundColor: palette.panelSoft,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    Theme.of(context).colorScheme.primary,
                   ),
                 ),
               );
@@ -84,9 +85,12 @@ class _InlineScore extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = isCorrect ? AppColors.greenTint : AppColors.redTint;
-    final border = isCorrect ? AppColors.greenBorder : AppColors.hardBorder;
-    final color = isCorrect ? AppColors.easyColor : AppColors.hardColor;
+    final colorScheme = Theme.of(context).colorScheme;
+    final bg = isCorrect ? colorScheme.successMuted : colorScheme.errorMuted;
+    final border = isCorrect
+        ? colorScheme.success.withValues(alpha: 0.35)
+        : colorScheme.error.withValues(alpha: 0.35);
+    final color = isCorrect ? colorScheme.success : colorScheme.error;
     final icon = isCorrect ? Icons.check_rounded : Icons.close_rounded;
 
     return Container(
@@ -121,7 +125,7 @@ class _InlineScore extends StatelessWidget {
 // Quiz Option Button — Warm palette redesign
 // ============================================================================
 
-/// Optimised quiz option button using AppColors warm palette.
+/// Optimised quiz option button using the app theme warm palette.
 class QuizOptionButton extends StatelessWidget {
   final String option;
   final int optionIndex;
@@ -142,39 +146,42 @@ class QuizOptionButton extends StatelessWidget {
 
   // ── Helpers ──────────────────────────────────────────────────────────────
 
-  Color _bgColor() {
-    if (!hasAnswered) return PremiumColors.panel.withValues(alpha: 0.86);
-    if (isCorrect) return AppColors.easyBg;
-    if (isSelected) return AppColors.hardBg;
-    return PremiumColors.panel.withValues(alpha: 0.86);
+  Color _bgColor(PremiumPalette palette, ColorScheme colorScheme) {
+    if (!hasAnswered) return palette.panel.withValues(alpha: 0.86);
+    if (isCorrect) return colorScheme.successMuted;
+    if (isSelected) return colorScheme.errorMuted;
+    return palette.panel.withValues(alpha: 0.86);
   }
 
-  Color _borderColor() {
-    if (!hasAnswered) return PremiumColors.border;
-    if (isCorrect) return AppColors.easyBorder;
-    if (isSelected) return AppColors.hardBorder;
-    return PremiumColors.border;
+  Color _borderColor(PremiumPalette palette, ColorScheme colorScheme) {
+    final idleBorder = colorScheme.brightness == Brightness.light
+        ? colorScheme.outline.withValues(alpha: 0.30)
+        : palette.border;
+    if (!hasAnswered) return idleBorder;
+    if (isCorrect) return colorScheme.success.withValues(alpha: 0.42);
+    if (isSelected) return colorScheme.error.withValues(alpha: 0.42);
+    return idleBorder;
   }
 
-  Color _letterCircleBg() {
-    if (!hasAnswered) return PremiumColors.panelSoft;
-    if (isCorrect) return AppColors.greenTint;
-    if (isSelected) return AppColors.redTint;
-    return PremiumColors.panelSoft;
+  Color _letterCircleBg(PremiumPalette palette, ColorScheme colorScheme) {
+    if (!hasAnswered) return palette.panelSoft;
+    if (isCorrect) return colorScheme.successMuted;
+    if (isSelected) return colorScheme.errorMuted;
+    return palette.panelSoft;
   }
 
-  Color _letterColor() {
-    if (!hasAnswered) return PremiumColors.textMuted;
-    if (isCorrect) return AppColors.easyColor;
-    if (isSelected) return AppColors.hardColor;
-    return PremiumColors.textMuted;
+  Color _letterColor(PremiumPalette palette, ColorScheme colorScheme) {
+    if (!hasAnswered) return palette.textMuted;
+    if (isCorrect) return colorScheme.success;
+    if (isSelected) return colorScheme.error;
+    return palette.textMuted;
   }
 
-  Color _textColor() {
-    if (!hasAnswered) return PremiumColors.text;
-    if (isCorrect) return AppColors.easyColor;
-    if (isSelected) return AppColors.hardColor;
-    return PremiumColors.textMuted;
+  Color _textColor(PremiumPalette palette, ColorScheme colorScheme) {
+    if (!hasAnswered) return palette.text;
+    if (isCorrect) return colorScheme.success;
+    if (isSelected) return colorScheme.error;
+    return palette.textMuted;
   }
 
   IconData? _trailingIcon() {
@@ -184,37 +191,43 @@ class QuizOptionButton extends StatelessWidget {
     return null;
   }
 
-  Color _trailingIconColor() {
-    if (isCorrect) return AppColors.easyColor;
-    return AppColors.hardColor;
+  Color _trailingIconColor(ColorScheme colorScheme) {
+    if (isCorrect) return colorScheme.success;
+    return colorScheme.error;
   }
 
   // ── Build ─────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+    final colorScheme = Theme.of(context).colorScheme;
     final optionPrefix = String.fromCharCode(65 + optionIndex); // A, B, C, D
     final icon = _trailingIcon();
 
     return RepaintBoundary(
       child: Material(
-        color: Colors.transparent,
+        color: Theme.of(context).colorScheme.transparent,
         child: InkWell(
           onTap: hasAnswered ? null : onTap,
           borderRadius: BorderRadius.circular(16),
-          splashColor: AppColors.green.withValues(alpha: 0.08),
-          highlightColor: AppColors.green.withValues(alpha: 0.04),
+          splashColor: palette.accent.withValues(alpha: 0.08),
+          highlightColor: palette.accent.withValues(alpha: 0.04),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             curve: Curves.easeOutCubic,
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: _bgColor(),
+              color: _bgColor(palette, colorScheme),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: _borderColor(),
-                width: hasAnswered && (isCorrect || isSelected) ? 1.5 : 0.5,
+                color: _borderColor(palette, colorScheme),
+                width: hasAnswered && (isCorrect || isSelected)
+                    ? 1.5
+                    : colorScheme.brightness == Brightness.light
+                    ? 0.9
+                    : 0.5,
               ),
             ),
             child: Row(
@@ -224,15 +237,20 @@ class QuizOptionButton extends StatelessWidget {
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    color: _letterCircleBg(),
+                    color: _letterCircleBg(palette, colorScheme),
                     shape: BoxShape.circle,
-                    border: Border.all(color: _borderColor(), width: 0.5),
+                    border: Border.all(
+                      color: _borderColor(palette, colorScheme),
+                      width: colorScheme.brightness == Brightness.light
+                          ? 0.8
+                          : 0.5,
+                    ),
                   ),
                   alignment: Alignment.center,
                   child: Text(
                     optionPrefix,
                     style: AppTextStyles.bodySmall.copyWith(
-                      color: _letterColor(),
+                      color: _letterColor(palette, colorScheme),
                       fontWeight: FontWeight.w700,
                       fontSize: 13,
                       letterSpacing: 0,
@@ -249,7 +267,7 @@ class QuizOptionButton extends StatelessWidget {
                       fontWeight: isSelected
                           ? FontWeight.w700
                           : FontWeight.w500,
-                      color: _textColor(),
+                      color: _textColor(palette, colorScheme),
                       fontSize: 15,
                       letterSpacing: 0,
                     ),
@@ -257,13 +275,9 @@ class QuizOptionButton extends StatelessWidget {
                 ),
                 // Trailing icon / idle circle
                 if (icon != null)
-                  Icon(icon, color: _trailingIconColor(), size: 22)
+                  Icon(icon, color: _trailingIconColor(colorScheme), size: 22)
                 else
-                  const Icon(
-                    Icons.circle_outlined,
-                    color: AppColors.borderLight,
-                    size: 20,
-                  ),
+                  Icon(Icons.circle_outlined, color: palette.border, size: 20),
               ],
             ),
           ),

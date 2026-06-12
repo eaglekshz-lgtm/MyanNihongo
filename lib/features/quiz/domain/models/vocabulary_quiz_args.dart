@@ -23,5 +23,11 @@ class VocabularyQuizArgs with _$VocabularyQuizArgs {
 
     /// Quiz type (kanji_to_hiragana or hiragana_to_kanji)
     required String quizType,
+
+    /// Optional vocabulary range offset for set-scoped quizzes.
+    int? startIndex,
+
+    /// Optional vocabulary range size for set-scoped quizzes.
+    int? batchSize,
   }) = _VocabularyQuizArgs;
 }

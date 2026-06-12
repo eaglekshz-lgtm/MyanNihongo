@@ -18,6 +18,14 @@ const config = VocabularyLearningConfig(
   batchSize: 2,
 );
 
+const cardsConfig = VocabularyLearningConfig(
+  level: 'N5',
+  learningMode: 'recall',
+  studyFlow: 'cards',
+  startIndex: 0,
+  batchSize: 2,
+);
+
 void main() {
   group('VocabularyLearningController', () {
     test('creates missing block progress on load', () async {
@@ -30,6 +38,18 @@ void main() {
       expect(state.viewingIndex, 0);
       expect(state.lastCompletedCount, 0);
       expect(repository.savedBlockProgress!.blockId, 'N5_all_1');
+      expect(repository.savedBlockProgress!.totalWords, 2);
+    });
+
+    test('card study creates separate block progress from review', () async {
+      final repository = _FakeVocabularyRepository();
+      final container = _createContainer(repository);
+      addTearDown(container.dispose);
+
+      final state = await _readLoaded(container, cardsConfig);
+
+      expect(state.viewingIndex, 0);
+      expect(repository.savedBlockProgress!.blockId, 'cards_N5_all_1');
       expect(repository.savedBlockProgress!.totalWords, 2);
     });
 
@@ -151,8 +171,11 @@ ProviderContainer _createContainer(_FakeVocabularyRepository repository) {
   );
 }
 
-Future<VocabularyLearningState> _readLoaded(ProviderContainer container) async {
-  final provider = vocabularyLearningControllerProvider(config);
+Future<VocabularyLearningState> _readLoaded(
+  ProviderContainer container, [
+  VocabularyLearningConfig targetConfig = config,
+]) async {
+  final provider = vocabularyLearningControllerProvider(targetConfig);
   final current = container.read(provider);
   if (current.hasValue) return current.value!;
 

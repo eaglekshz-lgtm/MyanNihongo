@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/widgets/premium_surface.dart';
 import '../../../../../core/providers/meaning_language_provider.dart';
@@ -31,6 +30,7 @@ class AbsorbCardWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final meaningLanguage = ref.watch(meaningLanguageProvider);
+    final palette = context.premiumColors;
 
     return RepaintBoundary(
       child: AnimatedBuilder(
@@ -63,9 +63,9 @@ class AbsorbCardWidget extends ConsumerWidget {
               ..rotateY(angle),
             child: CustomPaint(
               painter: OuterTopBorderPainter(
-                color: stackedTopColor ?? AppColors.greenLight,
+                color: stackedTopColor ?? palette.accent,
                 borderRadius: 28,
-                backgroundColor: PremiumColors.panelElevated,
+                backgroundColor: palette.panelElevated,
               ),
               child: Padding(
                 padding: const EdgeInsets.only(top: 3.5),
@@ -130,7 +130,7 @@ class StudyModeCardContent extends StatelessWidget {
           ),
           Divider(
             height: 1,
-            color: PremiumColors.border.withValues(alpha: 0.78),
+            color: context.premiumColors.border.withValues(alpha: 0.78),
           ),
           const SizedBox(height: 10),
           _AbsorbActionRow(
@@ -170,7 +170,7 @@ class StudyModeCardContent extends StatelessWidget {
           child: Text(
             item.word,
             style: AppTheme.japaneseMinchoText.copyWith(
-              color: PremiumColors.text,
+              color: context.premiumColors.text,
               fontSize: 54,
               fontWeight: FontWeight.w900,
               height: 1.1,
@@ -201,13 +201,13 @@ class StudyModeCardContent extends StatelessWidget {
           Icon(
             Icons.info_outline,
             size: 38,
-            color: PremiumColors.textMuted.withValues(alpha: 0.62),
+            color: context.premiumColors.textMuted.withValues(alpha: 0.62),
           ),
           const SizedBox(height: 16),
           Text(
             'No example sentences available',
             style: AppTheme.bodyLarge.copyWith(
-              color: PremiumColors.textSoft,
+              color: context.premiumColors.textSoft,
               fontWeight: FontWeight.w500,
             ),
             textAlign: TextAlign.center,
@@ -218,7 +218,7 @@ class StudyModeCardContent extends StatelessWidget {
               'Example Sentences',
               style: AppTheme.titleLarge.copyWith(
                 fontWeight: FontWeight.bold,
-                color: AppColors.greenLight,
+                color: context.premiumColors.accent,
                 fontSize: 18,
               ),
             ),
@@ -239,14 +239,16 @@ class StudyModeCardContent extends StatelessWidget {
     int index,
     dynamic sentence,
   ) {
+    final palette = context.premiumColors;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 14.0),
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: PremiumColors.panel.withValues(alpha: 0.76),
+          color: palette.panel.withValues(alpha: 0.76),
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: PremiumColors.border, width: 0.8),
+          border: Border.all(color: palette.border, width: 0.8),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -269,13 +271,15 @@ class StudyModeCardContent extends StatelessWidget {
   }
 
   Widget _buildExampleBadge(BuildContext context, int index) {
+    final palette = context.premiumColors;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.greenLight.withValues(alpha: 0.12),
+        color: palette.accent.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: AppColors.greenLight.withValues(alpha: 0.24),
+          color: palette.accent.withValues(alpha: 0.24),
           width: 0.7,
         ),
       ),
@@ -284,7 +288,7 @@ class StudyModeCardContent extends StatelessWidget {
         style: AppTheme.bodySmall.copyWith(
           fontSize: 13,
           fontWeight: FontWeight.w700,
-          color: AppColors.greenLight,
+          color: palette.accent,
           letterSpacing: 0.5,
         ),
       ),
@@ -297,28 +301,30 @@ class StudyModeCardContent extends StatelessWidget {
       style: AppTheme.japaneseText.copyWith(
         fontSize: 18,
         fontWeight: FontWeight.w700,
-        color: PremiumColors.text,
+        color: context.premiumColors.text,
         height: 1.4,
       ),
     );
   }
 
   Widget _buildActionButtons(BuildContext context, dynamic sentence) {
+    final palette = context.premiumColors;
+
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: PremiumColors.panelSoft.withValues(alpha: 0.82),
+        color: palette.panelSoft.withValues(alpha: 0.82),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: PremiumColors.border.withValues(alpha: 0.88),
+          color: palette.border.withValues(alpha: 0.88),
           width: 0.8,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.18),
-            blurRadius: 14,
+            color: palette.accent.withValues(alpha: 0.04),
+            blurRadius: 8,
             spreadRadius: -8,
-            offset: const Offset(0, 7),
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -327,20 +333,22 @@ class StudyModeCardContent extends StatelessWidget {
         children: [
           if (onSpeak != null) ...[
             _buildIconButton(
+              context: context,
               icon: Icons.volume_up_rounded,
               tooltip: 'Listen',
               onTap: () => onSpeak!(sentence.japanese),
-              iconColor: AppColors.greenLight,
-              pressedColor: AppColors.greenLight,
+              iconColor: palette.accent,
+              pressedColor: palette.accent,
             ),
             const SizedBox(width: 3),
           ],
           _buildIconButton(
+            context: context,
             icon: Icons.copy_rounded,
             tooltip: 'Copy',
             onTap: () => _copyToClipboard(context, sentence.japanese),
-            iconColor: PremiumColors.textSoft,
-            pressedColor: PremiumColors.textSoft,
+            iconColor: palette.textSoft,
+            pressedColor: palette.textSoft,
           ),
         ],
       ),
@@ -348,6 +356,7 @@ class StudyModeCardContent extends StatelessWidget {
   }
 
   Widget _buildIconButton({
+    required BuildContext context,
     required IconData icon,
     required String tooltip,
     required VoidCallback onTap,
@@ -357,7 +366,7 @@ class StudyModeCardContent extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: Colors.transparent,
+        color: Theme.of(context).colorScheme.transparent,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           onTap: onTap,
@@ -388,15 +397,16 @@ class StudyModeCardContent extends StatelessWidget {
   }
 
   Widget _buildTranslations(BuildContext context, dynamic sentence) {
+    final palette = context.premiumColors;
     final translationText = meaningLanguage == MeaningLanguage.burmese
         ? sentence.burmese
         : sentence.english;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: PremiumColors.panelSoft.withValues(alpha: 0.78),
+        color: palette.panelSoft.withValues(alpha: 0.78),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: PremiumColors.border, width: 0.8),
+        border: Border.all(color: palette.border, width: 0.8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -404,7 +414,7 @@ class StudyModeCardContent extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.language, size: 22, color: AppColors.greenLight),
+              Icon(Icons.language, size: 22, color: palette.accent),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -413,13 +423,13 @@ class StudyModeCardContent extends StatelessWidget {
                       ? AppTheme.burmeseText.copyWith(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: PremiumColors.textSoft,
+                          color: palette.textSoft,
                           height: 1.6,
                         )
                       : AppTheme.bodyMedium.copyWith(
                           fontSize: 15,
                           fontWeight: FontWeight.w500,
-                          color: PremiumColors.textSoft,
+                          color: palette.textSoft,
                           height: 1.5,
                         ),
                 ),
@@ -438,20 +448,22 @@ class _ReadingText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.greenLight.withValues(alpha: 0.12),
+        color: palette.accent.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: AppColors.greenLight.withValues(alpha: 0.24),
+          color: palette.accent.withValues(alpha: 0.24),
           width: 1.0,
         ),
       ),
       child: Text(
         reading,
         style: AppTheme.japaneseText.copyWith(
-          color: AppColors.greenLight,
+          color: palette.accent,
           fontSize: 24,
           fontWeight: FontWeight.w700,
           letterSpacing: 1.2,
@@ -477,7 +489,7 @@ class _MeaningText extends StatelessWidget {
       maxLines: 3,
       overflow: TextOverflow.ellipsis,
       style: (isBurmese ? AppTheme.burmeseText : AppTheme.bodyLarge).copyWith(
-        color: PremiumColors.text,
+        color: context.premiumColors.text,
         fontSize: isBurmese ? 18 : 18,
         fontWeight: FontWeight.w800,
         height: isBurmese ? 1.5 : 1.24,
@@ -495,8 +507,10 @@ class _BookmarkButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+
     return Material(
-      color: Colors.transparent,
+      color: Theme.of(context).colorScheme.transparent,
       child: InkWell(
         onTap: onPressed,
         borderRadius: BorderRadius.circular(12),
@@ -504,17 +518,17 @@ class _BookmarkButton extends StatelessWidget {
           width: 44,
           height: 44,
           decoration: BoxDecoration(
-            color: PremiumColors.panelSoft.withValues(alpha: 0.78),
+            color: palette.panelSoft.withValues(alpha: 0.78),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: PremiumColors.border, width: 1.0),
+            border: Border.all(color: palette.border, width: 1.0),
           ),
           child: Icon(
             isBookmarked
                 ? Icons.bookmark_rounded
                 : Icons.bookmark_border_rounded,
             color: isBookmarked
-                ? AppColors.greenLight
-                : PremiumColors.textMuted.withValues(alpha: 0.62),
+                ? palette.accent
+                : palette.textMuted.withValues(alpha: 0.62),
             size: 22,
           ),
         ),
@@ -600,9 +614,13 @@ class _AbsorbUtilityButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final currentBg = PremiumColors.panelSoft.withValues(alpha: 0.78);
-    const currentBorder = PremiumColors.border;
-    const currentTextColor = PremiumColors.textSoft;
+    final palette = context.premiumColors;
+    final cs = Theme.of(context).colorScheme;
+    final currentBg = cs.brightness == Brightness.dark
+        ? palette.panelSoft.withValues(alpha: 0.78)
+        : cs.surfaceContainerHighest;
+    final currentBorder = palette.border;
+    final currentTextColor = palette.textSoft;
 
     return SizedBox(
       width: width,
@@ -610,7 +628,7 @@ class _AbsorbUtilityButton extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Material(
-            color: Colors.transparent,
+            color: Theme.of(context).colorScheme.transparent,
             child: InkWell(
               onTap: onTap,
               borderRadius: BorderRadius.circular(16),
@@ -620,7 +638,7 @@ class _AbsorbUtilityButton extends StatelessWidget {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(16),
                   color: currentBg,
-                  border: Border.all(color: currentBorder, width: 1.0),
+                  border: Border.all(color: currentBorder, width: 1.1),
                 ),
                 child: Icon(icon, color: currentTextColor, size: 22),
               ),

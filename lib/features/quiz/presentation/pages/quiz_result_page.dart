@@ -85,21 +85,25 @@ class _QuizResultPageState extends State<QuizResultPage>
         ),
       ),
       child: Scaffold(
-        backgroundColor: PremiumColors.ink,
+        backgroundColor: context.premiumColors.ink,
+        appBar: AppBar(
+          title: const Text('Quiz Results'),
+          leading: IconButton(
+            icon: const Icon(Icons.close_rounded),
+            tooltip: 'Close',
+            onPressed: () {
+              Navigator.pushNamedAndRemoveUntil(
+                context,
+                RouteNames.home,
+                (route) => false,
+              );
+            },
+          ),
+        ),
         body: PremiumAtmosphere(
           child: SafeArea(
             child: Column(
               children: [
-                // Custom app bar
-                _ResultAppBar(
-                  onClose: () {
-                    Navigator.pushNamedAndRemoveUntil(
-                      context,
-                      RouteNames.home,
-                      (route) => false,
-                    );
-                  },
-                ),
                 // Content
                 Expanded(child: _buildScrollableContent()),
                 // Action bar
@@ -158,16 +162,5 @@ class _QuizResultPageState extends State<QuizResultPage>
         ),
       ),
     );
-  }
-}
-
-class _ResultAppBar extends StatelessWidget {
-  final VoidCallback onClose;
-
-  const _ResultAppBar({required this.onClose});
-
-  @override
-  Widget build(BuildContext context) {
-    return PremiumAppBar(title: 'Quiz Results', onBack: onClose);
   }
 }

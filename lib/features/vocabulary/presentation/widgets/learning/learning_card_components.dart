@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:myan_nihongo/core/theme/app_colors.dart';
 import 'package:myan_nihongo/core/theme/app_theme.dart';
 import 'package:myan_nihongo/core/widgets/premium_surface.dart';
 
@@ -17,26 +16,30 @@ class LearningCardShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const shadowColor = Colors.black;
+    final cs = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
+    final shadowColor = palette.accent;
 
     return Container(
       constraints: const BoxConstraints(maxWidth: 390, minHeight: 340),
       decoration: BoxDecoration(
-        color: PremiumColors.panelElevated,
+        color: cs.brightness == Brightness.dark
+            ? palette.panelElevated
+            : cs.surface,
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: PremiumColors.border, width: 0.8),
+        border: Border.all(color: palette.border, width: 1.1),
         boxShadow: [
           BoxShadow(
-            color: shadowColor.withValues(alpha: 0.28),
-            blurRadius: 26,
+            color: shadowColor.withValues(alpha: 0.05),
+            blurRadius: 12,
             spreadRadius: -10,
-            offset: const Offset(0, 18),
+            offset: const Offset(0, 5),
           ),
           BoxShadow(
-            color: shadowColor.withValues(alpha: 0.18),
-            blurRadius: 8,
+            color: shadowColor.withValues(alpha: 0.03),
+            blurRadius: 6,
             spreadRadius: -4,
-            offset: const Offset(0, 4),
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -53,20 +56,22 @@ class CategoryBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
       decoration: BoxDecoration(
-        color: AppColors.greenLight.withValues(alpha: 0.12),
+        color: palette.accent.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: AppColors.greenLight.withValues(alpha: 0.24),
+          color: palette.accent.withValues(alpha: 0.24),
           width: 0.7,
         ),
       ),
       child: Text(
         category,
         style: AppTheme.bodySmall.copyWith(
-          color: AppColors.greenLight,
+          color: palette.accent,
           fontWeight: FontWeight.w900,
           letterSpacing: 0,
           fontSize: 13,
@@ -113,7 +118,7 @@ class BurmeseSide extends StatelessWidget {
               fontWeight: FontWeight.w800,
               height: 1.6,
               letterSpacing: 0.3,
-              color: PremiumColors.text,
+              color: context.premiumColors.text,
             ),
             textAlign: TextAlign.center,
           ),
@@ -121,17 +126,17 @@ class BurmeseSide extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
             decoration: BoxDecoration(
-              color: AppColors.greenLight.withValues(alpha: 0.12),
+              color: context.premiumColors.accent.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: AppColors.greenLight.withValues(alpha: 0.24),
+                color: context.premiumColors.accent.withValues(alpha: 0.24),
                 width: 1,
               ),
             ),
             child: Text(
               japaneseReading,
               style: AppTheme.japaneseText.copyWith(
-                color: AppColors.greenLight,
+                color: context.premiumColors.accent,
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
                 height: 1.3,
@@ -180,7 +185,7 @@ class EnglishSide extends StatelessWidget {
               fontWeight: FontWeight.w800,
               height: 1.4,
               letterSpacing: 0.3,
-              color: PremiumColors.text,
+              color: context.premiumColors.text,
             ),
             textAlign: TextAlign.center,
           ),
@@ -188,17 +193,17 @@ class EnglishSide extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
             decoration: BoxDecoration(
-              color: AppColors.greenLight.withValues(alpha: 0.12),
+              color: context.premiumColors.accent.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: AppColors.greenLight.withValues(alpha: 0.24),
+                color: context.premiumColors.accent.withValues(alpha: 0.24),
                 width: 1,
               ),
             ),
             child: Text(
               japaneseReading,
               style: AppTheme.japaneseText.copyWith(
-                color: AppColors.greenLight,
+                color: context.premiumColors.accent,
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
                 height: 1.3,
@@ -241,7 +246,7 @@ class JapaneseSide extends StatelessWidget {
           fontWeight: FontWeight.w900,
           height: 1.1,
           letterSpacing: 0,
-          color: PremiumColors.text,
+          color: context.premiumColors.text,
           shadows: [
             Shadow(
               color: Theme.of(

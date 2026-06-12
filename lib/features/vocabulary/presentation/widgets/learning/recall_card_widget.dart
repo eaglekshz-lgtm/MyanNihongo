@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../core/providers/meaning_language_provider.dart';
-import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/utils/romaji_converter.dart';
 import '../../../../../core/widgets/premium_surface.dart';
@@ -91,7 +90,8 @@ class RecallRevealCardContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isRevealed = revealValue > 0.5;
-    const neutralText = PremiumColors.text;
+    final palette = context.premiumColors;
+    final neutralText = palette.text;
 
     return LearningCardShell(
       isBookmarked: isBookmarked,
@@ -140,7 +140,7 @@ class RecallRevealCardContent extends StatelessWidget {
                         Text(
                           '${item.reading} · ${RomajiConverter.toRomaji(item.reading)}',
                           style: AppTheme.japaneseText.copyWith(
-                            color: PremiumColors.textMuted,
+                            color: palette.textMuted,
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 0.6,
@@ -211,7 +211,7 @@ class _MeaningText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isBurmese = language == MeaningLanguage.burmese;
-    const neutralText = PremiumColors.text;
+    final neutralText = context.premiumColors.text;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -248,7 +248,7 @@ class _RevealPrompt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final promptColor = PremiumColors.textMuted.withValues(alpha: 0.72);
+    final promptColor = context.premiumColors.textMuted.withValues(alpha: 0.72);
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -275,8 +275,10 @@ class _BookmarkButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+
     return Material(
-      color: Colors.transparent,
+      color: Theme.of(context).colorScheme.transparent,
       child: InkWell(
         onTap: onPressed,
         borderRadius: BorderRadius.circular(12),
@@ -284,17 +286,17 @@ class _BookmarkButton extends StatelessWidget {
           width: 42,
           height: 42,
           decoration: BoxDecoration(
-            color: PremiumColors.panelSoft.withValues(alpha: 0.78),
+            color: palette.panelSoft.withValues(alpha: 0.78),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: PremiumColors.border, width: 1.0),
+            border: Border.all(color: palette.border, width: 1.0),
           ),
           child: Icon(
             isBookmarked
                 ? Icons.bookmark_rounded
                 : Icons.bookmark_border_rounded,
             color: isBookmarked
-                ? AppColors.greenLight
-                : PremiumColors.textMuted.withValues(alpha: 0.62),
+                ? palette.accent
+                : palette.textMuted.withValues(alpha: 0.62),
             size: 22,
           ),
         ),

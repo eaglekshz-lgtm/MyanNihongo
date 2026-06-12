@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/widgets/premium_surface.dart';
 
@@ -34,14 +33,15 @@ class VocabularyProgressHeader extends StatelessWidget {
     // Use displayIndex for visual progress (shows current card position)
     // This ensures progress bar updates when going back
     final progress = forcedProgress ?? (displayIndex + 1) / totalCount;
+    final palette = context.premiumColors;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 6, 20, 14),
       child: PremiumPanel(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         radius: 22,
-        color: PremiumColors.panel.withValues(alpha: 0.74),
-        borderColor: PremiumColors.border,
+        color: palette.panel.withValues(alpha: 0.74),
+        borderColor: palette.border,
         shadow: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -59,12 +59,14 @@ class VocabularyProgressHeader extends StatelessWidget {
   }
 
   Widget _buildProgressText(BuildContext context) {
+    final palette = context.premiumColors;
+
     return RichText(
       text: TextSpan(
         style: AppTheme.bodyMedium.copyWith(
           fontSize: 13,
           fontWeight: FontWeight.w900,
-          color: PremiumColors.textMuted,
+          color: palette.textMuted,
           letterSpacing: 0,
           height: 1,
         ),
@@ -72,7 +74,7 @@ class VocabularyProgressHeader extends StatelessWidget {
           TextSpan(
             text: '${displayIndex + 1}',
             style: AppTheme.titleMedium.copyWith(
-              color: AppColors.greenLight,
+              color: palette.accent,
               fontSize: 16,
               fontWeight: FontWeight.w900,
               letterSpacing: 0,
@@ -89,21 +91,21 @@ class VocabularyProgressHeader extends StatelessWidget {
   Widget _buildLevel() {
     return Builder(
       builder: (context) {
+        final palette = context.premiumColors;
+
         return Container(
           constraints: const BoxConstraints(minWidth: 58),
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
           decoration: BoxDecoration(
-            color: AppColors.greenLight.withValues(alpha: 0.12),
+            color: palette.accent.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: AppColors.greenLight.withValues(alpha: 0.26),
-            ),
+            border: Border.all(color: palette.accent.withValues(alpha: 0.26)),
           ),
           child: Text(
             level,
-            style: const TextStyle(
-              color: AppColors.greenLight,
+            style: TextStyle(
+              color: palette.accent,
               fontSize: 12,
               fontWeight: FontWeight.w900,
               letterSpacing: 0,
@@ -123,8 +125,9 @@ class VocabularyProgressHeader extends StatelessWidget {
       tween: Tween<double>(begin: 0, end: progress),
       curve: animate ? Curves.easeOutCubic : Curves.easeInOut,
       builder: (context, value, _) {
-        const progressColor = AppColors.greenLight;
-        final trackColor = PremiumColors.panelSoft.withValues(alpha: 0.82);
+        final palette = context.premiumColors;
+        final progressColor = palette.accent;
+        final trackColor = palette.panelSoft.withValues(alpha: 0.82);
         final segmentCount = totalCount < 5 ? totalCount : 5;
         final filledSegments = (value * segmentCount).ceil();
 

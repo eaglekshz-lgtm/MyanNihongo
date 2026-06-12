@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,29 +9,111 @@ import '../../../../core/routes/arguments/learning_mode_config_args.dart';
 import '../../../../core/routes/arguments/listening_mode_args.dart';
 import '../../../../core/routes/arguments/vocabulary_learning_args.dart';
 import '../../../../core/routes/route_names.dart';
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/providers/app_theme_provider.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/brand_mark.dart';
 import '../../data/models/block_progress_model.dart';
 import '../../data/providers/learning_stats_provider.dart';
 import '../../data/providers/srs_progress_provider.dart';
 import '../../data/providers/streak_provider.dart';
 import '../../data/providers/vocabulary_provider.dart';
 import '../../data/providers/weak_words_provider.dart';
+import '../../domain/services/vocabulary_study_flow.dart';
 import '../widgets/streak_card_widget.dart';
 
 const int _homeDefaultBatchSize = 20;
 const String _homeDefaultLevel = 'N5';
 const double _homeMaxContentWidth = 430;
-const Color _homeInk = Color(0xFF050504);
-const Color _homePanel = Color(0xFF11100D);
-const Color _homePanelElevated = Color(0xFF191712);
-const Color _homePanelSoft = Color(0xFF211F19);
-const Color _homeBorder = Color(0xFF343025);
-const Color _homeBorderStrong = Color(0xFF514934);
-const Color _homeText = AppColors.textPrimaryInv;
-const Color _homeTextSoft = Color(0xFFC9C0AE);
-const Color _homeTextMuted = Color(0xFF877D6E);
+
+Color _homeInkFor(BuildContext context) =>
+    Theme.of(context).colorScheme.surfaceContainerLowest;
+
+Color _homePanelFor(BuildContext context) =>
+    Theme.of(context).colorScheme.surface;
+
+Color _homePanelElevatedFor(BuildContext context) =>
+    Theme.of(context).colorScheme.surfaceContainerHigh;
+
+Color _homePanelSoftFor(BuildContext context) =>
+    Theme.of(context).colorScheme.surfaceContainerLow;
+
+Color _homeBorderFor(BuildContext context) =>
+    Theme.of(context).colorScheme.outlineVariant;
+
+Color _homeTextFor(BuildContext context) =>
+    Theme.of(context).colorScheme.onSurface;
+
+Color _homeTextSoftFor(BuildContext context) =>
+    Theme.of(context).colorScheme.onSurfaceVariant;
+
+Color _homeTextMutedFor(BuildContext context) =>
+    Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.72);
+
+Color _homeCountBadgeBackground(BuildContext context, Color accent) {
+  final colorScheme = Theme.of(context).colorScheme;
+  return Color.alphaBlend(
+    accent.withValues(
+      alpha: colorScheme.brightness == Brightness.dark ? 0.18 : 0.07,
+    ),
+    colorScheme.brightness == Brightness.dark
+        ? _homePanelSoftFor(context)
+        : colorScheme.surfaceContainerHigh,
+  );
+}
+
+Color _homeCountBadgeText(BuildContext context, Color accent) {
+  return Theme.of(context).colorScheme.brightness == Brightness.dark
+      ? _homeTextFor(context)
+      : accent;
+}
+
+Color _studyIconBackgroundFor(BuildContext context, Color accent) {
+  final colorScheme = Theme.of(context).colorScheme;
+  if (colorScheme.brightness == Brightness.dark) {
+    return colorScheme.inverseSurface;
+  }
+
+  return Color.alphaBlend(
+    accent.withValues(alpha: 0.06),
+    colorScheme.surfaceContainerHigh,
+  );
+}
+
+const List<_HomeDestination> _homeDestinations = [
+  _HomeDestination(
+    icon: Icons.home_outlined,
+    activeIcon: Icons.home_rounded,
+    label: 'Home',
+  ),
+  _HomeDestination(
+    icon: Icons.menu_book_outlined,
+    activeIcon: Icons.menu_book_rounded,
+    label: 'Study',
+  ),
+  _HomeDestination(
+    icon: Icons.bar_chart_outlined,
+    activeIcon: Icons.bar_chart_rounded,
+    label: 'Progress',
+  ),
+  _HomeDestination(
+    icon: Icons.person_outline_rounded,
+    activeIcon: Icons.person_rounded,
+    label: 'Profile',
+  ),
+];
+
+class _HomeDestination {
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+
+  const _HomeDestination({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+  });
+}
 
 final _continueStudySnapshotProvider =
     FutureProvider.autoDispose<_ContinueStudySnapshot?>((ref) async {
@@ -64,6 +145,7 @@ final _continueStudySnapshotProvider =
       return _ContinueStudySnapshot(
         level: latestProgress.level,
         wordType: latestProgress.wordType,
+        studyFlow: VocabularyStudyFlow.fromBlockId(latestProgress.blockId),
         learningMode: storedMode is String
             ? storedMode
             : CardStyle.recallMode.code,
@@ -78,6 +160,7 @@ final _continueStudySnapshotProvider =
 class _ContinueStudySnapshot {
   final String level;
   final String? wordType;
+  final String studyFlow;
   final String learningMode;
   final int startIndex;
   final int batchSize;
@@ -88,6 +171,7 @@ class _ContinueStudySnapshot {
   const _ContinueStudySnapshot({
     required this.level,
     required this.wordType,
+    required this.studyFlow,
     required this.learningMode,
     required this.startIndex,
     required this.batchSize,
@@ -107,6 +191,7 @@ class HomePage extends ConsumerStatefulWidget {
 class _HomePageState extends ConsumerState<HomePage> {
   String _selectedLevel = _homeDefaultLevel;
   int _selectedTabIndex = 0;
+  bool _isSidebarCollapsed = false;
 
   @override
   void initState() {
@@ -133,6 +218,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       prefs.put(PreferenceKeys.selectedLevel, snapshot.level),
       prefs.put(PreferenceKeys.lastStudyLevel, snapshot.level),
       prefs.put(PreferenceKeys.lastLearningMode, snapshot.learningMode),
+      prefs.put(PreferenceKeys.lastStudyFlow, snapshot.studyFlow),
       prefs.put(PreferenceKeys.lastStudyStartIndex, snapshot.startIndex),
       prefs.put(PreferenceKeys.lastStudyBatchSize, snapshot.batchSize),
     ]);
@@ -157,6 +243,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         level: snapshot.level,
         wordType: snapshot.wordType,
         learningMode: snapshot.learningMode,
+        studyFlow: snapshot.studyFlow,
         startIndex: snapshot.startIndex,
         batchSize: snapshot.batchSize,
       ),
@@ -164,11 +251,28 @@ class _HomePageState extends ConsumerState<HomePage> {
     _refreshHomeProgress();
   }
 
-  Future<void> _openFlashcards() async {
+  Future<void> _openReviewCards() async {
     await Navigator.pushNamed(
       context,
       RouteNames.learningModeConfig,
-      arguments: LearningModeConfigArgs(level: _selectedLevel, wordType: null),
+      arguments: LearningModeConfigArgs(
+        level: _selectedLevel,
+        wordType: null,
+        studyFlow: VocabularyStudyFlow.review,
+      ),
+    );
+    _refreshHomeProgress();
+  }
+
+  Future<void> _openCards() async {
+    await Navigator.pushNamed(
+      context,
+      RouteNames.learningModeConfig,
+      arguments: LearningModeConfigArgs(
+        level: _selectedLevel,
+        wordType: null,
+        studyFlow: VocabularyStudyFlow.cards,
+      ),
     );
     _refreshHomeProgress();
   }
@@ -228,52 +332,512 @@ class _HomePageState extends ConsumerState<HomePage> {
     final dueCountAsync = ref.watch(srsDueCountProvider);
     final weakWordsCountAsync = ref.watch(weakWordsCountProvider);
     final dailyStatsAsync = ref.watch(dailyLearningStatsProvider);
-
-    return Scaffold(
-      backgroundColor: _homeInk,
-      bottomNavigationBar: _HomeBottomNavigation(
-        selectedIndex: _selectedTabIndex,
-        onSelected: (index) => setState(() => _selectedTabIndex = index),
+    final themeMode = ref.watch(appThemeModeProvider);
+    final title = switch (_selectedTabIndex) {
+      0 => 'MyanNihongo',
+      1 => 'Study',
+      2 => 'Progress',
+      _ => 'Profile',
+    };
+    final tabs = [
+      _HomeTab(
+        dailyStatsAsync: dailyStatsAsync,
+        continueSnapshot: continueSnapshot.valueOrNull,
+        onDailyGoalTap: () => unawaited(
+          _showDailyGoalPicker(
+            dailyStatsAsync.valueOrNull?.dailyGoalWords ??
+                AppConstants.defaultDailyGoalWords,
+          ),
+        ),
+        onContinueStudy: continueSnapshot.valueOrNull == null
+            ? null
+            : () =>
+                  unawaited(_openContinueStudy(continueSnapshot.valueOrNull!)),
       ),
-      body: IndexedStack(
-        index: _selectedTabIndex,
-        children: [
-          _HomeTab(
-            dailyStatsAsync: dailyStatsAsync,
-            continueSnapshot: continueSnapshot.valueOrNull,
-            onDailyGoalTap: () => unawaited(
-              _showDailyGoalPicker(
-                dailyStatsAsync.valueOrNull?.dailyGoalWords ??
-                    AppConstants.defaultDailyGoalWords,
+      _StudyTab(
+        dueCountAsync: dueCountAsync,
+        weakWordsCountAsync: weakWordsCountAsync,
+        onDueReview: () => unawaited(_openDueReview()),
+        onWeakWords: () => unawaited(_openWeakWords()),
+        onReviewCards: () => unawaited(_openReviewCards()),
+        onCards: () => unawaited(_openCards()),
+        onQuiz: () => unawaited(_openQuiz()),
+        onListening: () => unawaited(_openListening()),
+        onBookmarks: () => unawaited(_openBookmarks()),
+      ),
+      const _PlaceholderTab(
+        title: 'Progress',
+        subtitle: 'Progress dashboard is coming into focus.',
+        icon: Icons.bar_chart_rounded,
+      ),
+      const _ProfileTab(),
+    ];
+    final tabBody = IndexedStack(index: _selectedTabIndex, children: tabs);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= 860) {
+          return _HomeDesktopShell(
+            title: title,
+            selectedIndex: _selectedTabIndex,
+            isSidebarCollapsed: _isSidebarCollapsed,
+            onSidebarToggle: () =>
+                setState(() => _isSidebarCollapsed = !_isSidebarCollapsed),
+            onSelected: (index) => setState(() => _selectedTabIndex = index),
+            onRefresh: _selectedTabIndex == 0 ? _refreshHomeProgress : null,
+            child: tabBody,
+          );
+        }
+
+        return Scaffold(
+          backgroundColor: _homeInkFor(context),
+          appBar: AppBar(
+            automaticallyImplyLeading: false,
+            leading: const SizedBox.shrink(),
+            leadingWidth: 0,
+            title: Text(title),
+            actions: [
+              IconButton(
+                icon: Icon(
+                  themeMode == AppThemeMode.dark
+                      ? Icons.light_mode_rounded
+                      : Icons.dark_mode_rounded,
+                ),
+                tooltip: themeMode == AppThemeMode.dark
+                    ? 'Switch to light theme'
+                    : 'Switch to dark theme',
+                onPressed: () {
+                  ref
+                      .read(appThemeModeProvider.notifier)
+                      .setThemeMode(
+                        themeMode == AppThemeMode.dark
+                            ? AppThemeMode.light
+                            : AppThemeMode.dark,
+                      );
+                },
               ),
+            ],
+          ),
+          bottomNavigationBar: _HomeBottomNavigation(
+            selectedIndex: _selectedTabIndex,
+            onSelected: (index) => setState(() => _selectedTabIndex = index),
+          ),
+          body: tabBody,
+        );
+      },
+    );
+  }
+}
+
+class _HomeDesktopShell extends StatelessWidget {
+  final String title;
+  final int selectedIndex;
+  final bool isSidebarCollapsed;
+  final VoidCallback onSidebarToggle;
+  final ValueChanged<int> onSelected;
+  final VoidCallback? onRefresh;
+  final Widget child;
+
+  const _HomeDesktopShell({
+    required this.title,
+    required this.selectedIndex,
+    required this.isSidebarCollapsed,
+    required this.onSidebarToggle,
+    required this.onSelected,
+    required this.child,
+    this.onRefresh,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _homeInkFor(context),
+      body: Row(
+        children: [
+          _HomeSidebar(
+            selectedIndex: selectedIndex,
+            isCollapsed: isSidebarCollapsed,
+            onToggle: onSidebarToggle,
+            onSelected: onSelected,
+          ),
+          Container(width: 1, color: _homeBorderFor(context)),
+          Expanded(
+            child: Column(
+              children: [
+                _HomeTopBar(title: title, onRefresh: onRefresh),
+                Expanded(child: child),
+              ],
             ),
-            onContinueStudy: continueSnapshot.valueOrNull == null
-                ? null
-                : () => unawaited(
-                    _openContinueStudy(continueSnapshot.valueOrNull!),
-                  ),
-          ),
-          _StudyTab(
-            dueCountAsync: dueCountAsync,
-            weakWordsCountAsync: weakWordsCountAsync,
-            onDueReview: () => unawaited(_openDueReview()),
-            onWeakWords: () => unawaited(_openWeakWords()),
-            onFlashcards: () => unawaited(_openFlashcards()),
-            onQuiz: () => unawaited(_openQuiz()),
-            onListening: () => unawaited(_openListening()),
-            onBookmarks: () => unawaited(_openBookmarks()),
-          ),
-          const _PlaceholderTab(
-            title: 'Progress',
-            subtitle: 'Progress dashboard is coming into focus.',
-            icon: Icons.bar_chart_rounded,
-          ),
-          const _PlaceholderTab(
-            title: 'Profile',
-            subtitle: 'Profile settings will live here.',
-            icon: Icons.person_rounded,
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _HomeSidebar extends StatelessWidget {
+  final int selectedIndex;
+  final bool isCollapsed;
+  final VoidCallback onToggle;
+  final ValueChanged<int> onSelected;
+
+  const _HomeSidebar({
+    required this.selectedIndex,
+    required this.isCollapsed,
+    required this.onToggle,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      width: isCollapsed ? 82 : 252,
+      color: _homePanelSoftFor(context),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _WorkspaceSwitcher(isCollapsed: isCollapsed, onToggle: onToggle),
+              const SizedBox(height: 18),
+              for (var index = 0; index < _homeDestinations.length; index++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: _SidebarNavItem(
+                    destination: _homeDestinations[index],
+                    isCollapsed: isCollapsed,
+                    isActive: selectedIndex == index,
+                    onTap: () => onSelected(index),
+                  ),
+                ),
+              const Spacer(),
+              _SidebarFootnote(isCollapsed: isCollapsed),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WorkspaceSwitcher extends StatelessWidget {
+  final bool isCollapsed;
+  final VoidCallback onToggle;
+
+  const _WorkspaceSwitcher({required this.isCollapsed, required this.onToggle});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: BoxDecoration(
+        color: _homePanelFor(context),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _homeBorderFor(context), width: 0.8),
+      ),
+      child: Row(
+        children: [
+          const BrandMark(size: 30, showMonogram: true, borderRadius: 8),
+          if (!isCollapsed) ...[
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'MyanNihongo',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.titleMedium.copyWith(
+                  color: _homeTextFor(context),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  height: 1,
+                ),
+              ),
+            ),
+          ],
+          IconButton(
+            onPressed: onToggle,
+            tooltip: isCollapsed ? 'Expand sidebar' : 'Collapse sidebar',
+            icon: Icon(
+              isCollapsed
+                  ? Icons.keyboard_double_arrow_right_rounded
+                  : Icons.keyboard_double_arrow_left_rounded,
+              color: _homeTextMutedFor(context),
+              size: 18,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SidebarNavItem extends StatelessWidget {
+  final _HomeDestination destination;
+  final bool isCollapsed;
+  final bool isActive;
+  final VoidCallback onTap;
+
+  const _SidebarNavItem({
+    required this.destination,
+    required this.isCollapsed,
+    required this.isActive,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isActive ? _homeTextFor(context) : _homeTextMutedFor(context);
+    final item = AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+      height: 42,
+      padding: EdgeInsets.symmetric(horizontal: isCollapsed ? 0 : 12),
+      decoration: BoxDecoration(
+        color: isActive
+            ? _homePanelElevatedFor(context)
+            : Theme.of(context).colorScheme.transparent,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: isActive
+              ? _homeBorderFor(context)
+              : Theme.of(context).colorScheme.transparent,
+          width: 0.8,
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: isCollapsed
+            ? MainAxisAlignment.center
+            : MainAxisAlignment.start,
+        children: [
+          Icon(
+            isActive ? destination.activeIcon : destination.icon,
+            color: color,
+            size: 20,
+          ),
+          if (!isCollapsed) ...[
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                destination.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: color,
+                  fontSize: 13,
+                  fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                  height: 1,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+
+    return Tooltip(
+      message: isCollapsed ? destination.label : '',
+      child: Material(
+        color: Theme.of(context).colorScheme.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          child: item,
+        ),
+      ),
+    );
+  }
+}
+
+class _SidebarFootnote extends StatelessWidget {
+  final bool isCollapsed;
+
+  const _SidebarFootnote({required this.isCollapsed});
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: _homePanelFor(context),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _homeBorderFor(context), width: 0.8),
+      ),
+      child: isCollapsed
+          ? Icon(
+              Icons.auto_stories_outlined,
+              color: _homeTextMutedFor(context),
+              size: 20,
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Workspace',
+                  style: AppTextStyles.eyebrow.copyWith(
+                    color: _homeTextMutedFor(context),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    height: 1,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Focused Japanese practice',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: _homeTextSoftFor(context),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    height: 1.25,
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+class _HomeTopBar extends ConsumerWidget {
+  final String title;
+  final VoidCallback? onRefresh;
+
+  const _HomeTopBar({required this.title, this.onRefresh});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeMode = ref.watch(appThemeModeProvider);
+
+    return SafeArea(
+      bottom: false,
+      child: Container(
+        height: 64,
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        decoration: BoxDecoration(
+          color: _homeInkFor(context),
+          border: Border(
+            bottom: BorderSide(color: _homeBorderFor(context), width: 1),
+          ),
+        ),
+        child: Row(
+          children: [
+            Text(
+              title,
+              style: AppTextStyles.titleMedium.copyWith(
+                color: _homeTextFor(context),
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+                height: 1,
+              ),
+            ),
+            const SizedBox(width: 20),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 360),
+                  child: Container(
+                    height: 38,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: _homePanelFor(context),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: _homeBorderFor(context),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.search_rounded,
+                          color: _homeTextMutedFor(context),
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Search vocabulary',
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: _homeTextMutedFor(context),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            height: 1,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            IconButton(
+              icon: Icon(
+                themeMode == AppThemeMode.dark
+                    ? Icons.light_mode_rounded
+                    : Icons.dark_mode_rounded,
+              ),
+              color: _homeTextSoftFor(context),
+              tooltip: themeMode == AppThemeMode.dark
+                  ? 'Switch to light theme'
+                  : 'Switch to dark theme',
+              onPressed: () {
+                ref
+                    .read(appThemeModeProvider.notifier)
+                    .setThemeMode(
+                      themeMode == AppThemeMode.dark
+                          ? AppThemeMode.light
+                          : AppThemeMode.dark,
+                    );
+              },
+            ),
+            const SizedBox(width: 6),
+            Container(
+              height: 36,
+              padding: const EdgeInsets.fromLTRB(8, 4, 12, 4),
+              decoration: BoxDecoration(
+                color: _homePanelFor(context),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: _homeBorderFor(context), width: 0.8),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(
+                      color: _homePanelElevatedFor(context),
+                      borderRadius: BorderRadius.circular(13),
+                      border: Border.all(
+                        color: _homeBorderFor(context),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Icon(
+                      Icons.person_outline_rounded,
+                      color: _homeTextSoftFor(context),
+                      size: 16,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Learner',
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: _homeTextSoftFor(context),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      height: 1,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -312,8 +876,6 @@ class _HomeTab extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const _HomeTopBar(),
-                  const SizedBox(height: 30),
                   _WelcomeHeader(
                     studiedToday: studiedToday,
                     dailyGoal: dailyGoal,
@@ -373,126 +935,13 @@ class _HomeAtmosphere extends StatelessWidget {
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        const Positioned.fill(
+        Positioned.fill(
           child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Color(0xFF080705),
-                  Color(0xFF11100D),
-                  Color(0xFF050504),
-                ],
-                stops: [0, 0.44, 1],
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          top: -130,
-          right: -110,
-          child: _AmbientGlow(
-            size: 320,
-            color: AppColors.greenLight.withValues(alpha: 0.22),
-          ),
-        ),
-        Positioned(
-          top: 260,
-          left: -190,
-          child: _AmbientGlow(
-            size: 360,
-            color: AppColors.amber.withValues(alpha: 0.11),
+            decoration: BoxDecoration(color: _homeInkFor(context)),
           ),
         ),
         Positioned.fill(child: child),
       ],
-    );
-  }
-}
-
-class _AmbientGlow extends StatelessWidget {
-  final double size;
-  final Color color;
-
-  const _AmbientGlow({required this.size, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return ImageFiltered(
-      imageFilter: ImageFilter.blur(sigmaX: 72, sigmaY: 72),
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-      ),
-    );
-  }
-}
-
-class _HomeTopBar extends StatelessWidget {
-  const _HomeTopBar();
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-        child: Container(
-          height: 58,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: _homePanel.withValues(alpha: 0.66),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: AppColors.surfaceWhite.withValues(alpha: 0.08),
-              width: 0.8,
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      AppColors.greenLight,
-                      AppColors.green.withValues(alpha: 0.78),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.greenLight.withValues(alpha: 0.24),
-                      blurRadius: 18,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.school_rounded,
-                  color: _homeText,
-                  size: 18,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                'MyanNihongo',
-                style: AppTextStyles.titleMedium.copyWith(
-                  color: _homeText,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  height: 1,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -516,22 +965,18 @@ class _PremiumPanel extends StatelessWidget {
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: color ?? _homePanel.withValues(alpha: 0.86),
+        color: color ?? _homePanelFor(context),
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(
-          color: AppColors.surfaceWhite.withValues(alpha: 0.08),
-          width: 0.8,
-        ),
+        border: Border.all(color: _homeBorderFor(context), width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.34),
-            blurRadius: 34,
-            offset: const Offset(0, 18),
-          ),
-          BoxShadow(
-            color: AppColors.surfaceWhite.withValues(alpha: 0.03),
-            blurRadius: 0,
-            spreadRadius: 1,
+            color: Theme.of(context).colorScheme.shadow.withValues(
+              alpha: Theme.of(context).colorScheme.brightness == Brightness.dark
+                  ? 0.30
+                  : 0.07,
+            ),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -575,7 +1020,7 @@ class _WelcomeHeader extends StatelessWidget {
           Text(
             'Learn Japanese,\none clear step a day.',
             style: AppTextStyles.headingLarge.copyWith(
-              color: _homeText,
+              color: _homeTextFor(context),
               fontSize: 32,
               fontWeight: FontWeight.w700,
               height: 1.08,
@@ -585,7 +1030,7 @@ class _WelcomeHeader extends StatelessWidget {
           Text(
             'Short daily practice for words, listening, and review.',
             style: AppTextStyles.bodyMedium.copyWith(
-              color: _homeTextSoft,
+              color: _homeTextSoftFor(context),
               fontSize: 13,
               fontWeight: FontWeight.w500,
               height: 1.45,
@@ -634,25 +1079,27 @@ class _TimeBasedGreetingBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.greenLight.withValues(alpha: 0.10),
+        color: colorScheme.primary.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: AppColors.greenLight.withValues(alpha: 0.18),
+          color: colorScheme.primary.withValues(alpha: 0.18),
           width: 0.8,
         ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.wb_sunny_outlined, color: AppColors.amber, size: 16),
+          Icon(Icons.wb_sunny_outlined, color: colorScheme.primary, size: 16),
           const SizedBox(width: 7),
           Text(
             _greeting,
             style: AppTextStyles.bodyMedium.copyWith(
-              color: _homeTextSoft,
+              color: _homeTextSoftFor(context),
               fontSize: 13,
               fontWeight: FontWeight.w600,
               height: 1,
@@ -669,19 +1116,25 @@ class _SignalDots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final signalColors = [
+      colorScheme.error,
+      colorScheme.primary,
+      colorScheme.tertiary,
+    ];
+
     return Row(
       children: [
-        for (final color in [
-          AppColors.greenLight,
-          AppColors.amber,
-          _homeBorderStrong,
-        ]) ...[
+        for (var index = 0; index < signalColors.length; index++) ...[
           Container(
             width: 7,
             height: 7,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            decoration: BoxDecoration(
+              color: signalColors[index],
+              shape: BoxShape.circle,
+            ),
           ),
-          if (color != _homeBorderStrong) const SizedBox(width: 6),
+          if (index < signalColors.length - 1) const SizedBox(width: 6),
         ],
       ],
     );
@@ -701,17 +1154,22 @@ class _HeroVisual extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Container(
       height: 224,
       decoration: BoxDecoration(
-        color: _homeInk,
+        color: colorScheme.primary.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: _homeBorder, width: 0.8),
+        border: Border.all(
+          color: colorScheme.primary.withValues(alpha: 0.22),
+          width: 0.8,
+        ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.greenLight.withValues(alpha: 0.10),
-            blurRadius: 36,
-            offset: const Offset(0, 18),
+            color: colorScheme.primary.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -725,9 +1183,9 @@ class _HeroVisual extends StatelessWidget {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    AppColors.greenLight.withValues(alpha: 0.12),
-                    _homePanel.withValues(alpha: 0.14),
-                    AppColors.amber.withValues(alpha: 0.08),
+                    colorScheme.primary.withValues(alpha: 0.18),
+                    _homePanelFor(context).withValues(alpha: 0.18),
+                    colorScheme.primary.withValues(alpha: 0.10),
                   ],
                 ),
               ),
@@ -753,19 +1211,6 @@ class _HeroVisual extends StatelessWidget {
                   _MiniStat(
                     label: 'Daily Goal',
                     value: '$studiedToday/$dailyGoal',
-                  ),
-                  const Spacer(),
-                  Container(
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: AppColors.greenLight,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: const Icon(
-                      Icons.play_arrow_rounded,
-                      color: _homeText,
-                      size: 26,
-                    ),
                   ),
                 ],
               ),
@@ -839,6 +1284,8 @@ class _StudyCardPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Opacity(
       opacity: opacity,
       child: Container(
@@ -846,17 +1293,17 @@ class _StudyCardPreview extends StatelessWidget {
         height: height,
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: _homePanelElevated,
+          color: _homePanelElevatedFor(context),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: AppColors.surfaceWhite.withValues(alpha: 0.10),
+            color: _homeBorderFor(context).withValues(alpha: 0.60),
             width: 0.8,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.32),
-              blurRadius: 28,
-              offset: const Offset(0, 18),
+              color: colorScheme.primary.withValues(alpha: 0.06),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
@@ -866,7 +1313,7 @@ class _StudyCardPreview extends StatelessWidget {
             Text(
               label,
               style: AppTextStyles.kanjiDisplay.copyWith(
-                color: _homeText,
+                color: _homeTextFor(context),
                 fontSize: 44,
                 fontWeight: FontWeight.w400,
                 height: 1,
@@ -876,7 +1323,7 @@ class _StudyCardPreview extends StatelessWidget {
             Text(
               sublabel,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.greenLight,
+                color: colorScheme.tertiary,
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 height: 1,
@@ -900,9 +1347,9 @@ class _MiniStat extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: _homePanel.withValues(alpha: 0.78),
+        color: _homePanelFor(context).withValues(alpha: 0.78),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _homeBorder, width: 0.8),
+        border: Border.all(color: _homeBorderFor(context), width: 0.8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -912,7 +1359,7 @@ class _MiniStat extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTextStyles.titleMedium.copyWith(
-              color: _homeText,
+              color: _homeTextFor(context),
               fontSize: 17,
               fontWeight: FontWeight.w800,
               height: 1,
@@ -924,7 +1371,7 @@ class _MiniStat extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTextStyles.bodySmall.copyWith(
-              color: _homeTextMuted,
+              color: _homeTextMutedFor(context),
               fontSize: 10,
               fontWeight: FontWeight.w700,
               height: 1,
@@ -950,7 +1397,7 @@ class _HomeSectionHeader extends StatelessWidget {
         Text(
           title,
           style: AppTextStyles.titleMedium.copyWith(
-            color: _homeText,
+            color: _homeTextFor(context),
             fontSize: 20,
             fontWeight: FontWeight.w800,
             height: 1.08,
@@ -961,7 +1408,7 @@ class _HomeSectionHeader extends StatelessWidget {
           Text(
             subtitle!,
             style: AppTextStyles.bodySmall.copyWith(
-              color: _homeTextMuted,
+              color: _homeTextMutedFor(context),
               fontSize: 13,
               fontWeight: FontWeight.w500,
               height: 1.28,
@@ -985,9 +1432,9 @@ class _HeaderMetric extends StatelessWidget {
       height: 58,
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        color: _homePanelSoft.withValues(alpha: 0.62),
+        color: _homePanelSoftFor(context).withValues(alpha: 0.62),
         borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: _homeBorder, width: 0.8),
+        border: Border.all(color: _homeBorderFor(context), width: 0.8),
       ),
       child: Row(
         children: [
@@ -997,7 +1444,7 @@ class _HeaderMetric extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTextStyles.bodySmall.copyWith(
-                color: _homeTextMuted,
+                color: _homeTextMutedFor(context),
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 height: 1,
@@ -1009,7 +1456,7 @@ class _HeaderMetric extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTextStyles.titleMedium.copyWith(
-              color: _homeText,
+              color: _homeTextFor(context),
               fontSize: 16,
               fontWeight: FontWeight.w800,
               height: 1,
@@ -1029,6 +1476,7 @@ class _DailyGoalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final stats = statsAsync.valueOrNull;
     final isLoading = statsAsync.isLoading && stats == null;
     final studiedToday = stats?.studiedToday ?? 0;
@@ -1045,7 +1493,7 @@ class _DailyGoalCard extends StatelessWidget {
         : '$remaining more ${remaining == 1 ? 'word' : 'words'} to reach today\'s goal';
 
     return Material(
-      color: Colors.transparent,
+      color: Theme.of(context).colorScheme.transparent,
       borderRadius: BorderRadius.circular(22),
       elevation: 0,
       child: InkWell(
@@ -1055,19 +1503,19 @@ class _DailyGoalCard extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
           decoration: BoxDecoration(
-            color: _homePanelElevated.withValues(alpha: 0.92),
+            color: _homePanelElevatedFor(context).withValues(alpha: 0.92),
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: _homeBorder, width: 0.8),
-            boxShadow: _homeSoftShadow,
+            border: Border.all(color: _homeBorderFor(context), width: 0.8),
+            boxShadow: _homeSoftShadow(context),
           ),
           child: Column(
             children: [
               Row(
                 children: [
-                  const _IconTile(
+                  _IconTile(
                     icon: Icons.track_changes_rounded,
-                    color: AppColors.greenLight,
-                    background: AppColors.greenDarkBg,
+                    color: colorScheme.success,
+                    background: colorScheme.successMuted,
                     size: 42,
                     iconSize: 20,
                     radius: 14,
@@ -1080,7 +1528,7 @@ class _DailyGoalCard extends StatelessWidget {
                         Text(
                           hasMetGoal ? 'Daily Goal Complete' : 'Daily Goal',
                           style: AppTextStyles.titleMedium.copyWith(
-                            color: _homeText,
+                            color: _homeTextFor(context),
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
                             height: 1.1,
@@ -1092,7 +1540,7 @@ class _DailyGoalCard extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.bodySmall.copyWith(
-                            color: _homeTextMuted,
+                            color: _homeTextMutedFor(context),
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
                             height: 1.15,
@@ -1108,17 +1556,17 @@ class _DailyGoalCard extends StatelessWidget {
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.greenLight.withValues(alpha: 0.10),
+                      color: colorScheme.success.withValues(alpha: 0.10),
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
-                        color: AppColors.greenLight.withValues(alpha: 0.20),
+                        color: colorScheme.success.withValues(alpha: 0.20),
                         width: 0.8,
                       ),
                     ),
                     child: RichText(
                       text: TextSpan(
                         style: AppTextStyles.titleMedium.copyWith(
-                          color: AppColors.greenLight,
+                          color: colorScheme.success,
                           fontSize: 24,
                           fontWeight: FontWeight.w800,
                           height: 1,
@@ -1128,7 +1576,7 @@ class _DailyGoalCard extends StatelessWidget {
                           TextSpan(
                             text: '/$dailyGoal',
                             style: AppTextStyles.bodySmall.copyWith(
-                              color: AppColors.greenLight,
+                              color: colorScheme.success,
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
@@ -1147,8 +1595,8 @@ class _DailyGoalCard extends StatelessWidget {
                       ? 0.0
                       : (studiedToday / dailyGoal).clamp(0.0, 1.0),
                   minHeight: 8,
-                  color: AppColors.greenLight,
-                  backgroundColor: _homePanelSoft,
+                  color: colorScheme.success,
+                  backgroundColor: _homePanelSoftFor(context),
                 ),
               ),
             ],
@@ -1174,8 +1622,8 @@ class _TodayInsightRow extends StatelessWidget {
             icon: Icons.schedule_rounded,
             label: 'Review due',
             value: dueCount.toString(),
-            accentColor: AppColors.orange,
-            accentBackground: AppColors.orangeTint,
+            accentColor: Theme.of(context).colorScheme.warning,
+            accentBackground: Theme.of(context).colorScheme.warningMuted,
           ),
         ),
         const SizedBox(width: 10),
@@ -1184,8 +1632,8 @@ class _TodayInsightRow extends StatelessWidget {
             icon: Icons.auto_stories_rounded,
             label: 'Saved words',
             value: trackedWords.toString(),
-            accentColor: AppColors.green,
-            accentBackground: AppColors.greenTint,
+            accentColor: Theme.of(context).colorScheme.success,
+            accentBackground: Theme.of(context).colorScheme.successMuted,
           ),
         ),
       ],
@@ -1214,9 +1662,9 @@ class _InsightTile extends StatelessWidget {
       height: 108,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: _homePanel.withValues(alpha: 0.78),
+        color: _homePanelFor(context).withValues(alpha: 0.78),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _homeBorder, width: 0.8),
+        border: Border.all(color: _homeBorderFor(context), width: 0.8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1240,7 +1688,7 @@ class _InsightTile extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTextStyles.titleMedium.copyWith(
-              color: _homeText,
+              color: _homeTextFor(context),
               fontSize: 20,
               fontWeight: FontWeight.w800,
               height: 1,
@@ -1252,7 +1700,7 @@ class _InsightTile extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTextStyles.bodySmall.copyWith(
-              color: _homeTextMuted,
+              color: _homeTextMutedFor(context),
               fontSize: 11,
               fontWeight: FontWeight.w700,
               height: 1,
@@ -1317,7 +1765,7 @@ class _TrustSection extends StatelessWidget {
     return _PremiumPanel(
       padding: const EdgeInsets.all(16),
       radius: 24,
-      color: _homePanel.withValues(alpha: 0.72),
+      color: _homePanelFor(context).withValues(alpha: 0.72),
       child: Column(
         children: [
           Row(
@@ -1342,14 +1790,14 @@ class _TrustSection extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: _homePanelSoft.withValues(alpha: 0.56),
+              color: _homePanelSoftFor(context).withValues(alpha: 0.56),
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: _homeBorder, width: 0.8),
+              border: Border.all(color: _homeBorderFor(context), width: 0.8),
             ),
             child: Text(
               'Trusted by your future self: spaced review, focused sessions, and a vocabulary library that compounds quietly.',
               style: AppTextStyles.bodySmall.copyWith(
-                color: _homeTextSoft,
+                color: _homeTextSoftFor(context),
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
                 height: 1.36,
@@ -1373,9 +1821,9 @@ class _TrustMetric extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: _homeInk.withValues(alpha: 0.48),
+        color: _homeInkFor(context).withValues(alpha: 0.48),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _homeBorder, width: 0.8),
+        border: Border.all(color: _homeBorderFor(context), width: 0.8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1385,7 +1833,7 @@ class _TrustMetric extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTextStyles.headingLarge.copyWith(
-              color: _homeText,
+              color: _homeTextFor(context),
               fontSize: 24,
               fontWeight: FontWeight.w800,
               height: 1,
@@ -1397,7 +1845,7 @@ class _TrustMetric extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTextStyles.bodySmall.copyWith(
-              color: _homeTextMuted,
+              color: _homeTextMutedFor(context),
               fontSize: 11,
               fontWeight: FontWeight.w700,
               height: 1,
@@ -1417,6 +1865,7 @@ class _ContinueStudyingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final data = snapshot;
     final safeTotal = data.totalWords <= 0
         ? _homeDefaultBatchSize
@@ -1424,7 +1873,7 @@ class _ContinueStudyingCard extends StatelessWidget {
     final endWord = data.startIndex + safeTotal;
 
     return Material(
-      color: Colors.transparent,
+      color: Theme.of(context).colorScheme.transparent,
       borderRadius: BorderRadius.circular(22),
       child: InkWell(
         onTap: onTap,
@@ -1433,17 +1882,17 @@ class _ContinueStudyingCard extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(18, 17, 16, 17),
           decoration: BoxDecoration(
-            color: _homePanelElevated,
+            color: _homePanelElevatedFor(context),
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: _homeBorder, width: 0.8),
-            boxShadow: _homeElevatedShadow,
+            border: Border.all(color: _homeBorderFor(context), width: 0.8),
+            boxShadow: _homeElevatedShadow(context),
           ),
           child: Row(
             children: [
-              const _IconTile(
+              _IconTile(
                 icon: Icons.grid_view_rounded,
-                color: AppColors.greenLight,
-                background: AppColors.greenDarkBg,
+                color: colorScheme.success,
+                background: colorScheme.successMuted,
                 size: 42,
                 iconSize: 20,
                 radius: 14,
@@ -1456,7 +1905,7 @@ class _ContinueStudyingCard extends StatelessWidget {
                     Text(
                       'CONTINUE STUDYING',
                       style: AppTextStyles.eyebrow.copyWith(
-                        color: AppColors.greenLight,
+                        color: colorScheme.success,
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
                         height: 1,
@@ -1468,7 +1917,7 @@ class _ContinueStudyingCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.headingLarge.copyWith(
-                        color: _homeText,
+                        color: _homeTextFor(context),
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
                         height: 1.05,
@@ -1476,11 +1925,11 @@ class _ContinueStudyingCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      '${data.level} · Recall Mode',
+                      '${data.level} · ${VocabularyStudyFlow.modeLabel(data.studyFlow)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.bodyMedium.copyWith(
-                        color: _homeTextMuted,
+                        color: _homeTextMutedFor(context),
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         height: 1,
@@ -1494,19 +1943,19 @@ class _ContinueStudyingCard extends StatelessWidget {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  color: AppColors.greenLight,
+                  color: colorScheme.success,
                   borderRadius: BorderRadius.circular(18),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.greenLight.withValues(alpha: 0.24),
+                      color: colorScheme.success.withValues(alpha: 0.24),
                       blurRadius: 18,
                       offset: const Offset(0, 8),
                     ),
                   ],
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.play_arrow_rounded,
-                  color: _homeText,
+                  color: colorScheme.onTertiary,
                   size: 26,
                 ),
               ),
@@ -1523,7 +1972,8 @@ class _StudyTab extends StatelessWidget {
   final AsyncValue<int> weakWordsCountAsync;
   final VoidCallback onDueReview;
   final VoidCallback onWeakWords;
-  final VoidCallback onFlashcards;
+  final VoidCallback onReviewCards;
+  final VoidCallback onCards;
   final VoidCallback onQuiz;
   final VoidCallback onListening;
   final VoidCallback onBookmarks;
@@ -1533,7 +1983,8 @@ class _StudyTab extends StatelessWidget {
     required this.weakWordsCountAsync,
     required this.onDueReview,
     required this.onWeakWords,
-    required this.onFlashcards,
+    required this.onReviewCards,
+    required this.onCards,
     required this.onQuiz,
     required this.onListening,
     required this.onBookmarks,
@@ -1544,6 +1995,12 @@ class _StudyTab extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final dueCount = dueCountAsync.valueOrNull ?? 0;
     final weakCount = weakWordsCountAsync.valueOrNull ?? 0;
+    final studyIconColor = cs.primary;
+    final studyIconBackground = _studyIconBackgroundFor(
+      context,
+      studyIconColor,
+    );
+    final warningIconBackground = _studyIconBackgroundFor(context, cs.warning);
 
     return _HomeAtmosphere(
       child: SafeArea(
@@ -1559,7 +2016,7 @@ class _StudyTab extends StatelessWidget {
                   Text(
                     'Choose your mode',
                     style: AppTextStyles.headingLarge.copyWith(
-                      color: _homeText,
+                      color: _homeTextFor(context),
                       fontSize: 32,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0,
@@ -1570,7 +2027,7 @@ class _StudyTab extends StatelessWidget {
                   Text(
                     'Move between review, recall, testing, and listening with a focused study surface.',
                     style: AppTextStyles.titleMedium.copyWith(
-                      color: _homeTextSoft,
+                      color: _homeTextSoftFor(context),
                       fontSize: 15,
                       fontWeight: FontWeight.w500,
                       letterSpacing: 0,
@@ -1587,7 +2044,8 @@ class _StudyTab extends StatelessWidget {
                     children: [
                       _StudyCountRow(
                         icon: Icons.schedule_rounded,
-                        accentColor: AppColors.orange,
+                        iconColor: studyIconColor,
+                        backgroundColor: studyIconBackground,
                         title: 'Review Due Words',
                         subtitle: 'Scheduled for today',
                         count: dueCount,
@@ -1595,7 +2053,8 @@ class _StudyTab extends StatelessWidget {
                       ),
                       _StudyCountRow(
                         icon: Icons.local_fire_department_outlined,
-                        accentColor: AppColors.red,
+                        iconColor: cs.warning,
+                        backgroundColor: warningIconBackground,
                         title: 'Weak Words',
                         subtitle: 'Needs more practice',
                         count: weakCount,
@@ -1613,9 +2072,15 @@ class _StudyTab extends StatelessWidget {
                     children: [
                       _StudyNavRow(
                         icon: Icons.style_outlined,
-                        title: 'Flashcards',
-                        subtitle: 'Recall and absorb modes',
-                        onTap: onFlashcards,
+                        title: 'Review Cards',
+                        subtitle: 'SRS recall with Hard and Easy',
+                        onTap: onReviewCards,
+                      ),
+                      _StudyNavRow(
+                        icon: Icons.view_carousel_outlined,
+                        title: 'Cards',
+                        subtitle: 'Browse sets with Prev and Next',
+                        onTap: onCards,
                       ),
                       _StudyNavRow(
                         icon: Icons.quiz_outlined,
@@ -1644,8 +2109,8 @@ class _StudyTab extends StatelessWidget {
                         title: 'Bookmarks',
                         subtitle: 'Saved vocabulary',
                         onTap: onBookmarks,
-                        iconColor: cs.greenLight,
-                        backgroundColor: cs.greenDarkBg,
+                        iconColor: studyIconColor,
+                        backgroundColor: studyIconBackground,
                       ),
                     ],
                   ),
@@ -1666,21 +2131,31 @@ class _GroupedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final isLight = cs.brightness == Brightness.light;
+
     return Container(
       decoration: BoxDecoration(
-        color: _homePanel.withValues(alpha: 0.82),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _homeBorder, width: 0.8),
-        boxShadow: _homeSoftShadow,
+        color: isLight ? cs.surfaceContainerHigh : _homePanelFor(context),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isLight
+              ? cs.outlineVariant.withValues(alpha: 0.95)
+              : _homeBorderFor(context),
+          width: 0.8,
+        ),
+        boxShadow: isLight ? null : _homeSoftShadow(context),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         child: Column(
           children: [
             for (var index = 0; index < children.length; index++) ...[
               if (index > 0)
                 Divider(
-                  color: AppColors.surfaceWhite.withValues(alpha: 0.06),
+                  color: isLight
+                      ? cs.outlineVariant.withValues(alpha: 0.72)
+                      : _homeBorderFor(context).withValues(alpha: 0.60),
                   height: 1,
                 ),
               children[index],
@@ -1694,7 +2169,8 @@ class _GroupedCard extends StatelessWidget {
 
 class _StudyCountRow extends StatelessWidget {
   final IconData icon;
-  final Color accentColor;
+  final Color iconColor;
+  final Color backgroundColor;
   final String title;
   final String subtitle;
   final int count;
@@ -1702,7 +2178,8 @@ class _StudyCountRow extends StatelessWidget {
 
   const _StudyCountRow({
     required this.icon,
-    required this.accentColor,
+    required this.iconColor,
+    required this.backgroundColor,
     required this.title,
     required this.subtitle,
     required this.count,
@@ -1711,6 +2188,14 @@ class _StudyCountRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final badgeBackground = _homeCountBadgeBackground(context, iconColor);
+    final badgeTextColor = _homeCountBadgeText(context, iconColor);
+    final badgeBorder = iconColor.withValues(
+      alpha: Theme.of(context).colorScheme.brightness == Brightness.dark
+          ? 0.30
+          : 0.14,
+    );
+
     return InkWell(
       onTap: onTap,
       child: Container(
@@ -1720,8 +2205,8 @@ class _StudyCountRow extends StatelessWidget {
           children: [
             _IconTile(
               icon: icon,
-              color: accentColor,
-              background: accentColor.withValues(alpha: 0.12),
+              color: iconColor,
+              background: backgroundColor,
             ),
             const SizedBox(width: 16),
             Expanded(
@@ -1732,9 +2217,9 @@ class _StudyCountRow extends StatelessWidget {
                   Text(
                     title,
                     style: AppTextStyles.titleMedium.copyWith(
-                      color: _homeText,
+                      color: _homeTextFor(context),
                       fontSize: 16,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w400,
                       height: 1.05,
                     ),
                   ),
@@ -1742,7 +2227,7 @@ class _StudyCountRow extends StatelessWidget {
                   Text(
                     subtitle,
                     style: AppTextStyles.bodySmall.copyWith(
-                      color: _homeTextMuted,
+                      color: _homeTextMutedFor(context),
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                       height: 1.1,
@@ -1757,29 +2242,26 @@ class _StudyCountRow extends StatelessWidget {
                 constraints: const BoxConstraints(minWidth: 48),
                 padding: const EdgeInsets.symmetric(horizontal: 13),
                 decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: 0.12),
+                  color: badgeBackground,
                   borderRadius: BorderRadius.circular(17),
-                  border: Border.all(
-                    color: accentColor.withValues(alpha: 0.18),
-                    width: 0.8,
-                  ),
+                  border: Border.all(color: badgeBorder, width: 0.8),
                 ),
                 alignment: Alignment.center,
                 child: Text(
                   '$count',
                   style: AppTextStyles.titleMedium.copyWith(
-                    color: accentColor,
+                    color: badgeTextColor,
                     fontSize: 15,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                     height: 1,
                   ),
                 ),
               ),
             ),
             const SizedBox(width: 12),
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
-              color: _homeTextMuted,
+              color: _homeTextMutedFor(context),
               size: 28,
             ),
           ],
@@ -1809,6 +2291,9 @@ class _StudyNavRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final resolvedIconColor = iconColor ?? cs.primary;
+    final resolvedBackground =
+        backgroundColor ?? _studyIconBackgroundFor(context, resolvedIconColor);
 
     return InkWell(
       onTap: onTap,
@@ -1819,8 +2304,8 @@ class _StudyNavRow extends StatelessWidget {
           children: [
             _IconTile(
               icon: icon,
-              color: iconColor ?? cs.fixedWhite,
-              background: backgroundColor ?? _homePanelSoft,
+              color: resolvedIconColor,
+              background: resolvedBackground,
             ),
             const SizedBox(width: 16),
             Expanded(
@@ -1831,9 +2316,9 @@ class _StudyNavRow extends StatelessWidget {
                   Text(
                     title,
                     style: AppTextStyles.titleMedium.copyWith(
-                      color: _homeText,
+                      color: _homeTextFor(context),
                       fontSize: 16,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w400,
                       height: 1.05,
                     ),
                   ),
@@ -1841,7 +2326,7 @@ class _StudyNavRow extends StatelessWidget {
                   Text(
                     subtitle,
                     style: AppTextStyles.bodySmall.copyWith(
-                      color: _homeTextMuted,
+                      color: _homeTextMutedFor(context),
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                       height: 1.1,
@@ -1850,12 +2335,380 @@ class _StudyNavRow extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
-              color: _homeTextMuted,
+              color: _homeTextMutedFor(context),
               size: 28,
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileTab extends ConsumerWidget {
+  const _ProfileTab();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cs = Theme.of(context).colorScheme;
+    final themeMode = ref.watch(appThemeModeProvider);
+
+    return ColoredBox(
+      color: cs.surfaceContainerLowest,
+      child: SafeArea(
+        bottom: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(22, 22, 22, 112),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _homeMaxContentWidth),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _ProfileHeader(themeMode: themeMode),
+                  const SizedBox(height: 28),
+                  _SettingsGroup(
+                    children: [
+                      _SettingsMenuRow(
+                        icon: Icons.contrast_rounded,
+                        title: 'Theme',
+                        value: themeMode.label,
+                        onTap: () => _showThemePicker(context, ref),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showThemePicker(BuildContext context, WidgetRef ref) {
+    final cs = Theme.of(context).colorScheme;
+
+    return showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: cs.surface,
+      barrierColor: cs.scrim.withValues(alpha: 0.42),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return Consumer(
+          builder: (context, ref, _) {
+            final selectedThemeMode = ref.watch(appThemeModeProvider);
+
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 38,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: cs.outlineVariant,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      'Theme',
+                      style: AppTextStyles.titleMedium.copyWith(
+                        color: cs.onSurface,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        height: 1,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    for (final mode in AppThemeMode.values)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: _ThemeChoiceRow(
+                          mode: mode,
+                          isSelected: selectedThemeMode == mode,
+                          onTap: () {
+                            ref
+                                .read(appThemeModeProvider.notifier)
+                                .setThemeMode(mode);
+                            Navigator.of(sheetContext).pop();
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _ProfileHeader extends StatelessWidget {
+  const _ProfileHeader({required this.themeMode});
+
+  final AppThemeMode themeMode;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: cs.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: cs.outlineVariant, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: cs.shadow.withValues(
+              alpha: cs.brightness == Brightness.dark ? 0.30 : 0.07,
+            ),
+            blurRadius: 22,
+            offset: const Offset(0, 14),
+            spreadRadius: -16,
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: cs.primary,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Icon(Icons.person_rounded, color: cs.onPrimary, size: 28),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Profile',
+                  style: AppTextStyles.titleMedium.copyWith(
+                    color: cs.onSurface,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    height: 1,
+                  ),
+                ),
+                const SizedBox(height: 7),
+                Text(
+                  '${themeMode.label} workspace',
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: cs.onSurfaceVariant,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    height: 1,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SettingsGroup extends StatelessWidget {
+  const _SettingsGroup({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: cs.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: cs.outlineVariant, width: 1),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Column(
+          children: [
+            for (var index = 0; index < children.length; index++) ...[
+              if (index > 0)
+                Divider(color: cs.outlineVariant, height: 1, thickness: 1),
+              children[index],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsMenuRow extends StatelessWidget {
+  const _SettingsMenuRow({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+
+    return Material(
+      color: Theme.of(context).colorScheme.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 68),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: cs.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: cs.outlineVariant, width: 1),
+                ),
+                child: Icon(icon, color: cs.onSurface, size: 20),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  title,
+                  style: AppTextStyles.titleMedium.copyWith(
+                    color: cs.onSurface,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    height: 1,
+                  ),
+                ),
+              ),
+              Text(
+                value,
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: cs.onSurfaceVariant,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  height: 1,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: cs.onSurfaceVariant,
+                size: 22,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ThemeChoiceRow extends StatelessWidget {
+  const _ThemeChoiceRow({
+    required this.mode,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final AppThemeMode mode;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+
+    return Material(
+      color: Theme.of(context).colorScheme.transparent,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? cs.primaryContainer
+                : cs.surfaceContainerHigh.withValues(alpha: 0.72),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isSelected ? cs.primary : cs.outlineVariant,
+              width: isSelected ? 1.2 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                mode == AppThemeMode.dark
+                    ? Icons.dark_mode_rounded
+                    : Icons.light_mode_rounded,
+                color: isSelected ? cs.onPrimaryContainer : cs.onSurfaceVariant,
+                size: 22,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      mode.label,
+                      style: AppTextStyles.titleMedium.copyWith(
+                        color: isSelected
+                            ? cs.onPrimaryContainer
+                            : cs.onSurface,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        height: 1,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      mode.description,
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: cs.onSurfaceVariant,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        height: 1,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (isSelected)
+                Icon(
+                  Icons.check_circle_rounded,
+                  color: cs.onPrimaryContainer,
+                  size: 20,
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -1884,12 +2737,16 @@ class _PlaceholderTab extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(icon, color: AppColors.greenLight, size: 48),
+                  Icon(
+                    icon,
+                    color: Theme.of(context).colorScheme.success,
+                    size: 48,
+                  ),
                   const SizedBox(height: 18),
                   Text(
                     title,
                     style: AppTextStyles.headingLarge.copyWith(
-                      color: _homeText,
+                      color: _homeTextFor(context),
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -1898,7 +2755,7 @@ class _PlaceholderTab extends StatelessWidget {
                     subtitle,
                     textAlign: TextAlign.center,
                     style: AppTextStyles.bodyMedium.copyWith(
-                      color: _homeTextMuted,
+                      color: _homeTextMutedFor(context),
                     ),
                   ),
                 ],
@@ -1955,7 +2812,7 @@ class _HomeBottomNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(color: _homeInk),
+      decoration: BoxDecoration(color: _homeInkFor(context)),
       child: SafeArea(
         top: false,
         child: SizedBox(
@@ -1969,13 +2826,13 @@ class _HomeBottomNavigation extends StatelessWidget {
                   maxWidth: _homeMaxContentWidth,
                 ),
                 decoration: BoxDecoration(
-                  color: _homePanel.withValues(alpha: 0.92),
+                  color: _homePanelFor(context).withValues(alpha: 0.92),
                   borderRadius: BorderRadius.circular(26),
                   border: Border.all(
-                    color: AppColors.surfaceWhite.withValues(alpha: 0.08),
+                    color: _homeBorderFor(context),
                     width: 0.8,
                   ),
-                  boxShadow: _homeNavShadow,
+                  boxShadow: _homeNavShadow(context),
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(26),
@@ -2038,22 +2895,18 @@ class _BottomNavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isActive ? AppColors.greenLight : _homeTextMuted;
+    final cs = Theme.of(context).colorScheme;
+    final color = isActive ? cs.onSurface : _homeTextMutedFor(context);
     final Widget iconContent = AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       curve: Curves.easeOutCubic,
       width: 42,
       height: 32,
       decoration: BoxDecoration(
-        color: isActive
-            ? AppColors.greenLight.withValues(alpha: 0.12)
-            : Colors.transparent,
+        color: isActive ? cs.surfaceContainerHigh : cs.transparent,
         borderRadius: BorderRadius.circular(16),
         border: isActive
-            ? Border.all(
-                color: AppColors.greenLight.withValues(alpha: 0.18),
-                width: 0.8,
-              )
+            ? Border.all(color: _homeBorderFor(context), width: 0.8)
             : null,
       ),
       child: Icon(isActive ? activeIcon : icon, color: color, size: 22),
@@ -2090,26 +2943,29 @@ class _BottomNavItem extends StatelessWidget {
   }
 }
 
-List<BoxShadow> get _homeSoftShadow => [
+List<BoxShadow> _homeSoftShadow(BuildContext context) => [
   BoxShadow(
-    color: Colors.black.withValues(alpha: 0.30),
-    blurRadius: 28,
-    offset: const Offset(0, 16),
+    color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.30),
+    blurRadius: 18,
+    offset: const Offset(0, 12),
+    spreadRadius: -14,
   ),
 ];
 
-List<BoxShadow> get _homeElevatedShadow => [
+List<BoxShadow> _homeElevatedShadow(BuildContext context) => [
   BoxShadow(
-    color: Colors.black.withValues(alpha: 0.38),
-    blurRadius: 34,
-    offset: const Offset(0, 18),
+    color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.34),
+    blurRadius: 22,
+    offset: const Offset(0, 14),
+    spreadRadius: -14,
   ),
 ];
 
-List<BoxShadow> get _homeNavShadow => [
+List<BoxShadow> _homeNavShadow(BuildContext context) => [
   BoxShadow(
-    color: Colors.black.withValues(alpha: 0.44),
-    blurRadius: 30,
+    color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.45),
+    blurRadius: 24,
     offset: const Offset(0, 16),
+    spreadRadius: -18,
   ),
 ];

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/routes/route_names.dart';
 import '../../../../core/routes/arguments/learning_mode_config_args.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/premium_surface.dart';
 import '../widgets/level_card_widget.dart';
 
@@ -11,8 +10,12 @@ class LevelSelectionPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Scaffold(
-      backgroundColor: PremiumColors.ink,
+      backgroundColor: palette.ink,
+      appBar: AppBar(title: const Text('Select JLPT Level')),
       body: PremiumAtmosphere(
         child: SafeArea(
           child: Padding(
@@ -20,11 +23,6 @@ class LevelSelectionPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                PremiumAppBar(
-                  title: 'Select JLPT Level',
-                  onBack: () => Navigator.of(context).pop(),
-                ),
-                const SizedBox(height: 22),
                 PremiumPanel(
                   padding: const EdgeInsets.fromLTRB(22, 24, 22, 24),
                   radius: 28,
@@ -38,14 +36,14 @@ class LevelSelectionPage extends StatelessWidget {
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                             colors: [
-                              AppColors.greenLight,
-                              AppColors.green.withValues(alpha: 0.78),
+                              colorScheme.tertiary,
+                              colorScheme.primary.withValues(alpha: 0.78),
                             ],
                           ),
                           borderRadius: BorderRadius.circular(20),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.greenLight.withValues(
+                              color: colorScheme.tertiary.withValues(
                                 alpha: 0.24,
                               ),
                               blurRadius: 18,
@@ -53,9 +51,9 @@ class LevelSelectionPage extends StatelessWidget {
                             ),
                           ],
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.school_rounded,
-                          color: PremiumColors.text,
+                          color: palette.onAccent,
                           size: 30,
                         ),
                       ),
@@ -63,7 +61,7 @@ class LevelSelectionPage extends StatelessWidget {
                       Text(
                         'Choose your level',
                         style: AppTextStyles.headingLarge.copyWith(
-                          color: PremiumColors.text,
+                          color: palette.text,
                           fontSize: 31,
                           fontWeight: FontWeight.w800,
                           height: 1.05,
@@ -74,7 +72,7 @@ class LevelSelectionPage extends StatelessWidget {
                       Text(
                         'Select the JLPT track you want to practice with the new focused study system.',
                         style: AppTextStyles.bodyMedium.copyWith(
-                          color: PremiumColors.textSoft,
+                          color: palette.textSoft,
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
                           height: 1.38,

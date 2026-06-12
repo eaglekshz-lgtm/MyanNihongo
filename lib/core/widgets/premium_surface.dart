@@ -1,22 +1,72 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 
-class PremiumColors {
-  const PremiumColors._();
+class PremiumPalette {
+  const PremiumPalette({
+    required this.ink,
+    required this.panel,
+    required this.panelElevated,
+    required this.panelSoft,
+    required this.border,
+    required this.borderStrong,
+    required this.text,
+    required this.textSoft,
+    required this.textMuted,
+    required this.accent,
+    required this.onAccent,
+  });
 
-  static const Color ink = Color(0xFF050504);
-  static const Color panel = Color(0xFF11100D);
-  static const Color panelElevated = Color(0xFF191712);
-  static const Color panelSoft = Color(0xFF211F19);
-  static const Color border = Color(0xFF343025);
-  static const Color borderStrong = Color(0xFF514934);
-  static const Color text = AppColors.textPrimaryInv;
-  static const Color textSoft = Color(0xFFC9C0AE);
-  static const Color textMuted = Color(0xFF877D6E);
+  final Color ink;
+  final Color panel;
+  final Color panelElevated;
+  final Color panelSoft;
+  final Color border;
+  final Color borderStrong;
+  final Color text;
+  final Color textSoft;
+  final Color textMuted;
+  final Color accent;
+  final Color onAccent;
+}
+
+PremiumPalette premiumPaletteOf(BuildContext context) {
+  final cs = Theme.of(context).colorScheme;
+  final isDark = cs.brightness == Brightness.dark;
+
+  if (isDark) {
+    return PremiumPalette(
+      ink: cs.surfaceContainerLowest,
+      panel: cs.surface,
+      panelElevated: cs.surfaceContainerHigh,
+      panelSoft: cs.surfaceContainerLow,
+      border: cs.outlineVariant,
+      borderStrong: cs.tertiary,
+      text: cs.onSurface,
+      textSoft: cs.onSurfaceVariant,
+      textMuted: cs.onSurfaceVariant.withValues(alpha: 0.66),
+      accent: cs.primary,
+      onAccent: cs.onPrimary,
+    );
+  }
+
+  return PremiumPalette(
+    ink: cs.surfaceContainerLowest,
+    panel: cs.surface,
+    panelElevated: cs.surfaceContainerHigh,
+    panelSoft: cs.surfaceContainerLow,
+    border: cs.outlineVariant,
+    borderStrong: cs.primary,
+    text: cs.onSurface,
+    textSoft: cs.onSurfaceVariant,
+    textMuted: cs.onSurfaceVariant.withValues(alpha: 0.72),
+    accent: cs.primary,
+    onAccent: cs.onPrimary,
+  );
+}
+
+extension PremiumPaletteContext on BuildContext {
+  PremiumPalette get premiumColors => premiumPaletteOf(this);
 }
 
 class PremiumAtmosphere extends StatelessWidget {
@@ -26,44 +76,77 @@ class PremiumAtmosphere extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = colorScheme.brightness == Brightness.dark;
+
     return Stack(
       children: [
-        const Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Color(0xFF080705),
-                  PremiumColors.panel,
-                  PremiumColors.ink,
-                ],
-                stops: [0, 0.46, 1],
-              ),
+        Positioned.fill(
+          child: DecoratedBox(decoration: BoxDecoration(color: palette.ink)),
+        ),
+        Positioned.fill(
+          child: CustomPaint(
+            painter: _PremiumCircleMotifPainter(
+              isDark: isDark,
+              primary: colorScheme.error,
+              secondary: colorScheme.primary,
+              tertiary: colorScheme.tertiary,
             ),
-          ),
-        ),
-        Positioned(
-          top: -130,
-          right: -115,
-          child: _AmbientGlow(
-            size: 330,
-            color: AppColors.greenLight.withValues(alpha: 0.20),
-          ),
-        ),
-        Positioned(
-          top: 300,
-          left: -185,
-          child: _AmbientGlow(
-            size: 360,
-            color: AppColors.amber.withValues(alpha: 0.10),
           ),
         ),
         Positioned.fill(child: child),
       ],
     );
   }
+}
+
+class _PremiumCircleMotifPainter extends CustomPainter {
+  const _PremiumCircleMotifPainter({
+    required this.isDark,
+    required this.primary,
+    required this.secondary,
+    required this.tertiary,
+  });
+
+  final bool isDark;
+  final Color primary;
+  final Color secondary;
+  final Color tertiary;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final alpha = isDark ? 0.10 : 0.0;
+    final strokeWidth = isDark ? 1.1 : 1.0;
+    final primaryPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..color = primary.withValues(alpha: alpha);
+    final secondaryPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..color = secondary.withValues(alpha: alpha);
+    final tertiaryPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..color = tertiary.withValues(alpha: alpha * 0.86);
+
+    final topRight = Offset(size.width + 28, 84);
+    canvas.drawCircle(topRight.translate(-80, 0), 118, primaryPaint);
+    canvas.drawCircle(topRight, 118, secondaryPaint);
+    canvas.drawCircle(topRight.translate(-40, 44), 64, tertiaryPaint);
+
+    final lowerLeft = Offset(-30, size.height - 80);
+    canvas.drawCircle(lowerLeft, 86, primaryPaint);
+    canvas.drawCircle(lowerLeft.translate(58, 0), 86, secondaryPaint);
+  }
+
+  @override
+  bool shouldRepaint(_PremiumCircleMotifPainter oldDelegate) =>
+      oldDelegate.isDark != isDark ||
+      oldDelegate.primary != primary ||
+      oldDelegate.secondary != secondary ||
+      oldDelegate.tertiary != tertiary;
 }
 
 class PremiumPanel extends StatelessWidget {
@@ -86,27 +169,27 @@ class PremiumPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Container(
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: color ?? PremiumColors.panel.withValues(alpha: 0.86),
+        color: color ?? palette.panel,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(
-          color: borderColor ?? AppColors.surfaceWhite.withValues(alpha: 0.08),
-          width: 0.8,
-        ),
+        border: Border.all(color: borderColor ?? palette.border, width: 1),
         boxShadow: shadow
             ? [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.34),
-                  blurRadius: 34,
-                  offset: const Offset(0, 18),
-                ),
-                BoxShadow(
-                  color: AppColors.surfaceWhite.withValues(alpha: 0.03),
-                  blurRadius: 0,
-                  spreadRadius: 1,
+                  color: colorScheme.shadow.withValues(
+                    alpha: colorScheme.brightness == Brightness.dark
+                        ? 0.35
+                        : 0.07,
+                  ),
+                  blurRadius: 22,
+                  offset: const Offset(0, 12),
+                  spreadRadius: -14,
                 ),
               ]
             : null,
@@ -130,55 +213,17 @@ class PremiumAppBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(22),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: Container(
-            height: 54,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            decoration: BoxDecoration(
-              color: PremiumColors.panel.withValues(alpha: 0.68),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(
-                color: AppColors.surfaceWhite.withValues(alpha: 0.08),
-                width: 0.8,
-              ),
+    return AppBar(
+      title: Text(title),
+      leading: onBack == null
+          ? null
+          : IconButton(
+              icon: const Icon(Icons.arrow_back_rounded),
+              onPressed: onBack,
+              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
             ),
-            child: Row(
-              children: [
-                if (onBack != null)
-                  _PremiumIconButton(
-                    icon: Icons.chevron_left_rounded,
-                    onTap: onBack!,
-                  )
-                else
-                  const SizedBox(width: 40),
-                Expanded(
-                  child: Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.titleMedium.copyWith(
-                      color: PremiumColors.text,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      height: 1,
-                    ),
-                  ),
-                ),
-                if (actions.isEmpty)
-                  const SizedBox(width: 40)
-                else
-                  Row(mainAxisSize: MainAxisSize.min, children: actions),
-              ],
-            ),
-          ),
-        ),
-      ),
+      actions: actions,
+      automaticallyImplyLeading: onBack == null,
     );
   }
 }
@@ -190,60 +235,15 @@ class PremiumSectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+
     return Text(
       label.toUpperCase(),
       style: AppTextStyles.eyebrow.copyWith(
-        color: PremiumColors.textMuted,
+        color: palette.textMuted,
         fontSize: 12,
         fontWeight: FontWeight.w800,
         height: 1,
-      ),
-    );
-  }
-}
-
-class _PremiumIconButton extends StatelessWidget {
-  const _PremiumIconButton({required this.icon, required this.onTap});
-
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: PremiumColors.panelSoft.withValues(alpha: 0.72),
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: PremiumColors.border, width: 0.8),
-          ),
-          child: Icon(icon, color: PremiumColors.text, size: 24),
-        ),
-      ),
-    );
-  }
-}
-
-class _AmbientGlow extends StatelessWidget {
-  const _AmbientGlow({required this.size, required this.color});
-
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return ImageFiltered(
-      imageFilter: ImageFilter.blur(sigmaX: 72, sigmaY: 72),
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(shape: BoxShape.circle, color: color),
       ),
     );
   }

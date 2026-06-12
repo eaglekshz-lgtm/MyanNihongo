@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../../../core/enums/app_enums.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/premium_surface.dart';
 
@@ -12,14 +11,15 @@ class NoVocabularyWarning extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final levelText = selectedLevel?.code ?? 'All Levels';
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.orange.withValues(alpha: 0.10),
+        color: colorScheme.warning.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.orange.withValues(alpha: 0.28)),
+        border: Border.all(color: colorScheme.warning.withValues(alpha: 0.28)),
       ),
       child: Row(
         children: [
@@ -27,13 +27,16 @@ class NoVocabularyWarning extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: PremiumColors.panelSoft,
+              color: context.premiumColors.panelSoft,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: PremiumColors.border, width: 0.8),
+              border: Border.all(
+                color: context.premiumColors.border,
+                width: 0.8,
+              ),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.warning_amber_rounded,
-              color: AppColors.orange,
+              color: colorScheme.warning,
               size: 25,
             ),
           ),
@@ -42,7 +45,7 @@ class NoVocabularyWarning extends StatelessWidget {
             child: Text(
               'No vocabulary available for $levelText.',
               style: AppTheme.bodySmall.copyWith(
-                color: AppColors.orange,
+                color: colorScheme.warning,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 height: 1.35,

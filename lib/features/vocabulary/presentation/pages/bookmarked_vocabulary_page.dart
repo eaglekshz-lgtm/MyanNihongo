@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hugeicons/hugeicons.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../data/models/vocabulary_item_model.dart';
 import '../../data/providers/bookmark_providers.dart';
@@ -20,7 +19,7 @@ class BookmarkedVocabularyPage extends ConsumerWidget {
     final bookmarkCountAsync = ref.watch(bookmarkCountProvider);
 
     return Scaffold(
-      backgroundColor: PremiumColors.ink,
+      backgroundColor: context.premiumColors.ink,
       appBar: AppBar(
         title: bookmarkCountAsync.when(
           data: (count) => Text('Bookmarked Words ($count)'),
@@ -28,9 +27,9 @@ class BookmarkedVocabularyPage extends ConsumerWidget {
           error: (_, __) => const Text('Bookmarked Words'),
         ),
         centerTitle: true,
-        backgroundColor: PremiumColors.ink,
-        foregroundColor: PremiumColors.text,
-        surfaceTintColor: Colors.transparent,
+        backgroundColor: context.premiumColors.ink,
+        foregroundColor: context.premiumColors.text,
+        surfaceTintColor: Theme.of(context).colorScheme.transparent,
         actions: [
           bookmarkedVocabularyAsync.when(
             data: (vocabulary) => vocabulary.isNotEmpty
@@ -771,24 +770,24 @@ class _BookmarkedVocabularyDetailPageState
     final isBookmarked = isBookmarkedAsync.valueOrNull ?? true;
 
     return Scaffold(
-      backgroundColor: PremiumColors.ink,
+      backgroundColor: context.premiumColors.ink,
+      appBar: AppBar(
+        title: const Text('Card Detail'),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Center(
+              child: _JlptChip(
+                level: _VocabularyCardWidget._getJlptLevel(item),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: PremiumAtmosphere(
         child: SafeArea(
           child: Column(
             children: [
-              PremiumAppBar(
-                title: 'Flashcard Detail',
-                onBack: () => Navigator.of(context).pop(),
-                actions: [
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4),
-                    child: _JlptChip(
-                      level: _VocabularyCardWidget._getJlptLevel(item),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: _FlashcardDetailHeader(
@@ -805,21 +804,18 @@ class _BookmarkedVocabularyDetailPageState
                     behavior: HitTestBehavior.translucent,
                     onTap: _toggleFlip,
                     child: Center(
-                      child: Theme(
-                        data: AppTheme.premiumTheme,
-                        child: AbsorbCardWidget(
-                          key: ValueKey('bookmark-absorb-${item.id}'),
-                          item: item,
-                          isBookmarked: isBookmarked,
-                          flipController: _flipController,
-                          stackedTopColor: AppColors.greenLight,
-                          onBookmarkToggle: () {
-                            final notifier = ref.read(
-                              bookmarkNotifierProvider.notifier,
-                            );
-                            notifier.toggleBookmark(item.id.toString());
-                          },
-                        ),
+                      child: AbsorbCardWidget(
+                        key: ValueKey('bookmark-absorb-${item.id}'),
+                        item: item,
+                        isBookmarked: isBookmarked,
+                        flipController: _flipController,
+                        stackedTopColor: context.premiumColors.accent,
+                        onBookmarkToggle: () {
+                          final notifier = ref.read(
+                            bookmarkNotifierProvider.notifier,
+                          );
+                          notifier.toggleBookmark(item.id.toString());
+                        },
                       ),
                     ),
                   ),
@@ -879,10 +875,15 @@ class _FlashcardDetailHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
+
     return PremiumPanel(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       radius: 22,
-      color: PremiumColors.panel.withValues(alpha: 0.74),
+      color: colorScheme.brightness == Brightness.dark
+          ? palette.panel.withValues(alpha: 0.74)
+          : palette.panel,
       shadow: false,
       child: Row(
         children: [
@@ -890,16 +891,16 @@ class _FlashcardDetailHeader extends StatelessWidget {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: AppColors.greenLight.withValues(alpha: 0.12),
+              color: colorScheme.success.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: AppColors.greenLight.withValues(alpha: 0.20),
+                color: colorScheme.success.withValues(alpha: 0.20),
                 width: 0.8,
               ),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.menu_book_rounded,
-              color: AppColors.greenLight,
+              color: colorScheme.success,
               size: 20,
             ),
           ),
@@ -913,7 +914,7 @@ class _FlashcardDetailHeader extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.japaneseText.copyWith(
-                    color: PremiumColors.text,
+                    color: palette.text,
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                     height: 1.1,
@@ -925,7 +926,7 @@ class _FlashcardDetailHeader extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.bodySmall.copyWith(
-                    color: PremiumColors.textMuted,
+                    color: palette.textMuted,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     height: 1,
@@ -938,14 +939,16 @@ class _FlashcardDetailHeader extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: PremiumColors.panelSoft.withValues(alpha: 0.82),
+              color: colorScheme.brightness == Brightness.dark
+                  ? palette.panelSoft.withValues(alpha: 0.82)
+                  : palette.panel,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: PremiumColors.border, width: 0.8),
+              border: Border.all(color: palette.border, width: 0.8),
             ),
             child: Text(
               '$currentIndex/$totalCount',
               style: AppTheme.bodySmall.copyWith(
-                color: AppColors.greenLight,
+                color: colorScheme.success,
                 fontSize: 12,
                 fontWeight: FontWeight.w900,
                 height: 1,
@@ -973,18 +976,21 @@ class _BookmarkCardNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: PremiumColors.panel.withValues(alpha: 0.88),
+        color: palette.panel.withValues(alpha: 0.88),
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: PremiumColors.border, width: 0.8),
+        border: Border.all(color: palette.border, width: 0.8),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.34),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
+            color: colorScheme.success.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -1001,8 +1007,8 @@ class _BookmarkCardNavigation extends StatelessWidget {
           Container(
             width: 7,
             height: 7,
-            decoration: const BoxDecoration(
-              color: PremiumColors.borderStrong,
+            decoration: BoxDecoration(
+              color: palette.borderStrong,
               shape: BoxShape.circle,
             ),
           ),
@@ -1038,9 +1044,11 @@ class _NavigationButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
     final color = enabled
-        ? AppColors.greenLight
-        : PremiumColors.textMuted.withValues(alpha: 0.45);
+        ? colorScheme.success
+        : palette.textMuted.withValues(alpha: 0.45);
     final iconWidget = HugeIcon(icon: icon, color: color, size: 24.0);
     final labelWidget = Text(
       label,
@@ -1052,7 +1060,7 @@ class _NavigationButton extends StatelessWidget {
     );
 
     return Material(
-      color: Colors.transparent,
+      color: Theme.of(context).colorScheme.transparent,
       child: InkWell(
         onTap: enabled ? onTap : null,
         borderRadius: BorderRadius.circular(22),
