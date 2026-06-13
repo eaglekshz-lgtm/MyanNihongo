@@ -120,7 +120,7 @@ class QuizSetupPage extends ConsumerWidget {
                               quizType: setupState.quizType,
                             ),
                             const SizedBox(height: 18),
-                            const _SectionLabel('Choose Level'),
+                            const PremiumSectionLabel('Choose Level'),
                             const SizedBox(height: 10),
                             JlptLevelSelector(
                               selectedLevel: setupState.selectedLevel,
@@ -137,7 +137,7 @@ class QuizSetupPage extends ConsumerWidget {
                               },
                             ),
                             const SizedBox(height: 18),
-                            const _SectionLabel('Quiz Type'),
+                            const PremiumSectionLabel('Quiz Type'),
                             const SizedBox(height: 10),
                             _QuizTypeSelector(
                               selectedQuizType: setupState.quizType,
@@ -154,6 +154,7 @@ class QuizSetupPage extends ConsumerWidget {
                                 title: 'Checking vocabulary',
                                 message:
                                     'Quiz words are loading in the background.',
+                                tone: _QuizStatusTone.info,
                               )
                             else if (hasCountError)
                               const _QuizCountStatusCard(
@@ -161,6 +162,7 @@ class QuizSetupPage extends ConsumerWidget {
                                 title: 'Could not load quiz words',
                                 message:
                                     'Try another level or come back in a moment.',
+                                tone: _QuizStatusTone.error,
                               )
                             else if (hasQuizError)
                               const _QuizCountStatusCard(
@@ -168,6 +170,7 @@ class QuizSetupPage extends ConsumerWidget {
                                 title: 'Could not prepare quiz',
                                 message:
                                     'Try another level or come back in a moment.',
+                                tone: _QuizStatusTone.error,
                               )
                             else if (maxQuestions == 0)
                               NoVocabularyWarning(
@@ -251,29 +254,13 @@ class _QuizSummaryCard extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final summaryBorder = palette.border.withValues(alpha: 0.82);
 
-    return Container(
-      width: double.infinity,
+    return PremiumPanel(
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
-      decoration: BoxDecoration(
-        color: palette.panel,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: colorScheme.brightness == Brightness.dark
-              ? colorScheme.primary.withValues(alpha: 0.24)
-              : palette.border,
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: colorScheme.shadow.withValues(
-              alpha: colorScheme.brightness == Brightness.dark ? 0.28 : 0.08,
-            ),
-            blurRadius: 26,
-            spreadRadius: -16,
-            offset: const Offset(0, 16),
-          ),
-        ],
-      ),
+      radius: 18,
+      color: palette.panel,
+      borderColor: colorScheme.brightness == Brightness.dark
+          ? colorScheme.primary.withValues(alpha: 0.24)
+          : palette.border,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -501,41 +488,35 @@ class _QuizMetric extends StatelessWidget {
   }
 }
 
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.label);
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      label.toUpperCase(),
-      style: AppTextStyles.eyebrow.copyWith(
-        color: context.premiumColors.textMuted,
-        fontSize: 12,
-        fontWeight: FontWeight.w800,
-        letterSpacing: 0,
-        height: 1,
-      ),
-    );
-  }
-}
+enum _QuizStatusTone { info, success, error }
 
 class _QuizCountStatusCard extends StatelessWidget {
   const _QuizCountStatusCard({
     required this.icon,
     required this.title,
     required this.message,
+    this.tone = _QuizStatusTone.success,
   });
 
   final IconData icon;
   final String title;
   final String message;
+  final _QuizStatusTone tone;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.premiumColors;
     final colorScheme = Theme.of(context).colorScheme;
+    final statusColor = switch (tone) {
+      _QuizStatusTone.info => colorScheme.info,
+      _QuizStatusTone.success => colorScheme.success,
+      _QuizStatusTone.error => colorScheme.error,
+    };
+    final statusBackground = switch (tone) {
+      _QuizStatusTone.info => colorScheme.primaryContainer,
+      _QuizStatusTone.success => colorScheme.successMuted,
+      _QuizStatusTone.error => colorScheme.errorMuted,
+    };
 
     return Container(
       width: double.infinity,
@@ -551,13 +532,11 @@ class _QuizCountStatusCard extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: colorScheme.successMuted,
+              color: statusBackground,
               borderRadius: BorderRadius.circular(13),
-              border: Border.all(
-                color: colorScheme.success.withValues(alpha: 0.18),
-              ),
+              border: Border.all(color: statusColor.withValues(alpha: 0.18)),
             ),
-            child: Icon(icon, color: colorScheme.success, size: 21),
+            child: Icon(icon, color: statusColor, size: 21),
           ),
           const SizedBox(width: 12),
           Expanded(

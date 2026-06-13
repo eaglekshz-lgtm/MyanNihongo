@@ -54,7 +54,7 @@ class StartQuizButton extends StatelessWidget {
                   disabledForegroundColor: foreground,
                   padding: EdgeInsets.zero,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(12),
                     side: BorderSide(color: borderColor),
                   ),
                   elevation: 0,

@@ -77,7 +77,7 @@ class _StreakHeroCard extends StatelessWidget {
             ),
             alignment: Alignment.center,
             child: Icon(
-              Icons.local_fire_department_outlined,
+              Icons.local_fire_department_rounded,
               color: colorScheme.warning,
               size: 23,
             ),

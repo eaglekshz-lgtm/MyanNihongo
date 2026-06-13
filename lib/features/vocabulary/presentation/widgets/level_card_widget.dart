@@ -20,19 +20,21 @@ class LevelCardWidget extends StatelessWidget {
   });
 
   Color _getLevelColor(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     switch (level) {
       case 'N5':
-        return Theme.of(context).colorScheme.legacyLevelGreen; // Green
+        return colorScheme.jlptN5;
       case 'N4':
-        return Theme.of(context).colorScheme.legacyLevelTeal; // Teal
+        return colorScheme.jlptN4;
       case 'N3':
-        return Theme.of(context).colorScheme.legacyLevelBlue; // Blue
+        return colorScheme.jlptN3;
       case 'N2':
-        return Theme.of(context).colorScheme.legacyLevelOrange; // Orange
+        return colorScheme.jlptN2;
       case 'N1':
-        return Theme.of(context).colorScheme.legacyLevelRed; // Red
+        return colorScheme.jlptN1;
       default:
-        return Theme.of(context).colorScheme.learningCardGradientEnd;
+        return colorScheme.primary;
     }
   }
 
@@ -46,9 +48,8 @@ class LevelCardWidget extends StatelessWidget {
         : colorScheme.fixedWhite;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(14),
         color: palette.panel.withValues(alpha: 0.92),
         border: Border.all(
           color: levelColor.withValues(alpha: 0.22),
@@ -66,7 +67,7 @@ class LevelCardWidget extends StatelessWidget {
         color: Theme.of(context).colorScheme.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(14),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Row(
@@ -78,15 +79,15 @@ class LevelCardWidget extends StatelessWidget {
                   height: 60,
                   decoration: BoxDecoration(
                     color: levelColor,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: Center(
                     child: Text(
                       level,
-                      style: TextStyle(
+                      style: AppTheme.titleLarge.copyWith(
                         color: onLevelColor,
                         fontSize: 22,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -101,16 +102,16 @@ class LevelCardWidget extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: TextStyle(
+                        style: AppTheme.titleMedium.copyWith(
                           fontSize: 16,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: palette.text,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         description,
-                        style: TextStyle(
+                        style: AppTheme.bodySmall.copyWith(
                           fontSize: 12,
                           color: palette.textMuted,
                         ),
@@ -142,10 +143,10 @@ class LevelCardWidget extends StatelessWidget {
                             const SizedBox(width: 6),
                             Text(
                               difficulty,
-                              style: TextStyle(
+                              style: AppTheme.bodySmall.copyWith(
                                 color: levelColor,
                                 fontSize: 11,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ],

@@ -25,7 +25,7 @@ class LevelSelectionPage extends StatelessWidget {
               children: [
                 PremiumPanel(
                   padding: const EdgeInsets.fromLTRB(22, 24, 22, 24),
-                  radius: 28,
+                  radius: 24,
                   child: Column(
                     children: [
                       Container(

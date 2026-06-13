@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:ui';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hugeicons/hugeicons.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/enums/app_enums.dart';
@@ -13,6 +16,7 @@ import '../../../../core/providers/app_theme_provider.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/brand_mark.dart';
+import '../../../../core/widgets/premium_surface.dart';
 import '../../data/models/block_progress_model.dart';
 import '../../data/providers/learning_stats_provider.dart';
 import '../../data/providers/srs_progress_provider.dart';
@@ -80,32 +84,36 @@ Color _studyIconBackgroundFor(BuildContext context, Color accent) {
   );
 }
 
+bool _usesCupertinoBottomNavigation(BuildContext context) {
+  return Theme.of(context).platform == TargetPlatform.iOS;
+}
+
 const List<_HomeDestination> _homeDestinations = [
   _HomeDestination(
-    icon: Icons.home_outlined,
-    activeIcon: Icons.home_rounded,
+    icon: HugeIcons.strokeRoundedHome01,
+    activeIcon: HugeIcons.strokeRoundedHome01,
     label: 'Home',
   ),
   _HomeDestination(
-    icon: Icons.menu_book_outlined,
-    activeIcon: Icons.menu_book_rounded,
+    icon: HugeIcons.strokeRoundedBookOpen01,
+    activeIcon: HugeIcons.strokeRoundedBookOpen01,
     label: 'Study',
   ),
   _HomeDestination(
-    icon: Icons.bar_chart_outlined,
-    activeIcon: Icons.bar_chart_rounded,
+    icon: HugeIcons.strokeRoundedChartBarLine,
+    activeIcon: HugeIcons.strokeRoundedChartBarLine,
     label: 'Progress',
   ),
   _HomeDestination(
-    icon: Icons.person_outline_rounded,
-    activeIcon: Icons.person_rounded,
+    icon: HugeIcons.strokeRoundedUser,
+    activeIcon: HugeIcons.strokeRoundedUser,
     label: 'Profile',
   ),
 ];
 
 class _HomeDestination {
-  final IconData icon;
-  final IconData activeIcon;
+  final List<List<dynamic>> icon;
+  final List<List<dynamic>> activeIcon;
   final String label;
 
   const _HomeDestination({
@@ -391,6 +399,7 @@ class _HomePageState extends ConsumerState<HomePage> {
 
         return Scaffold(
           backgroundColor: _homeInkFor(context),
+          extendBody: _usesCupertinoBottomNavigation(context),
           appBar: AppBar(
             automaticallyImplyLeading: false,
             leading: const SizedBox.shrink(),
@@ -590,7 +599,8 @@ class _SidebarNavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isActive ? _homeTextFor(context) : _homeTextMutedFor(context);
+    final colorScheme = Theme.of(context).colorScheme;
+    final color = isActive ? colorScheme.primary : _homeTextMutedFor(context);
     final item = AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       curve: Curves.easeOutCubic,
@@ -598,12 +608,12 @@ class _SidebarNavItem extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: isCollapsed ? 0 : 12),
       decoration: BoxDecoration(
         color: isActive
-            ? _homePanelElevatedFor(context)
+            ? colorScheme.primaryContainer
             : Theme.of(context).colorScheme.transparent,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: isActive
-              ? _homeBorderFor(context)
+              ? colorScheme.primary.withValues(alpha: 0.24)
               : Theme.of(context).colorScheme.transparent,
           width: 0.8,
         ),
@@ -613,8 +623,8 @@ class _SidebarNavItem extends StatelessWidget {
             ? MainAxisAlignment.center
             : MainAxisAlignment.start,
         children: [
-          Icon(
-            isActive ? destination.activeIcon : destination.icon,
+          HugeIcon(
+            icon: isActive ? destination.activeIcon : destination.icon,
             color: color,
             size: 20,
           ),
@@ -669,7 +679,7 @@ class _SidebarFootnote extends StatelessWidget {
       ),
       child: isCollapsed
           ? Icon(
-              Icons.auto_stories_outlined,
+              Icons.auto_stories_rounded,
               color: _homeTextMutedFor(context),
               size: 20,
             )
@@ -818,7 +828,7 @@ class _HomeTopBar extends ConsumerWidget {
                       ),
                     ),
                     child: Icon(
-                      Icons.person_outline_rounded,
+                      Icons.person_rounded,
                       color: _homeTextSoftFor(context),
                       size: 16,
                     ),
@@ -946,45 +956,6 @@ class _HomeAtmosphere extends StatelessWidget {
   }
 }
 
-class _PremiumPanel extends StatelessWidget {
-  final Widget child;
-  final EdgeInsetsGeometry padding;
-  final double radius;
-  final Color? color;
-
-  const _PremiumPanel({
-    required this.child,
-    this.padding = const EdgeInsets.all(18),
-    this.radius = 24,
-    this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: padding,
-      decoration: BoxDecoration(
-        color: color ?? _homePanelFor(context),
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: _homeBorderFor(context), width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Theme.of(context).colorScheme.shadow.withValues(
-              alpha: Theme.of(context).colorScheme.brightness == Brightness.dark
-                  ? 0.30
-                  : 0.07,
-            ),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: child,
-    );
-  }
-}
-
 class _WelcomeHeader extends StatelessWidget {
   final int studiedToday;
   final int dailyGoal;
@@ -1003,9 +974,9 @@ class _WelcomeHeader extends StatelessWidget {
         ? 0.0
         : (studiedToday / dailyGoal).clamp(0.0, 1.0);
 
-    return _PremiumPanel(
+    return PremiumPanel(
       padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
-      radius: 30,
+      radius: 24,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1094,7 +1065,7 @@ class _TimeBasedGreetingBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.wb_sunny_outlined, color: colorScheme.primary, size: 16),
+          Icon(Icons.light_mode_rounded, color: colorScheme.primary, size: 16),
           const SizedBox(width: 7),
           Text(
             _greeting,
@@ -1118,8 +1089,8 @@ class _SignalDots extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final signalColors = [
-      colorScheme.error,
       colorScheme.primary,
+      colorScheme.secondary,
       colorScheme.tertiary,
     ];
 
@@ -1762,7 +1733,7 @@ class _TrustSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _PremiumPanel(
+    return PremiumPanel(
       padding: const EdgeInsets.all(16),
       radius: 24,
       color: _homePanelFor(context).withValues(alpha: 0.72),
@@ -2052,7 +2023,7 @@ class _StudyTab extends StatelessWidget {
                         onTap: onDueReview,
                       ),
                       _StudyCountRow(
-                        icon: Icons.local_fire_department_outlined,
+                        icon: Icons.local_fire_department_rounded,
                         iconColor: cs.warning,
                         backgroundColor: warningIconBackground,
                         title: 'Weak Words',
@@ -2071,16 +2042,16 @@ class _StudyTab extends StatelessWidget {
                   _GroupedCard(
                     children: [
                       _StudyNavRow(
-                        icon: Icons.style_outlined,
-                        title: 'Review Cards',
-                        subtitle: 'SRS recall with Hard and Easy',
-                        onTap: onReviewCards,
+                        icon: Icons.view_carousel_outlined,
+                        title: 'Learn New Words',
+                        subtitle: 'Browse fresh vocabulary with Prev and Next',
+                        onTap: onCards,
                       ),
                       _StudyNavRow(
-                        icon: Icons.view_carousel_outlined,
-                        title: 'Cards',
-                        subtitle: 'Browse sets with Prev and Next',
-                        onTap: onCards,
+                        icon: Icons.style_outlined,
+                        title: 'Recall Practice',
+                        subtitle: 'SRS review with Hard and Easy',
+                        onTap: onReviewCards,
                       ),
                       _StudyNavRow(
                         icon: Icons.quiz_outlined,
@@ -2219,7 +2190,7 @@ class _StudyCountRow extends StatelessWidget {
                     style: AppTextStyles.titleMedium.copyWith(
                       color: _homeTextFor(context),
                       fontSize: 16,
-                      fontWeight: FontWeight.w400,
+                      fontWeight: FontWeight.w700,
                       height: 1.05,
                     ),
                   ),
@@ -2318,7 +2289,7 @@ class _StudyNavRow extends StatelessWidget {
                     style: AppTextStyles.titleMedium.copyWith(
                       color: _homeTextFor(context),
                       fontSize: 16,
-                      fontWeight: FontWeight.w400,
+                      fontWeight: FontWeight.w700,
                       height: 1.05,
                     ),
                   ),
@@ -2372,7 +2343,7 @@ class _ProfileTab extends ConsumerWidget {
                   _SettingsGroup(
                     children: [
                       _SettingsMenuRow(
-                        icon: Icons.contrast_rounded,
+                        icon: Icons.dark_mode_rounded,
                         title: 'Theme',
                         value: themeMode.label,
                         onTap: () => _showThemePicker(context, ref),
@@ -2733,7 +2704,7 @@ class _PlaceholderTab extends StatelessWidget {
         child: Center(
           child: Padding(
             padding: const EdgeInsets.all(32),
-            child: _PremiumPanel(
+            child: PremiumPanel(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -2811,6 +2782,13 @@ class _HomeBottomNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (_usesCupertinoBottomNavigation(context)) {
+      return _CupertinoGlassBottomNavigation(
+        selectedIndex: selectedIndex,
+        onSelected: onSelected,
+      );
+    }
+
     return DecoratedBox(
       decoration: BoxDecoration(color: _homeInkFor(context)),
       child: SafeArea(
@@ -2827,7 +2805,7 @@ class _HomeBottomNavigation extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: _homePanelFor(context).withValues(alpha: 0.92),
-                  borderRadius: BorderRadius.circular(26),
+                  borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: _homeBorderFor(context),
                     width: 0.8,
@@ -2835,37 +2813,19 @@ class _HomeBottomNavigation extends StatelessWidget {
                   boxShadow: _homeNavShadow(context),
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(26),
+                  borderRadius: BorderRadius.circular(14),
                   child: Row(
                     children: [
-                      _BottomNavItem(
-                        icon: Icons.home_outlined,
-                        activeIcon: Icons.home_rounded,
-                        label: 'Home',
-                        isActive: selectedIndex == 0,
-                        onTap: () => onSelected(0),
-                      ),
-                      _BottomNavItem(
-                        icon: Icons.menu_book_outlined,
-                        activeIcon: Icons.menu_book_rounded,
-                        label: 'Study',
-                        isActive: selectedIndex == 1,
-                        onTap: () => onSelected(1),
-                      ),
-                      _BottomNavItem(
-                        icon: Icons.bar_chart_outlined,
-                        activeIcon: Icons.bar_chart_rounded,
-                        label: 'Progress',
-                        isActive: selectedIndex == 2,
-                        onTap: () => onSelected(2),
-                      ),
-                      _BottomNavItem(
-                        icon: Icons.person_outline_rounded,
-                        activeIcon: Icons.person_rounded,
-                        label: 'Profile',
-                        isActive: selectedIndex == 3,
-                        onTap: () => onSelected(3),
-                      ),
+                      for (
+                        var index = 0;
+                        index < _homeDestinations.length;
+                        index++
+                      )
+                        _BottomNavItem(
+                          destination: _homeDestinations[index],
+                          isActive: selectedIndex == index,
+                          onTap: () => onSelected(index),
+                        ),
                     ],
                   ),
                 ),
@@ -2878,64 +2838,455 @@ class _HomeBottomNavigation extends StatelessWidget {
   }
 }
 
+class _CupertinoGlassBottomNavigation extends StatefulWidget {
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  const _CupertinoGlassBottomNavigation({
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+
+  @override
+  State<_CupertinoGlassBottomNavigation> createState() =>
+      _CupertinoGlassBottomNavigationState();
+}
+
+class _CupertinoGlassBottomNavigationState
+    extends State<_CupertinoGlassBottomNavigation>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _liquidController;
+  late int _fromIndex;
+  late int _toIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    _fromIndex = widget.selectedIndex;
+    _toIndex = widget.selectedIndex;
+    _liquidController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 260),
+      value: 1,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant _CupertinoGlassBottomNavigation oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedIndex != widget.selectedIndex) {
+      _fromIndex = oldWidget.selectedIndex;
+      _toIndex = widget.selectedIndex;
+      _liquidController.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _liquidController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = colorScheme.brightness == Brightness.dark;
+    const darkGlassBase = Color(0xFF101821);
+    const darkGlassLift = Color(0xFF192435);
+    final systemBackground = CupertinoDynamicColor.resolve(
+      CupertinoColors.systemBackground,
+      context,
+    );
+    final separator = CupertinoDynamicColor.resolve(
+      CupertinoColors.separator,
+      context,
+    );
+    final barTint = isDark
+        ? Color.alphaBlend(
+            darkGlassLift.withValues(alpha: 0.26),
+            darkGlassBase.withValues(alpha: 0.74),
+          )
+        : Color.alphaBlend(
+            CupertinoColors.systemFill
+                .resolveFrom(context)
+                .withValues(alpha: 0.04),
+            systemBackground.withValues(alpha: 0.76),
+          );
+
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 34, sigmaY: 34),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: barTint,
+            border: Border(
+              top: BorderSide(
+                color: isDark
+                    ? CupertinoColors.white.withValues(alpha: 0.08)
+                    : separator.withValues(alpha: 0.32),
+                width: 0.6,
+              ),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: colorScheme.shadow.withValues(
+                  alpha: isDark ? 0.18 : 0.06,
+                ),
+                blurRadius: 20,
+                offset: const Offset(0, -6),
+                spreadRadius: -16,
+              ),
+            ],
+          ),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        CupertinoColors.white.withValues(
+                          alpha: isDark ? 0.025 : 0.08,
+                        ),
+                        (isDark ? darkGlassBase : systemBackground).withValues(
+                          alpha: isDark ? 0.16 : 0.26,
+                        ),
+                        (isDark
+                                ? darkGlassLift
+                                : CupertinoColors.systemGrey.resolveFrom(
+                                    context,
+                                  ))
+                            .withValues(alpha: isDark ? 0.34 : 0.015),
+                      ],
+                      stops: const [0.0, 0.46, 1.0],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                child: Container(
+                  height: 1,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        colorScheme.transparent,
+                        CupertinoColors.white.withValues(
+                          alpha: isDark ? 0.08 : 0.28,
+                        ),
+                        colorScheme.transparent,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              SafeArea(
+                top: false,
+                child: SizedBox(
+                  height: 76,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final itemWidth =
+                            constraints.maxWidth / _homeDestinations.length;
+
+                        return Stack(
+                          children: [
+                            AnimatedBuilder(
+                              animation: _liquidController,
+                              builder: (context, child) {
+                                return _LiquidGlassSelection(
+                                  itemWidth: itemWidth,
+                                  fromIndex: _fromIndex,
+                                  toIndex: _toIndex,
+                                  progress: _liquidController.value,
+                                );
+                              },
+                            ),
+                            Row(
+                              children: [
+                                for (
+                                  var index = 0;
+                                  index < _homeDestinations.length;
+                                  index++
+                                )
+                                  _CupertinoGlassNavItem(
+                                    destination: _homeDestinations[index],
+                                    icon: _cupertinoTabIcon(index, false),
+                                    activeIcon: _cupertinoTabIcon(index, true),
+                                    isActive: widget.selectedIndex == index,
+                                    onTap: () => widget.onSelected(index),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LiquidGlassSelection extends StatelessWidget {
+  final double itemWidth;
+  final int fromIndex;
+  final int toIndex;
+  final double progress;
+
+  const _LiquidGlassSelection({
+    required this.itemWidth,
+    required this.fromIndex,
+    required this.toIndex,
+    required this.progress,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = colorScheme.brightness == Brightness.dark;
+    const darkGlassLift = Color(0xFF192435);
+    final systemBackground = CupertinoDynamicColor.resolve(
+      CupertinoColors.systemBackground,
+      context,
+    );
+    final secondaryFill = CupertinoDynamicColor.resolve(
+      CupertinoColors.secondarySystemFill,
+      context,
+    );
+    final separator = CupertinoDynamicColor.resolve(
+      CupertinoColors.separator,
+      context,
+    );
+    final eased = Curves.easeOutCubic.transform(progress);
+    final settle = Curves.easeOutBack.transform(progress.clamp(0.0, 1.0));
+    final travel = (toIndex - fromIndex).abs().toDouble();
+    final baseWidth = itemWidth - 8;
+    final stretch = itemWidth * travel * 0.24 * (4 * eased * (1 - eased));
+    final width = baseWidth + stretch;
+    final fromCenter = (fromIndex * itemWidth) + (itemWidth / 2);
+    final toCenter = (toIndex * itemWidth) + (itemWidth / 2);
+    final center = lerpDouble(fromCenter, toCenter, eased)!;
+    final verticalScale = 0.96 + ((settle - eased).abs() * 0.08);
+
+    return Positioned(
+      left: center - (width / 2),
+      top: 0,
+      width: width,
+      bottom: 0,
+      child: Transform.scale(
+        scaleY: verticalScale,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18 + (stretch * 0.04)),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                CupertinoColors.white.withValues(alpha: isDark ? 0.035 : 0.16),
+                (isDark ? colorScheme.primary : secondaryFill).withValues(
+                  alpha: isDark ? 0.055 : 0.10,
+                ),
+                (isDark ? darkGlassLift : systemBackground).withValues(
+                  alpha: isDark ? 0.10 : 0.08,
+                ),
+              ],
+            ),
+            border: Border.all(
+              color: isDark
+                  ? CupertinoColors.white.withValues(alpha: 0.06)
+                  : separator.withValues(alpha: 0.16),
+              width: 0.6,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: (isDark ? colorScheme.primary : colorScheme.shadow)
+                    .withValues(alpha: isDark ? 0.07 : 0.025),
+                blurRadius: 8 + (stretch * 0.03),
+                offset: const Offset(0, 3),
+                spreadRadius: -9,
+              ),
+              BoxShadow(
+                color: colorScheme.fixedWhite.withValues(
+                  alpha: isDark ? 0.04 : 0.08,
+                ),
+                blurRadius: 5,
+                offset: const Offset(0, -2),
+                spreadRadius: -6,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CupertinoGlassNavItem extends StatelessWidget {
+  final _HomeDestination destination;
+  final List<List<dynamic>> icon;
+  final List<List<dynamic>> activeIcon;
+  final bool isActive;
+  final VoidCallback onTap;
+
+  const _CupertinoGlassNavItem({
+    required this.destination,
+    required this.icon,
+    required this.activeIcon,
+    required this.isActive,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = colorScheme.brightness == Brightness.dark;
+    final secondaryLabel = CupertinoDynamicColor.resolve(
+      CupertinoColors.secondaryLabel,
+      context,
+    );
+    final foreground = isActive
+        ? colorScheme.primary
+        : secondaryLabel.withValues(alpha: isDark ? 0.98 : 0.78);
+
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: isActive,
+        label: destination.label,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            decoration: const BoxDecoration(),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                HugeIcon(
+                  icon: isActive ? activeIcon : icon,
+                  color: foreground,
+                  size: 23,
+                ),
+                const SizedBox(height: 3),
+                AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: foreground,
+                    fontSize: 10,
+                    fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
+                    height: 1,
+                  ),
+                  child: Text(
+                    destination.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+List<List<dynamic>> _cupertinoTabIcon(int index, bool active) {
+  switch (index) {
+    case 0:
+      return HugeIcons.strokeRoundedHome01;
+    case 1:
+      return HugeIcons.strokeRoundedBookOpen01;
+    case 2:
+      return HugeIcons.strokeRoundedChartBarLine;
+    case 3:
+      return HugeIcons.strokeRoundedUser;
+    default:
+      return HugeIcons.strokeRoundedGridView;
+  }
+}
+
 class _BottomNavItem extends StatelessWidget {
-  final IconData icon;
-  final IconData activeIcon;
-  final String label;
+  final _HomeDestination destination;
   final bool isActive;
   final VoidCallback onTap;
 
   const _BottomNavItem({
-    required this.icon,
-    required this.activeIcon,
-    required this.label,
+    required this.destination,
     required this.onTap,
     this.isActive = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final color = isActive ? cs.onSurface : _homeTextMutedFor(context);
-    final Widget iconContent = AnimatedContainer(
+    final colorScheme = Theme.of(context).colorScheme;
+    final color = isActive ? colorScheme.primary : _homeTextMutedFor(context);
+    final iconContent = AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       curve: Curves.easeOutCubic,
       width: 42,
       height: 32,
       decoration: BoxDecoration(
-        color: isActive ? cs.surfaceContainerHigh : cs.transparent,
-        borderRadius: BorderRadius.circular(16),
+        color: isActive
+            ? colorScheme.primaryContainer
+            : colorScheme.transparent,
+        borderRadius: BorderRadius.circular(12),
         border: isActive
-            ? Border.all(color: _homeBorderFor(context), width: 0.8)
+            ? Border.all(
+                color: colorScheme.primary.withValues(alpha: 0.24),
+                width: 0.8,
+              )
             : null,
       ),
-      child: Icon(isActive ? activeIcon : icon, color: color, size: 22),
+      child: HugeIcon(
+        icon: isActive ? destination.activeIcon : destination.icon,
+        color: color,
+        size: 22,
+      ),
     );
 
     return Expanded(
       child: Semantics(
         button: true,
         selected: isActive,
-        label: label,
-        child: InkWell(
-          onTap: onTap,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SizedBox(height: 40, child: Center(child: iconContent)),
-              const SizedBox(height: 5),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: color,
-                  fontSize: 11,
-                  fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                  height: 1,
+        label: destination.label,
+        child: Material(
+          color: colorScheme.transparent,
+          child: InkWell(
+            onTap: onTap,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(height: 40, child: Center(child: iconContent)),
+                const SizedBox(height: 5),
+                Text(
+                  destination.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: color,
+                    fontSize: 11,
+                    fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                    height: 1,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -2952,20 +3303,20 @@ List<BoxShadow> _homeSoftShadow(BuildContext context) => [
   ),
 ];
 
+List<BoxShadow> _homeNavShadow(BuildContext context) => [
+  BoxShadow(
+    color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.28),
+    blurRadius: 22,
+    offset: const Offset(0, 10),
+    spreadRadius: -16,
+  ),
+];
+
 List<BoxShadow> _homeElevatedShadow(BuildContext context) => [
   BoxShadow(
     color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.34),
     blurRadius: 22,
     offset: const Offset(0, 14),
     spreadRadius: -14,
-  ),
-];
-
-List<BoxShadow> _homeNavShadow(BuildContext context) => [
-  BoxShadow(
-    color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.45),
-    blurRadius: 24,
-    offset: const Offset(0, 16),
-    spreadRadius: -18,
   ),
 ];

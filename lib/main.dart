@@ -237,7 +237,10 @@ class AppInitializationErrorScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Scaffold(
+      backgroundColor: colorScheme.surfaceContainerLowest,
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24.0),
@@ -245,30 +248,35 @@ class AppInitializationErrorScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
-                Icons.error_outline,
+                Icons.error_outline_rounded,
                 size: 80,
-                color: Theme.of(context).colorScheme.error,
+                color: colorScheme.error,
               ),
               const SizedBox(height: 24),
-              const Text(
+              Text(
                 'App Initialization Failed',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                style: AppTheme.titleLarge.copyWith(
+                  color: colorScheme.onSurface,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 'An error occurred while starting the app.\n\nPlease try restarting the application.',
-                style: TextStyle(fontSize: 14),
+                style: AppTheme.bodyMedium.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  fontSize: 14,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
               Text(
                 'Error details: $error',
-                style: TextStyle(
+                style: AppTheme.bodySmall.copyWith(
                   fontSize: 12,
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.5),
+                  color: colorScheme.onSurfaceVariant.withValues(alpha: 0.72),
                 ),
                 textAlign: TextAlign.center,
               ),

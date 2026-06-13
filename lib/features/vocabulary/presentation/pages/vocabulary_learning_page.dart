@@ -133,40 +133,6 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
     }
   }
 
-  void _showResetDialog(BuildContext context, VocabularyLearningConfig config) {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('Reset Progress'),
-          content: const Text(
-            'Are you sure you want to restart this set from the beginning? Your current progress will be reset.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-                _resetBlockProgress(config);
-              },
-              child: const Text('Reset'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Future<void> _resetBlockProgress(VocabularyLearningConfig config) async {
-    await ref
-        .read(vocabularyLearningControllerProvider(config).notifier)
-        .resetBlockProgress();
-    _flipController.reset();
-  }
-
   Future<void> _playCompletionSound() async {
     try {
       await _audioPlayer.play(AssetSource('audio/complete.wav'));
@@ -332,13 +298,6 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
             ),
           ],
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Reset to start',
-            onPressed: () => _showResetDialog(context, config),
-          ),
-        ],
       ),
       body: PremiumAtmosphere(
         child: Stack(
@@ -492,14 +451,7 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
           _playCompletionSound();
         }
       },
-      onRestart: () {
-        _flipController.reset();
-        ref
-            .read(vocabularyLearningControllerProvider(config).notifier)
-            .restart();
-      },
-      onExit: () => Navigator.pop(context),
-      onHome: () {
+      onFinish: () {
         Navigator.of(
           context,
         ).pushNamedAndRemoveUntil(RouteNames.home, (route) => false);

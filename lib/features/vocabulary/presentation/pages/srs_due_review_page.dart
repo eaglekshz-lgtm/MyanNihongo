@@ -139,19 +139,6 @@ class _SrsDueReviewPageState extends ConsumerState<SrsDueReviewPage>
     }
   }
 
-  void _restartWithFreshDueWords() {
-    setState(() {
-      _sessionVocabulary = null;
-      _viewingIndex = 0;
-      _hardCount = 0;
-      _easyCount = 0;
-      _hasPlayedCompletionSound = false;
-    });
-    _flipController.reset();
-    ref.invalidate(srsDueVocabularyProvider);
-    ref.invalidate(srsDueCountProvider);
-  }
-
   @override
   Widget build(BuildContext context) {
     final dueAsync = ref.watch(srsDueVocabularyProvider);
@@ -172,13 +159,6 @@ class _SrsDueReviewPageState extends ConsumerState<SrsDueReviewPage>
             ),
           ],
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Refresh due words',
-            onPressed: _restartWithFreshDueWords,
-          ),
-        ],
       ),
       body: PremiumAtmosphere(
         child: Stack(
@@ -230,9 +210,7 @@ class _SrsDueReviewPageState extends ConsumerState<SrsDueReviewPage>
           setState(() => _hasPlayedCompletionSound = true);
           _playCompletionSound();
         },
-        onRestart: _restartWithFreshDueWords,
-        onExit: () => Navigator.pop(context),
-        onHome: () {
+        onFinish: () {
           Navigator.of(
             context,
           ).pushNamedAndRemoveUntil(RouteNames.home, (route) => false);
@@ -370,7 +348,7 @@ class _NoDueWordsView extends StatelessWidget {
                 height: 50,
                 child: FilledButton.icon(
                   onPressed: onBack,
-                  icon: const Icon(Icons.arrow_back_rounded),
+                  icon: const Icon(Icons.chevron_left_rounded),
                   label: const Text('Back'),
                 ),
               ),

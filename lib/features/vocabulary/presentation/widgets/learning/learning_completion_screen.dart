@@ -10,9 +10,7 @@ class LearningCompletionScreen extends ConsumerWidget {
   final bool showStats;
   final bool hasPlayedCompletionSound;
   final VoidCallback onSoundPlayed;
-  final VoidCallback onRestart;
-  final VoidCallback onExit;
-  final VoidCallback onHome;
+  final VoidCallback onFinish;
   final VoidCallback? onQuiz;
 
   const LearningCompletionScreen({
@@ -24,9 +22,7 @@ class LearningCompletionScreen extends ConsumerWidget {
     this.showStats = true,
     required this.hasPlayedCompletionSound,
     required this.onSoundPlayed,
-    required this.onRestart,
-    required this.onExit,
-    required this.onHome,
+    required this.onFinish,
     this.onQuiz,
   });
 
@@ -45,9 +41,7 @@ class LearningCompletionScreen extends ConsumerWidget {
       hardCount: hardCount,
       easyCount: easyCount,
       showStats: showStats,
-      onRestart: onRestart,
-      onExit: onExit,
-      onHome: onHome,
+      onFinish: onFinish,
       onQuiz: onQuiz,
     );
   }

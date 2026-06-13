@@ -374,29 +374,13 @@ class _CurrentStudyCard extends StatelessWidget {
     final warmAccent = cs.tertiary;
     final summaryBorder = palette.border.withValues(alpha: 0.82);
 
-    return Container(
-      width: double.infinity,
+    return PremiumPanel(
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
-      decoration: BoxDecoration(
-        color: palette.panel,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: cs.brightness == Brightness.dark
-              ? cs.primary.withValues(alpha: 0.24)
-              : palette.border,
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: cs.shadow.withValues(
-              alpha: cs.brightness == Brightness.dark ? 0.28 : 0.08,
-            ),
-            blurRadius: 26,
-            spreadRadius: -16,
-            offset: const Offset(0, 16),
-          ),
-        ],
-      ),
+      radius: 18,
+      color: palette.panel,
+      borderColor: cs.brightness == Brightness.dark
+          ? cs.primary.withValues(alpha: 0.24)
+          : palette.border,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1223,17 +1207,17 @@ class _ChapterSetRows extends StatelessWidget {
     final palette = context.premiumColors;
     final background = cs.brightness == Brightness.light
         ? (chapter.isActive
-            ? Color.alphaBlend(
-                cs.primary.withValues(alpha: 0.03),
-                palette.panelElevated,
-              )
-            : palette.panelElevated)
+              ? Color.alphaBlend(
+                  cs.primary.withValues(alpha: 0.03),
+                  palette.panelElevated,
+                )
+              : palette.panelElevated)
         : (chapter.isActive
-            ? Color.alphaBlend(
-                cs.primary.withValues(alpha: 0.06),
-                palette.panel,
-              )
-            : palette.panel);
+              ? Color.alphaBlend(
+                  cs.primary.withValues(alpha: 0.06),
+                  palette.panel,
+                )
+              : palette.panel);
     final topBorder = chapter.isActive
         ? cs.primary.withValues(alpha: 0.16)
         : palette.border;
@@ -1389,7 +1373,7 @@ class _ChapterSetIcon extends StatelessWidget {
     final icon = set.isLocked
         ? Icons.lock_outline_rounded
         : set.isActive
-        ? Icons.play_arrow_outlined
+        ? Icons.play_arrow_rounded
         : Icons.check_rounded;
 
     final size = set.isLocked ? 28.0 : 32.0;
@@ -1477,7 +1461,7 @@ class _ChapterLeadingIcon extends StatelessWidget {
     final icon = isLocked
         ? Icons.lock_outline_rounded
         : isActive
-        ? Icons.play_arrow_outlined
+        ? Icons.play_arrow_rounded
         : Icons.check_rounded;
 
     final size = isLocked ? 36.0 : 42.0;

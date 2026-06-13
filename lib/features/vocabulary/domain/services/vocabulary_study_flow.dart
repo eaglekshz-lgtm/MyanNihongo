@@ -13,11 +13,11 @@ class VocabularyStudyFlow {
   static bool isCards(String? value) => normalize(value) == cards;
 
   static String title(String? value) {
-    return isCards(value) ? 'Cards' : 'Review Cards';
+    return isCards(value) ? 'Learn New Words' : 'Recall Practice';
   }
 
   static String modeLabel(String? value) {
-    return isCards(value) ? 'Card Study' : 'Review Mode';
+    return isCards(value) ? 'Learn New Words' : 'Recall Practice';
   }
 
   static String blockId({

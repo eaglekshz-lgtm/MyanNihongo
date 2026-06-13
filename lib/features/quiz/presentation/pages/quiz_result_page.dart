@@ -87,7 +87,7 @@ class _QuizResultPageState extends State<QuizResultPage>
       child: Scaffold(
         backgroundColor: context.premiumColors.ink,
         appBar: AppBar(
-          title: const Text('Quiz Results'),
+          title: const Text('Quiz result'),
           leading: IconButton(
             icon: const Icon(Icons.close_rounded),
             tooltip: 'Close',
@@ -129,7 +129,7 @@ class _QuizResultPageState extends State<QuizResultPage>
   Widget _buildScrollableContent() {
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 18),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 400),
@@ -141,16 +141,16 @@ class _QuizResultPageState extends State<QuizResultPage>
                 scorePercentage: _scorePercentage,
                 isPassed: _isPassed,
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
               QuizResultMessageCard(
                 animation: _fadeAnimation,
                 isPassed: _isPassed,
                 correctAnswers: _correctAnswers,
                 totalQuestions: _totalQuestions,
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
               QuizResultInsightsHeader(animation: _fadeAnimation),
-              const SizedBox(height: 16),
+              const SizedBox(height: 10),
               QuizResultStatistics(
                 animation: _fadeAnimation,
                 scorePercentage: _scorePercentage,

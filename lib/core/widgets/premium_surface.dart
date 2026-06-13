@@ -218,7 +218,7 @@ class PremiumAppBar extends StatelessWidget {
       leading: onBack == null
           ? null
           : IconButton(
-              icon: const Icon(Icons.arrow_back_rounded),
+              icon: const Icon(Icons.chevron_left_rounded),
               onPressed: onBack,
               tooltip: MaterialLocalizations.of(context).backButtonTooltip,
             ),

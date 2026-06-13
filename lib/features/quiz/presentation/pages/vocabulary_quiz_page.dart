@@ -380,7 +380,7 @@ class _QuizQuestionCard extends StatelessWidget {
                     color: palette.textMuted,
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
-                    letterSpacing: 0.5,
+                    letterSpacing: 0,
                     height: 1,
                   ),
                 ),

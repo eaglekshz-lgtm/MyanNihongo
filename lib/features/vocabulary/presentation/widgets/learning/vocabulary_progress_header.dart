@@ -126,8 +126,16 @@ class VocabularyProgressHeader extends StatelessWidget {
       curve: animate ? Curves.easeOutCubic : Curves.easeInOut,
       builder: (context, value, _) {
         final palette = context.premiumColors;
+        final colorScheme = Theme.of(context).colorScheme;
+        final isDark = colorScheme.brightness == Brightness.dark;
         final progressColor = palette.accent;
-        final trackColor = palette.panelSoft.withValues(alpha: 0.82);
+        final trackColor = Color.alphaBlend(
+          palette.textMuted.withValues(alpha: isDark ? 0.22 : 0.14),
+          palette.panelSoft.withValues(alpha: isDark ? 0.84 : 0.92),
+        );
+        final trackBorderColor = palette.border.withValues(
+          alpha: isDark ? 0.70 : 0.88,
+        );
         final segmentCount = totalCount < 5 ? totalCount : 5;
         final filledSegments = (value * segmentCount).ceil();
 
@@ -144,6 +152,9 @@ class VocabularyProgressHeader extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: isFilled ? progressColor : trackColor,
                   borderRadius: BorderRadius.circular(99),
+                  border: isFilled
+                      ? null
+                      : Border.all(color: trackBorderColor, width: 0.7),
                 ),
               ),
             );

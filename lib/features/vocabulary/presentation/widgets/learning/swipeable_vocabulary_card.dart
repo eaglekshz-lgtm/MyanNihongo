@@ -12,6 +12,7 @@ import 'absorb_card_widget.dart';
 
 class SwipeableVocabularyCard extends StatefulWidget {
   final VocabularyItemModel item;
+  final VocabularyItemModel? previousItem;
   final VocabularyItemModel? nextItem;
   final String learningMode;
   final AnimationController flipController;
@@ -19,6 +20,10 @@ class SwipeableVocabularyCard extends StatefulWidget {
   final VoidCallback onFlipTap;
   final Future<void> Function(String text)? onSpeak;
   final bool swipeEnabled;
+  final bool canSwipeLeft;
+  final bool canSwipeRight;
+  final Color? leftSwipeColor;
+  final Color? rightSwipeColor;
   final VoidCallback? onBookmarkToggle;
   final VoidCallback onSwipeLeft;
   final VoidCallback onSwipeRight;
@@ -28,6 +33,7 @@ class SwipeableVocabularyCard extends StatefulWidget {
   const SwipeableVocabularyCard({
     super.key,
     required this.item,
+    this.previousItem,
     this.nextItem,
     required this.learningMode,
     required this.flipController,
@@ -35,6 +41,10 @@ class SwipeableVocabularyCard extends StatefulWidget {
     required this.onFlipTap,
     this.onSpeak,
     this.swipeEnabled = true,
+    this.canSwipeLeft = true,
+    this.canSwipeRight = true,
+    this.leftSwipeColor,
+    this.rightSwipeColor,
     this.onBookmarkToggle,
     required this.onSwipeLeft,
     required this.onSwipeRight,
@@ -104,6 +114,14 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
 
     if (pastThreshold || isFlick) {
       final isRight = isFlick ? velocity > 0 : _dragOffset.dx > 0;
+      final canSwipeDirection = isRight
+          ? widget.canSwipeRight
+          : widget.canSwipeLeft;
+      if (!canSwipeDirection) {
+        if (widget.onSwipeCancel != null) widget.onSwipeCancel!();
+        _animateReturn();
+        return;
+      }
       _animateFlyAway(isRight);
     } else {
       if (widget.onSwipeCancel != null) widget.onSwipeCancel!();
@@ -189,6 +207,16 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
 
   bool get _isSwipingRight => _dragOffset.dx > 0;
 
+  VocabularyItemModel? get _previewItem {
+    if (_isSwipingRight) {
+      if (!widget.canSwipeRight) return null;
+      return widget.nextItem;
+    }
+
+    if (!widget.canSwipeLeft) return null;
+    return widget.previousItem ?? widget.nextItem;
+  }
+
   double get _stackRevealProgress {
     final rawProgress = (_dragOffset.dx.abs() / 72).clamp(0.0, 1.0);
     return Curves.easeOutCubic.transform(rawProgress);
@@ -209,7 +237,9 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
   Widget build(BuildContext context) {
     final isSwipingRight = _dragOffset.dx > 0;
     final cs = Theme.of(context).colorScheme;
-    final activeColor = isSwipingRight ? cs.success : cs.error;
+    final activeColor = isSwipingRight
+        ? widget.rightSwipeColor ?? cs.success
+        : widget.leftSwipeColor ?? cs.error;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -219,6 +249,7 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
           _maxCardWidth,
         );
         final cardHeight = _resolveCardHeight(constraints, screenSize);
+        final previewItem = _previewItem;
 
         return GestureDetector(
           behavior: HitTestBehavior.translucent,
@@ -243,9 +274,8 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
                 clipBehavior: Clip.none,
                 fit: StackFit.expand,
                 children: [
-                  if ((_isSwiping || _isAnimatingAway) &&
-                      widget.nextItem != null)
-                    _buildBackgroundSlot(activeColor, cs),
+                  if ((_isSwiping || _isAnimatingAway) && previewItem != null)
+                    _buildBackgroundSlot(previewItem, activeColor, cs),
                   // Moving card
                   Transform(
                     alignment: Alignment.center,
@@ -308,12 +338,15 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
   /// Background slot: if a next card exists, render its front face preview;
   /// otherwise show a plain shaped slot. Both scale up from the bottom as
   /// the swipe progresses to simulate a physical card stack.
-  Widget _buildBackgroundSlot(Color color, ColorScheme cs) {
+  Widget _buildBackgroundSlot(
+    VocabularyItemModel previewItem,
+    Color color,
+    ColorScheme cs,
+  ) {
     final revealProgress = _stackRevealProgress;
     final slotScale = 0.955 + (revealProgress * 0.045);
     final verticalOffset = 18.0 - (revealProgress * 18.0);
     final opacity = (0.18 + revealProgress * 0.82).clamp(0.0, 1.0);
-    final nextItem = widget.nextItem!;
 
     return Positioned.fill(
       child: Opacity(
@@ -343,7 +376,7 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
                 ),
               ],
             ),
-            child: _buildNextCardPreview(nextItem, revealProgress),
+            child: _buildNextCardPreview(previewItem, revealProgress),
           ),
         ),
       ),

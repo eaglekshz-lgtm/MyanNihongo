@@ -10,9 +10,7 @@ class VocabularyCompletionScreen extends StatelessWidget {
   final int hardCount;
   final int easyCount;
   final bool showStats;
-  final VoidCallback onRestart;
-  final VoidCallback onExit;
-  final VoidCallback onHome;
+  final VoidCallback onFinish;
   final VoidCallback? onQuiz;
 
   const VocabularyCompletionScreen({
@@ -22,9 +20,7 @@ class VocabularyCompletionScreen extends StatelessWidget {
     required this.hardCount,
     required this.easyCount,
     this.showStats = true,
-    required this.onRestart,
-    required this.onExit,
-    required this.onHome,
+    required this.onFinish,
     this.onQuiz,
   });
 
@@ -64,12 +60,7 @@ class VocabularyCompletionScreen extends StatelessWidget {
                       easyCount: easyCount,
                     ),
                   const SizedBox(height: 28),
-                  _CompletionActions(
-                    onRestart: onRestart,
-                    onExit: onExit,
-                    onHome: onHome,
-                    onQuiz: onQuiz,
-                  ),
+                  _CompletionActions(onFinish: onFinish, onQuiz: onQuiz),
                 ],
               ),
             ),
@@ -434,30 +425,20 @@ class _StatPill extends StatelessWidget {
 }
 
 class _CompletionActions extends StatelessWidget {
-  final VoidCallback onRestart;
-  final VoidCallback onExit;
-  final VoidCallback onHome;
+  final VoidCallback onFinish;
   final VoidCallback? onQuiz;
 
-  const _CompletionActions({
-    required this.onRestart,
-    required this.onExit,
-    required this.onHome,
-    this.onQuiz,
-  });
+  const _CompletionActions({required this.onFinish, this.onQuiz});
 
   @override
   Widget build(BuildContext context) {
     final palette = context.premiumColors;
     final primaryBg = palette.accent;
     final primaryFg = palette.onAccent;
-    final secondaryBg = palette.panelSoft;
-    final secondaryText = palette.textSoft;
-    final primaryAction = onQuiz ?? onRestart;
-    final primaryLabel = onQuiz == null ? 'Practice Again' : 'Go to Quiz';
-    final primaryIcon = onQuiz == null
-        ? HugeIcons.strokeRoundedRefresh
-        : HugeIcons.strokeRoundedQuiz03;
+    final secondaryBg = palette.panelElevated;
+    final secondaryText = palette.text;
+    final secondaryBorder = palette.accent.withValues(alpha: 0.52);
+    final hasQuiz = onQuiz != null;
 
     return Container(
       constraints: const BoxConstraints(maxWidth: 320),
@@ -477,7 +458,7 @@ class _CompletionActions extends StatelessWidget {
               ],
             ),
             child: ElevatedButton(
-              onPressed: primaryAction,
+              onPressed: hasQuiz ? onQuiz : onFinish,
               style: ElevatedButton.styleFrom(
                 backgroundColor: Theme.of(context).colorScheme.transparent,
                 shadowColor: Theme.of(context).colorScheme.transparent,
@@ -490,10 +471,16 @@ class _CompletionActions extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  HugeIcon(icon: primaryIcon, color: primaryFg, size: 18),
+                  HugeIcon(
+                    icon: hasQuiz
+                        ? HugeIcons.strokeRoundedQuiz03
+                        : HugeIcons.strokeRoundedCheckmarkCircle01,
+                    color: primaryFg,
+                    size: 18,
+                  ),
                   const SizedBox(width: 8),
                   Text(
-                    primaryLabel,
+                    hasQuiz ? 'Go to Quiz' : 'Finish',
                     style: AppTheme.bodyLarge.copyWith(
                       fontWeight: FontWeight.w800,
                       fontSize: 15,
@@ -504,12 +491,12 @@ class _CompletionActions extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 12),
-          if (onQuiz != null) ...[
+          if (hasQuiz) ...[
+            const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: onRestart,
+                onPressed: onFinish,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: secondaryBg,
                   foregroundColor: secondaryText,
@@ -517,19 +504,20 @@ class _CompletionActions extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(color: secondaryBorder, width: 1.2),
                   ),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     HugeIcon(
-                      icon: HugeIcons.strokeRoundedRefresh,
-                      color: secondaryText,
+                      icon: HugeIcons.strokeRoundedCheckmarkCircle01,
+                      color: palette.accent,
                       size: 18,
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      'Practice Again',
+                      'Finish',
                       style: AppTheme.bodyMedium.copyWith(
                         color: secondaryText,
                         fontWeight: FontWeight.w800,
@@ -540,79 +528,7 @@ class _CompletionActions extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
           ],
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: onExit,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: secondaryBg,
-                    foregroundColor: secondaryText,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      HugeIcon(
-                        icon: HugeIcons.strokeRoundedArrowLeft01,
-                        color: secondaryText,
-                        size: 18,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Back',
-                        style: AppTheme.bodyMedium.copyWith(
-                          color: secondaryText,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: onHome,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: secondaryBg,
-                    foregroundColor: secondaryText,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      HugeIcon(
-                        icon: HugeIcons.strokeRoundedHome01,
-                        color: secondaryText,
-                        size: 18,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Home',
-                        style: AppTheme.bodyMedium.copyWith(
-                          color: secondaryText,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );

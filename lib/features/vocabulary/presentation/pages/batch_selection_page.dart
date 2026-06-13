@@ -159,7 +159,7 @@ class BatchSelectionPage extends ConsumerWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
-                        Icons.error_outline,
+                        Icons.error_outline_rounded,
                         size: 64,
                         color: Theme.of(context).colorScheme.error,
                       ),
@@ -462,14 +462,16 @@ class _BlockCard extends StatelessWidget {
                     child: Center(
                       child: Text(
                         '$blockNumber',
-                        style: TextStyle(
-                          fontFamily: _batchDisplayFont,
-                          fontFamilyFallback: _batchFontFallback,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0,
-                          height: 1.0,
-                        ).copyWith(color: circleTextColor),
+                        style: AppTheme.titleMedium
+                            .copyWith(
+                              fontFamily: _batchDisplayFont,
+                              fontFamilyFallback: _batchFontFallback,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0,
+                              height: 1.0,
+                            )
+                            .copyWith(color: circleTextColor),
                       ),
                     ),
                   ),
@@ -492,28 +494,32 @@ class _BlockCard extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 'Set $blockNumber',
-                style: TextStyle(
-                  fontFamily: _batchDisplayFont,
-                  fontFamilyFallback: _batchFontFallback,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0,
-                  height: 1.08,
-                ).copyWith(color: titleColor),
+                style: AppTheme.titleMedium
+                    .copyWith(
+                      fontFamily: _batchDisplayFont,
+                      fontFamilyFallback: _batchFontFallback,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0,
+                      height: 1.08,
+                    )
+                    .copyWith(color: titleColor),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 5),
               Text(
                 '$wordCount words',
-                style: TextStyle(
-                  fontFamily: _batchTextFont,
-                  fontFamilyFallback: _batchFontFallback,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0,
-                  height: 1.15,
-                ).copyWith(color: subtitleColor),
+                style: AppTheme.bodySmall
+                    .copyWith(
+                      fontFamily: _batchTextFont,
+                      fontFamilyFallback: _batchFontFallback,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0,
+                      height: 1.15,
+                    )
+                    .copyWith(color: subtitleColor),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -585,7 +591,7 @@ class _SetStatusMark extends StatelessWidget {
     }
 
     if (isLocked) {
-      return Icon(Icons.lock_rounded, color: lockedColor, size: 20);
+      return Icon(Icons.lock_outline_rounded, color: lockedColor, size: 20);
     }
 
     if (isActive) {
@@ -608,7 +614,7 @@ class _SetStatusMark extends StatelessWidget {
                 fontFamilyFallback: _batchFontFallback,
                 color: activeColor,
                 fontSize: 10,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
                 letterSpacing: 0,
                 height: 1,
               ),
@@ -648,7 +654,7 @@ class _SetPill extends StatelessWidget {
           fontFamilyFallback: _batchFontFallback,
           color: foreground,
           fontSize: 11,
-          fontWeight: FontWeight.w900,
+          fontWeight: FontWeight.w700,
           letterSpacing: 0,
           height: 1,
         ),
@@ -713,7 +719,7 @@ class _TopBannerCard extends StatelessWidget {
                     fontFamilyFallback: _batchFontFallback,
                     color: palette.textMuted,
                     fontSize: 12,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: 0,
                     height: 1,
                   ),

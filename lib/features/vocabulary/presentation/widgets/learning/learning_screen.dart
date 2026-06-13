@@ -224,6 +224,7 @@ class _LearningScreenState extends ConsumerState<LearningScreen> {
             child: _CardNavigationButton(
               label: 'Next',
               icon: Icons.chevron_right_rounded,
+              iconAfterLabel: true,
               color: blue,
               backgroundColor: blue.withValues(alpha: 0.10),
               borderColor: blue.withValues(alpha: 0.30),
@@ -266,7 +267,7 @@ class _LearningScreenState extends ConsumerState<LearningScreen> {
           color: context.premiumColors.textMuted.withValues(alpha: 0.44),
           fontSize: 11,
           fontWeight: FontWeight.w900,
-          letterSpacing: 1.1,
+          letterSpacing: 0,
           height: 1,
         ),
       ),
@@ -274,8 +275,14 @@ class _LearningScreenState extends ConsumerState<LearningScreen> {
   }
 
   Widget _buildVocabularyCard(VocabularyItemModel item, bool isBookmarked) {
+    final cs = Theme.of(context).colorScheme;
+    final isCardStudyFlow = VocabularyStudyFlow.isCards(widget.studyFlow);
+    final canGoPrevious = widget.viewingIndex > 0;
     final nextItem = (widget.viewingIndex + 1 < widget.vocabulary.length)
         ? widget.vocabulary[widget.viewingIndex + 1]
+        : null;
+    final previousItem = canGoPrevious
+        ? widget.vocabulary[widget.viewingIndex - 1]
         : null;
 
     return Padding(
@@ -283,13 +290,18 @@ class _LearningScreenState extends ConsumerState<LearningScreen> {
       child: SwipeableVocabularyCard(
         key: ValueKey('card-${widget.viewingIndex}'),
         item: item,
+        previousItem: isCardStudyFlow ? previousItem : null,
         nextItem: nextItem,
         learningMode: widget.learningMode ?? CardStyle.recallMode.code,
         flipController: widget.flipController,
         isBookmarked: isBookmarked,
         onFlipTap: widget.onFlipTap,
         onSpeak: widget.onSpeak,
-        swipeEnabled: !VocabularyStudyFlow.isCards(widget.studyFlow),
+        swipeEnabled: true,
+        canSwipeLeft: isCardStudyFlow ? canGoPrevious : true,
+        canSwipeRight: isCardStudyFlow ? widget.onNext != null : true,
+        leftSwipeColor: isCardStudyFlow ? cs.previousCardText : null,
+        rightSwipeColor: isCardStudyFlow ? cs.primary : null,
         onBookmarkToggle: () {
           final notifier = ref.read(bookmarkNotifierProvider.notifier);
           notifier.toggleBookmark(item.id.toString());
@@ -299,14 +311,22 @@ class _LearningScreenState extends ConsumerState<LearningScreen> {
             _isSwiping = false;
             _swipeProgress = 0.0;
           });
-          widget.onSwipeLeft();
+          if (isCardStudyFlow) {
+            widget.onPrevious?.call();
+          } else {
+            widget.onSwipeLeft();
+          }
         },
         onSwipeRight: () {
           setState(() {
             _isSwiping = false;
             _swipeProgress = 0.0;
           });
-          widget.onSwipeRight();
+          if (isCardStudyFlow) {
+            widget.onNext?.call();
+          } else {
+            widget.onSwipeRight();
+          }
         },
         onSwipeUpdate: (progress, isRight) {
           setState(() {
@@ -355,7 +375,7 @@ class _RecallUtilityTab extends StatelessWidget {
 
     return Material(
       color: Theme.of(context).colorScheme.transparent,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
@@ -428,10 +448,10 @@ class _RecallRatingButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Theme.of(context).colorScheme.transparent,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(12),
         splashColor: color.withValues(alpha: 0.14),
         highlightColor: color.withValues(alpha: 0.12),
         child: AnimatedContainer(
@@ -440,7 +460,7 @@ class _RecallRatingButton extends StatelessWidget {
           height: 58,
           decoration: BoxDecoration(
             color: isActive ? color.withValues(alpha: 0.16) : backgroundColor,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: isActive ? color.withValues(alpha: 0.52) : borderColor,
               width: isActive ? 1.4 : 1.0,
@@ -455,8 +475,8 @@ class _RecallRatingButton extends StatelessWidget {
                 label,
                 style: AppTheme.titleMedium.copyWith(
                   color: color,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w400,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: 0,
                   height: 1,
                 ),
@@ -472,6 +492,7 @@ class _RecallRatingButton extends StatelessWidget {
 class _CardNavigationButton extends StatelessWidget {
   final String label;
   final IconData icon;
+  final bool iconAfterLabel;
   final Color color;
   final Color backgroundColor;
   final Color borderColor;
@@ -480,6 +501,7 @@ class _CardNavigationButton extends StatelessWidget {
   const _CardNavigationButton({
     required this.label,
     required this.icon,
+    this.iconAfterLabel = false,
     required this.color,
     required this.backgroundColor,
     required this.borderColor,
@@ -499,10 +521,10 @@ class _CardNavigationButton extends StatelessWidget {
 
     return Material(
       color: Theme.of(context).colorScheme.transparent,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(12),
         splashColor: effectiveColor.withValues(alpha: 0.12),
         highlightColor: effectiveColor.withValues(alpha: 0.08),
         child: AnimatedContainer(
@@ -511,24 +533,32 @@ class _CardNavigationButton extends StatelessWidget {
           height: 58,
           decoration: BoxDecoration(
             color: effectiveBackground,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: effectiveBorder, width: 1),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: effectiveColor, size: 22),
-              const SizedBox(width: 10),
+              if (iconAfterLabel) const SizedBox(width: 32),
+              if (!iconAfterLabel) ...[
+                Icon(icon, color: effectiveColor, size: 22),
+                const SizedBox(width: 10),
+              ],
               Text(
                 label,
                 style: AppTheme.titleMedium.copyWith(
                   color: effectiveColor,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w400,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: 0,
                   height: 1,
                 ),
               ),
+              if (iconAfterLabel) ...[
+                const SizedBox(width: 10),
+                Icon(icon, color: effectiveColor, size: 22),
+              ],
+              if (!iconAfterLabel) const SizedBox(width: 32),
             ],
           ),
         ),

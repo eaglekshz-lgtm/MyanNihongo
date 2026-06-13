@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../../core/providers/meaning_language_provider.dart';
 import '../../../../../core/theme/app_theme.dart';
@@ -18,10 +21,22 @@ Future<void> showExampleSentencesBottomSheet({
     useSafeArea: true,
     backgroundColor: Theme.of(context).colorScheme.transparent,
     builder: (context) {
+      final mediaQuery = MediaQuery.of(context);
+      final availableHeight =
+          mediaQuery.size.height -
+          mediaQuery.padding.top -
+          mediaQuery.padding.bottom;
+      final sheetSize = _exampleSheetSizeFor(
+        context: context,
+        item: item,
+        meaningLanguage: meaningLanguage,
+        availableHeight: availableHeight,
+      );
+
       return DraggableScrollableSheet(
-        initialChildSize: 0.82,
-        minChildSize: 0.48,
-        maxChildSize: 0.94,
+        initialChildSize: sheetSize,
+        minChildSize: sheetSize,
+        maxChildSize: sheetSize,
         expand: false,
         builder: (context, scrollController) {
           return ExampleSentencesBottomSheet(
@@ -34,6 +49,111 @@ Future<void> showExampleSentencesBottomSheet({
       );
     },
   );
+}
+
+double _exampleSheetSizeFor({
+  required BuildContext context,
+  required VocabularyItemModel item,
+  required MeaningLanguage meaningLanguage,
+  required double availableHeight,
+}) {
+  final cappedCount = item.exampleSentences.length.clamp(1, 2);
+  if (cappedCount == 1) return 0.40;
+
+  final mediaQuery = MediaQuery.of(context);
+  final textScaler = MediaQuery.textScalerOf(context);
+  final sheetWidth = mediaQuery.size.width;
+  final bodyTextWidth = math.max(180.0, sheetWidth - 97.0);
+  const sheetHeaderHeight = 89.0;
+  const listChromeHeight = 66.0;
+  const sheetBreathingRoom = 10.0;
+
+  final measuredCardsHeight = item.exampleSentences
+      .take(cappedCount)
+      .fold<double>(0, (height, sentence) {
+        final translation = meaningLanguage == MeaningLanguage.burmese
+            ? sentence.burmese
+            : sentence.english;
+        return height +
+            _measureExampleCardHeight(
+              japanese: sentence.japanese,
+              translation: translation,
+              meaningLanguage: meaningLanguage,
+              textWidth: bodyTextWidth,
+              textScaler: textScaler,
+            );
+      });
+
+  final targetHeight =
+      sheetHeaderHeight +
+      listChromeHeight +
+      measuredCardsHeight +
+      sheetBreathingRoom;
+
+  return (targetHeight / availableHeight).clamp(0.54, 0.94);
+}
+
+double _measureExampleCardHeight({
+  required String japanese,
+  required String translation,
+  required MeaningLanguage meaningLanguage,
+  required double textWidth,
+  required TextScaler textScaler,
+}) {
+  final japaneseHeight = _measureTextHeight(
+    japanese,
+    AppTheme.japaneseText.copyWith(
+      fontSize: 21,
+      fontWeight: FontWeight.w700,
+      height: 1.55,
+    ),
+    textWidth,
+    textScaler,
+  );
+  final translationHeight = _measureTextHeight(
+    translation,
+    (meaningLanguage == MeaningLanguage.burmese
+            ? AppTheme.burmeseText
+            : AppTheme.titleMedium)
+        .copyWith(
+          fontSize: 16,
+          fontStyle: meaningLanguage == MeaningLanguage.english
+              ? FontStyle.italic
+              : FontStyle.normal,
+          fontWeight: FontWeight.w500,
+          height: 1.42,
+        ),
+    textWidth,
+    textScaler,
+  );
+  const cardMarginTop = 12.0;
+  const cardVerticalPadding = 38.0;
+  const headerHeight = 38.0;
+  const headerToBodyGap = 28.0;
+  const sentenceToTranslationGap = 18.0;
+
+  return cardMarginTop +
+      cardVerticalPadding +
+      headerHeight +
+      headerToBodyGap +
+      japaneseHeight +
+      sentenceToTranslationGap +
+      translationHeight;
+}
+
+double _measureTextHeight(
+  String text,
+  TextStyle style,
+  double width,
+  TextScaler textScaler,
+) {
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: textScaler,
+  )..layout(maxWidth: width);
+
+  return painter.height;
 }
 
 class ExampleSentencesBottomSheet extends StatelessWidget {
@@ -55,61 +175,59 @@ class ExampleSentencesBottomSheet extends StatelessWidget {
     final palette = context.premiumColors;
     final dividerColor = palette.border.withValues(alpha: 0.82);
     final mutedText = palette.textMuted;
-    final meaning = meaningLanguage == MeaningLanguage.burmese
-        ? item.translations.burmese
-        : item.translations.english;
 
     return Container(
       decoration: BoxDecoration(
         color: palette.panel,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+        border: Border(top: BorderSide(color: dividerColor, width: 0.8)),
       ),
       child: Column(
         children: [
-          const SizedBox(height: 22),
+          const SizedBox(height: 14),
           Container(
-            width: 64,
-            height: 5,
+            width: 46,
+            height: 4,
             decoration: BoxDecoration(
               color: dividerColor,
               borderRadius: BorderRadius.circular(10),
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 18, 20, 16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          'Example sentences',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.titleLarge.copyWith(
+                            color: palette.text,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            height: 1.1,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                _CloseButton(onTap: () => Navigator.of(context).pop()),
+              ],
+            ),
+          ),
+          Divider(height: 1, color: dividerColor),
           Expanded(
             child: ListView(
               controller: scrollController,
               physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.only(top: 28),
+              padding: const EdgeInsets.fromLTRB(0, 10, 0, 28),
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 40),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Example sentences',
-                          style: AppTheme.titleLarge.copyWith(
-                            color: palette.text,
-                            fontSize: 22,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      _CloseButton(onTap: () => Navigator.of(context).pop()),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 28),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 40),
-                  child: _WordSummary(
-                    item: item,
-                    meaning: meaning,
-                    mutedText: mutedText,
-                  ),
-                ),
-                const SizedBox(height: 34),
-                Divider(height: 1, color: dividerColor),
                 if (item.exampleSentences.isEmpty)
                   _EmptyExamples(mutedText: mutedText)
                 else
@@ -128,60 +246,6 @@ class ExampleSentencesBottomSheet extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _WordSummary extends StatelessWidget {
-  final VocabularyItemModel item;
-  final String meaning;
-  final Color mutedText;
-
-  const _WordSummary({
-    required this.item,
-    required this.meaning,
-    required this.mutedText,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.premiumColors;
-    final meaningStyle =
-        (meaning.contains(RegExp(r'[\u1000-\u109F]'))
-                ? AppTheme.burmeseText
-                : AppTheme.titleMedium)
-            .copyWith(
-              color: mutedText,
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-              height: 1.45,
-            );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          item.word,
-          style: AppTheme.japaneseMinchoText.copyWith(
-            color: palette.text,
-            fontSize: 34,
-            fontWeight: FontWeight.w900,
-            height: 1.12,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          item.reading,
-          style: AppTheme.japaneseText.copyWith(
-            color: palette.accent,
-            fontSize: 15,
-            fontWeight: FontWeight.w800,
-            height: 1.2,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(meaning, style: meaningStyle),
-      ],
     );
   }
 }
@@ -206,7 +270,6 @@ class _ExampleBlock extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final palette = context.premiumColors;
     final accentColor = palette.accent;
-    final exampleTitleColor = palette.accent;
     final mutedText = palette.textSoft;
     final quietText = palette.textMuted.withValues(alpha: 0.54);
     final dividerColor = palette.border.withValues(alpha: 0.82);
@@ -215,14 +278,27 @@ class _ExampleBlock extends StatelessWidget {
         : sentence.english;
 
     return Container(
-      margin: const EdgeInsets.fromLTRB(24, 18, 24, 0),
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+      margin: const EdgeInsets.fromLTRB(18, 12, 18, 0),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
       decoration: BoxDecoration(
         color: cs.brightness == Brightness.dark
             ? palette.panelElevated.withValues(alpha: 0.92)
-            : palette.panel,
-        borderRadius: BorderRadius.circular(24),
+            : Color.alphaBlend(
+                accentColor.withValues(alpha: 0.025),
+                palette.panel,
+              ),
+        borderRadius: BorderRadius.circular(28),
         border: Border.all(color: dividerColor, width: 0.7),
+        boxShadow: [
+          BoxShadow(
+            color: cs.shadow.withValues(
+              alpha: cs.brightness == Brightness.dark ? 0.12 : 0.05,
+            ),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+            spreadRadius: -14,
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -232,16 +308,29 @@ class _ExampleBlock extends StatelessWidget {
               Expanded(
                 child: Text(
                   'EXAMPLE ${index + 1}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: AppTheme.bodySmall.copyWith(
-                    color: exampleTitleColor,
+                    color: accentColor,
                     fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 2.2,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 2.0,
                     height: 1,
                   ),
                 ),
               ),
-              _ExampleListenButton(
+              const SizedBox(width: 12),
+              _ExampleActionButton(
+                icon: Icons.copy_rounded,
+                tooltip: 'Copy',
+                onPressed: () => _copyExampleSentence(context, translation),
+                enabledColor: accentColor,
+                disabledColor: quietText,
+              ),
+              const SizedBox(width: 8),
+              _ExampleActionButton(
+                icon: Icons.volume_up_rounded,
+                tooltip: 'Listen',
                 onPressed: onSpeak == null
                     ? null
                     : () => onSpeak!(sentence.japanese),
@@ -250,7 +339,7 @@ class _ExampleBlock extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 28),
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -259,10 +348,10 @@ class _ExampleBlock extends StatelessWidget {
                   width: 3,
                   decoration: BoxDecoration(
                     color: accentColor,
-                    borderRadius: BorderRadius.circular(99),
+                    borderRadius: BorderRadius.circular(999),
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 18),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -290,7 +379,7 @@ class _ExampleBlock extends StatelessWidget {
                                       ? FontStyle.italic
                                       : FontStyle.normal,
                                   fontWeight: FontWeight.w500,
-                                  height: 1.35,
+                                  height: 1.42,
                                 ),
                       ),
                     ],
@@ -303,14 +392,41 @@ class _ExampleBlock extends StatelessWidget {
       ),
     );
   }
+
+  Future<void> _copyExampleSentence(
+    BuildContext context,
+    String translation,
+  ) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    await Clipboard.setData(
+      ClipboardData(text: '${sentence.japanese}\n$translation'),
+    );
+
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            'Example copied',
+            style: AppTheme.bodyMedium.copyWith(fontWeight: FontWeight.w700),
+          ),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(milliseconds: 1200),
+        ),
+      );
+  }
 }
 
-class _ExampleListenButton extends StatelessWidget {
+class _ExampleActionButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
   final VoidCallback? onPressed;
   final Color enabledColor;
   final Color disabledColor;
 
-  const _ExampleListenButton({
+  const _ExampleActionButton({
+    required this.icon,
+    required this.tooltip,
     required this.onPressed,
     required this.enabledColor,
     required this.disabledColor,
@@ -322,32 +438,27 @@ class _ExampleListenButton extends StatelessWidget {
     final foreground = enabled ? enabledColor : disabledColor;
     final cs = Theme.of(context).colorScheme;
 
-    return TextButton.icon(
-      onPressed: onPressed,
-      icon: Icon(Icons.volume_up_rounded, size: 18, color: foreground),
-      label: Text(
-        'Listen',
-        style: AppTheme.bodySmall.copyWith(
-          color: foreground,
-          fontSize: 13,
-          fontWeight: FontWeight.w900,
-          height: 1,
-        ),
-      ),
-      style: TextButton.styleFrom(
-        minimumSize: const Size(0, 34),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        foregroundColor: foreground,
-        disabledForegroundColor: disabledColor,
-        backgroundColor: cs.brightness == Brightness.dark
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: cs.brightness == Brightness.dark
             ? enabledColor.withValues(alpha: enabled ? 0.10 : 0.04)
-            : cs.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(
-            color: enabledColor.withValues(alpha: enabled ? 0.22 : 0.10),
-            width: 0.8,
+            : enabledColor.withValues(alpha: enabled ? 0.08 : 0.04),
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            width: 42,
+            height: 38,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: enabledColor.withValues(alpha: enabled ? 0.22 : 0.10),
+                width: 0.8,
+              ),
+            ),
+            child: Icon(icon, size: 19, color: foreground),
           ),
         ),
       ),
@@ -389,9 +500,9 @@ class _HighlightedJapaneseText extends StatelessWidget {
       text: TextSpan(
         style: AppTheme.japaneseText.copyWith(
           color: foregroundColor,
-          fontSize: 22,
-          fontWeight: FontWeight.w600,
-          height: 1.7,
+          fontSize: 21,
+          fontWeight: FontWeight.w700,
+          height: 1.55,
         ),
         children: segments.map((segment) {
           return TextSpan(
