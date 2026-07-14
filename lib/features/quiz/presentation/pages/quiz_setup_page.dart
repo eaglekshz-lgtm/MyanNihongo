@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/enums/app_enums.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/routes/route_names.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/premium_surface.dart';
+import '../../../../core/widgets/responsive_content_rail.dart';
 import '../../data/providers/quiz_setup_provider.dart';
-import '../../data/providers/vocabulary_quiz_controller.dart';
 import '../../domain/models/vocabulary_quiz_args.dart';
 import '../widgets/jlpt_level_selector.dart';
 import '../widgets/no_vocabulary_warning.dart';
@@ -14,7 +15,7 @@ import '../widgets/question_count_selector.dart';
 import '../widgets/start_quiz_button.dart';
 
 Color _quizAccentFor(BuildContext context) {
-  return Theme.of(context).colorScheme.primary;
+  return context.premiumColors.accent;
 }
 
 Color _quizSelectedSurfaceFor(BuildContext context) {
@@ -24,21 +25,25 @@ Color _quizSelectedSurfaceFor(BuildContext context) {
       ? 0.18
       : 0.08;
   return Color.alphaBlend(
-    colorScheme.primary.withValues(alpha: selectedTintAlpha),
+    palette.accent.withValues(alpha: selectedTintAlpha),
     palette.panelElevated,
   );
 }
 
 Color _quizSelectedBorderFor(BuildContext context) {
   final colorScheme = Theme.of(context).colorScheme;
+  final accent = context.premiumColors.accent;
   return colorScheme.brightness == Brightness.dark
-      ? colorScheme.primary.withValues(alpha: 0.36)
-      : colorScheme.primary.withValues(alpha: 0.24);
+      ? accent.withValues(alpha: 0.36)
+      : accent.withValues(alpha: 0.24);
 }
 
 Color _quizSelectedTextFor(BuildContext context) {
-  final colorScheme = Theme.of(context).colorScheme;
-  return colorScheme.primary;
+  return context.premiumColors.accent;
+}
+
+String _quizTypeGlyph(QuizType quizType) {
+  return quizType == QuizType.kanjiToHiragana ? '漢' : 'あ';
 }
 
 class QuizSetupPage extends ConsumerWidget {
@@ -60,24 +65,10 @@ class QuizSetupPage extends ConsumerWidget {
         : maxQuestions == 0
         ? setupState.numberOfQuestions
         : setupState.numberOfQuestions.clamp(1, maxQuestions);
-    final quizConfig = maxQuestions != null && maxQuestions > 0
-        ? VocabularyQuizConfig(
-            level: setupState.selectedLevel?.code ?? 'all',
-            numberOfQuestions: effectiveQuestionCount,
-            showBurmeseMeaning: setupState.showBurmeseMeaning,
-            quizType: setupState.quizType.code,
-          )
-        : null;
-    final quizSessionAsync = quizConfig == null
-        ? null
-        : ref.watch(vocabularyQuizControllerProvider(quizConfig));
-    final isQuizPreparing =
-        quizSessionAsync != null &&
-        !quizSessionAsync.hasValue &&
-        !quizSessionAsync.hasError;
-    final hasQuizError = quizSessionAsync?.hasError ?? false;
-    final isQuizReady =
-        quizSessionAsync?.valueOrNull?.questions.isNotEmpty ?? false;
+    final canStartQuiz =
+        maxQuestions != null && maxQuestions > 0 && effectiveQuestionCount > 0;
+    final surfacePalette = homePremiumPaletteOf(context);
+    final l10n = context.l10n;
 
     if (maxQuestions != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -95,9 +86,10 @@ class QuizSetupPage extends ConsumerWidget {
         ),
       ),
       child: Scaffold(
-        backgroundColor: context.premiumColors.ink,
-        appBar: AppBar(title: const Text('Quiz setup')),
+        backgroundColor: surfacePalette.ink,
+        appBar: AppBar(title: Text(l10n.takeQuiz)),
         body: PremiumAtmosphere(
+          palette: surfacePalette,
           child: SafeArea(
             child: Column(
               children: [
@@ -105,109 +97,96 @@ class QuizSetupPage extends ConsumerWidget {
                   child: SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 400),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _QuizSummaryCard(
-                              selectedLevel:
-                                  setupState.selectedLevel?.code ?? 'All',
-                              questionCount: effectiveQuestionCount,
-                              availableWords: maxQuestions,
-                              isLoading: isCountLoading,
-                              quizType: setupState.quizType,
-                            ),
-                            const SizedBox(height: 18),
-                            const PremiumSectionLabel('Choose Level'),
-                            const SizedBox(height: 10),
-                            JlptLevelSelector(
-                              selectedLevel: setupState.selectedLevel,
-                              onSelected: (level) {
-                                if (level == setupState.selectedLevel) {
-                                  return;
-                                }
+                    child: ResponsiveContentRail(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _QuizSummaryCard(
+                            selectedLevel:
+                                setupState.selectedLevel?.code ?? l10n.all,
+                            questionCount: effectiveQuestionCount,
+                            availableWords: maxQuestions,
+                            isLoading: isCountLoading,
+                            quizType: setupState.quizType,
+                          ),
+                          const SizedBox(height: 18),
+                          PremiumSectionLabel(l10n.chooseLevel),
+                          const SizedBox(height: 10),
+                          JlptLevelSelector(
+                            selectedLevel: setupState.selectedLevel,
+                            onSelected: (level) {
+                              if (level == setupState.selectedLevel) {
+                                return;
+                              }
 
-                                final notifier = ref.read(
-                                  quizSetupProvider.notifier,
-                                );
-                                notifier.setLevel(level);
-                                notifier.resetQuestionCountToDefault();
-                              },
-                            ),
-                            const SizedBox(height: 18),
-                            const PremiumSectionLabel('Quiz Type'),
-                            const SizedBox(height: 10),
-                            _QuizTypeSelector(
-                              selectedQuizType: setupState.quizType,
-                              onChanged: (value) {
+                              final notifier = ref.read(
+                                quizSetupProvider.notifier,
+                              );
+                              notifier.setLevel(level);
+                              notifier.resetQuestionCountToDefault();
+                            },
+                          ),
+                          const SizedBox(height: 18),
+                          PremiumSectionLabel(l10n.testType),
+                          const SizedBox(height: 10),
+                          _QuizTypeSelector(
+                            selectedQuizType: setupState.quizType,
+                            onChanged: (value) {
+                              ref
+                                  .read(quizSetupProvider.notifier)
+                                  .setQuizType(value);
+                            },
+                          ),
+                          const SizedBox(height: 18),
+                          if (isCountLoading)
+                            _QuizCountStatusCard(
+                              icon: Icons.hourglass_top_rounded,
+                              title: l10n.checkingVocabulary,
+                              message: l10n.testWordsLoading,
+                              tone: _QuizStatusTone.info,
+                            )
+                          else if (hasCountError)
+                            _QuizCountStatusCard(
+                              icon: Icons.error_outline_rounded,
+                              title: l10n.couldNotLoadTestWords,
+                              message: l10n.tryAnotherLevel,
+                              tone: _QuizStatusTone.error,
+                            )
+                          else if (maxQuestions == 0)
+                            NoVocabularyWarning(
+                              selectedLevel: setupState.selectedLevel,
+                            )
+                          else
+                            QuestionCountSelector(
+                              initialValue: effectiveQuestionCount,
+                              maxQuestions: maxQuestions!,
+                              onValueChanged: (value) {
                                 ref
                                     .read(quizSetupProvider.notifier)
-                                    .setQuizType(value);
+                                    .setNumberOfQuestions(value);
                               },
                             ),
-                            const SizedBox(height: 18),
-                            if (isCountLoading)
-                              const _QuizCountStatusCard(
-                                icon: Icons.hourglass_top_rounded,
-                                title: 'Checking vocabulary',
-                                message:
-                                    'Quiz words are loading in the background.',
-                                tone: _QuizStatusTone.info,
-                              )
-                            else if (hasCountError)
-                              const _QuizCountStatusCard(
-                                icon: Icons.error_outline_rounded,
-                                title: 'Could not load quiz words',
-                                message:
-                                    'Try another level or come back in a moment.',
-                                tone: _QuizStatusTone.error,
-                              )
-                            else if (hasQuizError)
-                              const _QuizCountStatusCard(
-                                icon: Icons.error_outline_rounded,
-                                title: 'Could not prepare quiz',
-                                message:
-                                    'Try another level or come back in a moment.',
-                                tone: _QuizStatusTone.error,
-                              )
-                            else if (maxQuestions == 0)
-                              NoVocabularyWarning(
-                                selectedLevel: setupState.selectedLevel,
-                              )
-                            else
-                              QuestionCountSelector(
-                                initialValue: effectiveQuestionCount,
-                                maxQuestions: maxQuestions!,
-                                onValueChanged: (value) {
-                                  ref
-                                      .read(quizSetupProvider.notifier)
-                                      .setNumberOfQuestions(value);
-                                },
-                              ),
-                            const SizedBox(height: 10),
-                          ],
-                        ),
+                          const SizedBox(height: 10),
+                        ],
                       ),
                     ),
                   ),
                 ),
                 StartQuizButton(
-                  isEnabled: isQuizReady && effectiveQuestionCount > 0,
-                  isLoading: isCountLoading || isQuizPreparing,
+                  isEnabled: canStartQuiz,
+                  isLoading: isCountLoading,
                   onPressed: () {
-                    if (quizConfig == null) return;
+                    if (!canStartQuiz) return;
 
                     Navigator.pushNamed(
                       context,
                       RouteNames.vocabularyQuiz,
                       arguments: VocabularyQuizArgs(
-                        level: quizConfig.level,
+                        level: setupState.selectedLevel?.code ?? 'all',
                         wordType: null,
-                        numberOfQuestions: quizConfig.numberOfQuestions,
-                        showBurmeseMeaning: quizConfig.showBurmeseMeaning,
-                        quizType: quizConfig.quizType,
+                        numberOfQuestions: effectiveQuestionCount,
+                        showBurmeseMeaning: setupState.showBurmeseMeaning,
+                        quizType: setupState.quizType.code,
                       ),
                     );
                   },
@@ -239,27 +218,26 @@ class _QuizSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final resolvedAvailableWords = availableWords ?? 0;
-    final progressValue = resolvedAvailableWords == 0
-        ? 0.0
-        : (questionCount / resolvedAvailableWords).clamp(0.0, 1.0);
     final availableLabel = isLoading
         ? '...'
         : resolvedAvailableWords.toString();
-    final coverageLabel = isLoading
-        ? '...'
-        : resolvedAvailableWords == 0
-        ? '0%'
-        : '${(progressValue * 100).round()}%';
     final palette = context.premiumColors;
     final colorScheme = Theme.of(context).colorScheme;
     final summaryBorder = palette.border.withValues(alpha: 0.82);
+    final levelTextColor = colorScheme.brightness == Brightness.dark
+        ? palette.text.withValues(alpha: 0.92)
+        : palette.textSoft;
+    final levelSubtitleColor = colorScheme.brightness == Brightness.dark
+        ? palette.textSoft.withValues(alpha: 0.86)
+        : palette.textMuted;
+    final l10n = context.l10n;
 
     return PremiumPanel(
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       radius: 18,
       color: palette.panel,
       borderColor: colorScheme.brightness == Brightness.dark
-          ? colorScheme.primary.withValues(alpha: 0.24)
+          ? palette.accent.withValues(alpha: 0.24)
           : palette.border,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -276,7 +254,7 @@ class _QuizSummaryCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                'VOCABULARY QUIZ',
+                l10n.vocabularyQuizUpper,
                 style: AppTextStyles.eyebrow.copyWith(
                   color: palette.textMuted,
                   fontSize: 10,
@@ -293,7 +271,7 @@ class _QuizSummaryCard extends StatelessWidget {
               Text(
                 selectedLevel,
                 style: AppTextStyles.headingLarge.copyWith(
-                  color: palette.text,
+                  color: levelTextColor,
                   fontSize: 29,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0,
@@ -303,11 +281,11 @@ class _QuizSummaryCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  quizType.displayName,
+                  l10n.quizTypeDisplayName(quizType),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.titleMedium.copyWith(
-                    color: palette.textSoft,
+                    color: levelSubtitleColor,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0,
@@ -325,63 +303,17 @@ class _QuizSummaryCard extends StatelessWidget {
             decoration: BoxDecoration(
               color: colorScheme.brightness == Brightness.dark
                   ? palette.panelElevated.withValues(alpha: 0.70)
-                  : colorScheme.surfaceContainerHighest,
+                  : colorScheme.surfaceContainerHigh,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: summaryBorder, width: 1),
             ),
             child: Row(
               children: [
-                _QuizMetric(value: '$questionCount', label: 'Questions'),
+                _QuizMetric(value: '$questionCount', label: l10n.questions),
                 _MetricDivider(color: summaryBorder),
-                _QuizMetric(value: availableLabel, label: 'Available'),
-                _MetricDivider(color: summaryBorder),
-                _QuizMetric(value: coverageLabel, label: 'Coverage'),
+                _QuizMetric(value: availableLabel, label: l10n.available),
               ],
             ),
-          ),
-          const SizedBox(height: 22),
-          Row(
-            children: [
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0, end: progressValue),
-                    duration: const Duration(milliseconds: 520),
-                    curve: Curves.easeOutCubic,
-                    builder: (context, value, child) {
-                      return LinearProgressIndicator(
-                        value: value,
-                        minHeight: 5,
-                        color: colorScheme.primary,
-                        backgroundColor: palette.border.withValues(alpha: 0.72),
-                      );
-                    },
-                  ),
-                ),
-              ),
-              const SizedBox(width: 14),
-              SizedBox(
-                width: 118,
-                child: Text(
-                  isLoading
-                      ? 'Loading words'
-                      : resolvedAvailableWords == 0
-                      ? 'No words yet'
-                      : '$questionCount of $resolvedAvailableWords words',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.right,
-                  style: AppTextStyles.titleMedium.copyWith(
-                    color: palette.textMuted,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0,
-                    height: 1,
-                  ),
-                ),
-              ),
-            ],
           ),
         ],
       ),
@@ -396,9 +328,6 @@ class _QuizModePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final icon = quizType == QuizType.kanjiToHiragana
-        ? Icons.text_fields_rounded
-        : Icons.translate_rounded;
     final palette = context.premiumColors;
     final accent = _quizAccentFor(context);
 
@@ -413,11 +342,11 @@ class _QuizModePill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: accent, size: 15),
+          _QuizTypeGlyphIcon(quizType: quizType, color: accent, size: 15),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
-              'Mode',
+              context.l10n.mode,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTextStyles.bodySmall.copyWith(
@@ -508,12 +437,14 @@ class _QuizCountStatusCard extends StatelessWidget {
     final palette = context.premiumColors;
     final colorScheme = Theme.of(context).colorScheme;
     final statusColor = switch (tone) {
-      _QuizStatusTone.info => colorScheme.info,
+      _QuizStatusTone.info => palette.accent,
       _QuizStatusTone.success => colorScheme.success,
       _QuizStatusTone.error => colorScheme.error,
     };
     final statusBackground = switch (tone) {
-      _QuizStatusTone.info => colorScheme.primaryContainer,
+      _QuizStatusTone.info => palette.accent.withValues(
+        alpha: colorScheme.brightness == Brightness.dark ? 0.14 : 0.10,
+      ),
       _QuizStatusTone.success => colorScheme.successMuted,
       _QuizStatusTone.error => colorScheme.errorMuted,
     };
@@ -627,7 +558,7 @@ class _QuizTypeSelector extends StatelessWidget {
                           BoxShadow(
                             color: colorScheme.brightness == Brightness.dark
                                 ? colorScheme.shadow.withValues(alpha: 0.12)
-                                : colorScheme.primary.withValues(alpha: 0.08),
+                                : palette.accent.withValues(alpha: 0.08),
                             blurRadius: 10,
                             offset: const Offset(0, 4),
                           ),
@@ -638,9 +569,6 @@ class _QuizTypeSelector extends StatelessWidget {
                   Row(
                     children: QuizType.values.map((type) {
                       final isSelected = type == selectedQuizType;
-                      final icon = type == QuizType.kanjiToHiragana
-                          ? Icons.text_fields_rounded
-                          : Icons.translate_rounded;
 
                       return Expanded(
                         child: Material(
@@ -656,8 +584,8 @@ class _QuizTypeSelector extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(
-                                    icon,
+                                  _QuizTypeGlyphIcon(
+                                    quizType: type,
                                     color: isSelected
                                         ? selectedText
                                         : palette.textMuted,
@@ -665,9 +593,7 @@ class _QuizTypeSelector extends StatelessWidget {
                                   ),
                                   const SizedBox(width: 7),
                                   Text(
-                                    type == QuizType.kanjiToHiragana
-                                        ? 'Kanji'
-                                        : 'Hiragana',
+                                    context.l10n.quizTypeShortLabel(type),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: AppTheme.titleMedium.copyWith(
@@ -706,9 +632,6 @@ class _QuizTypeDescriptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final icon = quizType == QuizType.kanjiToHiragana
-        ? Icons.text_fields_rounded
-        : Icons.translate_rounded;
     final palette = context.premiumColors;
     final accent = _quizAccentFor(context);
 
@@ -735,7 +658,11 @@ class _QuizTypeDescriptionCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(13),
               border: Border.all(color: accent.withValues(alpha: 0.18)),
             ),
-            child: Icon(icon, color: accent, size: 22),
+            child: _QuizTypeGlyphIcon(
+              quizType: quizType,
+              color: accent,
+              size: 22,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -743,7 +670,7 @@ class _QuizTypeDescriptionCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  quizType.displayName,
+                  context.l10n.quizTypeDisplayName(quizType),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.titleMedium.copyWith(
@@ -757,7 +684,7 @@ class _QuizTypeDescriptionCard extends StatelessWidget {
                 SizedBox(
                   height: 33,
                   child: Text(
-                    quizType.description,
+                    context.l10n.quizTypeDescription(quizType),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: AppTheme.bodySmall.copyWith(
@@ -773,6 +700,38 @@ class _QuizTypeDescriptionCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _QuizTypeGlyphIcon extends StatelessWidget {
+  const _QuizTypeGlyphIcon({
+    required this.quizType,
+    required this.color,
+    required this.size,
+  });
+
+  final QuizType quizType;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.square(
+      dimension: size,
+      child: Center(
+        child: Text(
+          _quizTypeGlyph(quizType),
+          textAlign: TextAlign.center,
+          style: AppTheme.japaneseText.copyWith(
+            color: color,
+            fontSize: size,
+            fontWeight: FontWeight.w800,
+            height: 1,
+            letterSpacing: 0,
+          ),
+        ),
       ),
     );
   }

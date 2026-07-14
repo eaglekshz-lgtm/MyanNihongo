@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_constants.dart';
-import 'srs_progress_provider.dart';
 import 'vocabulary_provider.dart';
 
 class DailyLearningStats {
@@ -10,14 +9,12 @@ class DailyLearningStats {
     required this.studiedToday,
     required this.trackedWords,
     required this.masteredWords,
-    required this.dueReviewCount,
   });
 
   final int dailyGoalWords;
   final int studiedToday;
   final int trackedWords;
   final int masteredWords;
-  final int dueReviewCount;
 
   int get remainingWords {
     final remaining = dailyGoalWords - studiedToday;
@@ -35,11 +32,9 @@ class DailyLearningStats {
 final dailyLearningStatsProvider =
     FutureProvider.autoDispose<DailyLearningStats>((ref) async {
       ref.watch(userProgressWatchProvider);
-      ref.watch(srsProgressWatchProvider);
 
       final prefs = ref.read(appPreferencesBoxProvider);
       final userProgressBox = ref.read(userProgressBoxProvider);
-      final srsProgressBox = ref.read(srsProgressBoxProvider);
       final now = DateTime.now();
 
       final dailyGoal = _readDailyGoalWords(
@@ -59,26 +54,11 @@ final dailyLearningStatsProvider =
         }
       }
 
-      for (final progress in srsProgressBox.values) {
-        trackedIds.add(progress.vocabularyId);
-        if (progress.srsLevel >= 5) {
-          masteredIds.add(progress.vocabularyId);
-        }
-        if (_isSameDay(progress.lastReviewedAt, now)) {
-          studiedTodayIds.add(progress.vocabularyId);
-        }
-      }
-
-      final dueReviewCount = srsProgressBox.values
-          .where((progress) => progress.isDue(now))
-          .length;
-
       return DailyLearningStats(
         dailyGoalWords: dailyGoal,
         studiedToday: studiedTodayIds.length,
         trackedWords: trackedIds.length,
         masteredWords: masteredIds.length,
-        dueReviewCount: dueReviewCount,
       );
     });
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:audioplayers/audioplayers.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/routes/route_names.dart';
@@ -43,8 +44,8 @@ class _VocabularyQuizPageState extends ConsumerState<VocabularyQuizPage> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_config == null) {
-      final args =
-          ModalRoute.of(context)!.settings.arguments as VocabularyQuizArgs?;
+      final routeArgs = ModalRoute.of(context)?.settings.arguments;
+      final args = routeArgs is VocabularyQuizArgs ? routeArgs : null;
       final config = VocabularyQuizConfig.fromArgs(args);
       _config = config;
     }
@@ -83,7 +84,8 @@ class _VocabularyQuizPageState extends ConsumerState<VocabularyQuizPage> {
             child: quizAsync.when(
               data: (quizState) => _buildQuizContent(config, quizState),
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, _) => Center(child: Text('Error: $error')),
+              error: (error, _) =>
+                  Center(child: Text(context.l10n.errorLabel(error))),
             ),
           ),
         ),
@@ -96,9 +98,7 @@ class _VocabularyQuizPageState extends ConsumerState<VocabularyQuizPage> {
     VocabularyQuizState quizState,
   ) {
     if (quizState.questions.isEmpty) {
-      return const Center(
-        child: Text('No quiz items available for this level'),
-      );
+      return Center(child: Text(context.l10n.noVocabularyItemsAvailable));
     }
 
     final currentQuestion = quizState.currentQuestion;
@@ -136,7 +136,10 @@ class _VocabularyQuizPageState extends ConsumerState<VocabularyQuizPage> {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        'Question ${quizState.currentQuestionIndex + 1} of ${quizState.totalQuestions}',
+                        context.l10n.questionProgress(
+                          quizState.currentQuestionIndex + 1,
+                          quizState.totalQuestions,
+                        ),
                         style: AppTextStyles.bodySmall.copyWith(
                           color: context.premiumColors.textMuted,
                           fontWeight: FontWeight.w600,
@@ -246,6 +249,15 @@ class _VocabularyQuizPageState extends ConsumerState<VocabularyQuizPage> {
         totalQuestions: quizState.totalQuestions,
         correctAnswers: quizState.correctAnswers,
         level: quizState.level,
+        retryArgs: VocabularyQuizArgs(
+          level: config.level,
+          wordType: null,
+          numberOfQuestions: config.numberOfQuestions,
+          showBurmeseMeaning: config.showBurmeseMeaning,
+          quizType: config.quizType,
+          startIndex: config.startIndex,
+          batchSize: config.batchSize,
+        ),
       ),
     );
   }
@@ -270,7 +282,7 @@ class _QuizTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PremiumAppBar(title: 'Kanji Quiz', onBack: onBack);
+    return PremiumAppBar(title: context.l10n.readingTest, onBack: onBack);
   }
 }
 
@@ -291,7 +303,6 @@ class _QuizProgressBar extends StatelessWidget {
   Widget build(BuildContext context) {
     if (totalQuestions == 0) return const SizedBox.shrink();
 
-    final colorScheme = Theme.of(context).colorScheme;
     final palette = context.premiumColors;
     final progress = (currentQuestionIndex + 1) / totalQuestions;
     final segmentCount = totalQuestions < 5 ? totalQuestions : 5;
@@ -308,7 +319,7 @@ class _QuizProgressBar extends StatelessWidget {
               height: 4,
               margin: EdgeInsets.only(right: index == segmentCount - 1 ? 0 : 6),
               decoration: BoxDecoration(
-                color: isFilled ? colorScheme.tertiary : palette.panelSoft,
+                color: isFilled ? palette.accent : palette.panelSoft,
                 borderRadius: BorderRadius.circular(99),
               ),
             ),
@@ -337,12 +348,15 @@ class _QuizQuestionCard extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final palette = context.premiumColors;
     final isLight = colorScheme.brightness == Brightness.light;
-    final cardBorder = isLight
-        ? colorScheme.outline.withValues(alpha: 0.28)
-        : palette.border;
-    final badgeBorder = isLight
-        ? colorScheme.primary.withValues(alpha: 0.22)
-        : palette.border;
+    final cardSurface = isLight ? palette.panel : palette.panelElevated;
+    final cardBorder = palette.border;
+    final hintColor = palette.textMuted;
+    final questionColor = palette.text;
+    final badgeSurface = isLight
+        ? palette.panelSoft
+        : palette.ink.withValues(alpha: 0.56);
+    final badgeBorder = palette.border;
+    final badgeText = palette.text;
 
     return RepaintBoundary(
       child: Container(
@@ -354,15 +368,29 @@ class _QuizQuestionCard extends StatelessWidget {
           kQuestionCardPadding,
         ),
         decoration: BoxDecoration(
-          color: palette.panelElevated,
+          color: cardSurface,
           borderRadius: BorderRadius.circular(kCardBorderRadius),
-          border: Border.all(color: cardBorder, width: isLight ? 1.0 : 0.8),
+          border: Border.all(color: cardBorder, width: isLight ? 1.2 : 0.8),
           boxShadow: [
-            BoxShadow(
-              color: colorScheme.primary.withValues(alpha: 0.05),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
+            if (isLight) ...[
+              BoxShadow(
+                color: colorScheme.shadow.withValues(alpha: 0.08),
+                blurRadius: 22,
+                offset: const Offset(0, 12),
+                spreadRadius: -14,
+              ),
+              BoxShadow(
+                color: palette.accent.withValues(alpha: 0.08),
+                blurRadius: 18,
+                offset: const Offset(0, 8),
+                spreadRadius: -16,
+              ),
+            ] else
+              BoxShadow(
+                color: palette.accent.withValues(alpha: 0.05),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
           ],
         ),
         child: ConstrainedBox(
@@ -375,11 +403,11 @@ class _QuizQuestionCard extends StatelessWidget {
               children: [
                 // Hint label
                 Text(
-                  'CHOOSE THE CORRECT ANSWER',
+                  context.l10n.chooseCorrectAnswerUpper,
                   style: AppTextStyles.eyebrow.copyWith(
-                    color: palette.textMuted,
+                    color: hintColor,
                     fontSize: 10,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w800,
                     letterSpacing: 0,
                     height: 1,
                   ),
@@ -391,7 +419,7 @@ class _QuizQuestionCard extends StatelessWidget {
                   style: AppTheme.japaneseText.copyWith(
                     fontSize: kQuestionFontSize,
                     fontWeight: FontWeight.w800,
-                    color: palette.text,
+                    color: questionColor,
                     height: 1.2,
                   ),
                   textAlign: TextAlign.center,
@@ -406,7 +434,7 @@ class _QuizQuestionCard extends StatelessWidget {
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: palette.ink.withValues(alpha: 0.56),
+                    color: badgeSurface,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: badgeBorder,
@@ -416,7 +444,7 @@ class _QuizQuestionCard extends StatelessWidget {
                   child: Text(
                     vocabularyItem.translations.burmese,
                     style: AppTheme.burmeseText.copyWith(
-                      color: palette.text,
+                      color: badgeText,
                       fontSize: 19,
                       fontWeight: FontWeight.w600,
                     ),

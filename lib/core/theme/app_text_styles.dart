@@ -1,17 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
+import 'app_fonts.dart';
 
 class AppTextStyles {
   const AppTextStyles._();
 
-  static final List<String> fontFallback = [
-    GoogleFonts.notoSansJp().fontFamily!,
-    GoogleFonts.notoSansMyanmar().fontFamily!,
-    'Arial',
-    'sans-serif',
-  ];
+  static const List<String> fontFallback = AppFonts.fallback;
 
   static TextStyle _inter({
     required double fontSize,
@@ -20,13 +15,29 @@ class AppTextStyles {
     double letterSpacing = 0,
     double? height,
   }) {
-    return GoogleFonts.inter(
+    return AppFonts.interTextStyle(
       fontSize: fontSize,
       fontWeight: fontWeight,
       color: color,
       letterSpacing: letterSpacing,
       height: height,
-    ).copyWith(fontFamilyFallback: fontFallback);
+    );
+  }
+
+  static TextStyle _japanese({
+    required double fontSize,
+    required FontWeight fontWeight,
+    required Color color,
+    double letterSpacing = 0,
+    double? height,
+  }) {
+    return AppFonts.japaneseTextStyle(
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      color: color,
+      letterSpacing: letterSpacing,
+      height: height,
+    );
   }
 
   static final TextStyle headingLarge = _inter(
@@ -62,7 +73,7 @@ class AppTextStyles {
     letterSpacing: 0,
   );
 
-  static final TextStyle kanjiDisplay = _inter(
+  static final TextStyle kanjiDisplay = _japanese(
     fontSize: 76,
     fontWeight: FontWeight.w300,
     color: AppColors.textPrimary,

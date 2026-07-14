@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../localization/app_localizations.dart';
 import '../theme/app_text_styles.dart';
 
 class PremiumPalette {
@@ -30,39 +31,66 @@ class PremiumPalette {
   final Color onAccent;
 }
 
-PremiumPalette premiumPaletteOf(BuildContext context) {
-  final cs = Theme.of(context).colorScheme;
-  final isDark = cs.brightness == Brightness.dark;
+const PremiumPalette _homePremiumDarkPalette = PremiumPalette(
+  ink: Color(0xFF080910),
+  panel: Color(0xFF14141E),
+  panelElevated: Color(0xFF1A1A27),
+  panelSoft: Color(0xFF222230),
+  border: Color(0xFF2A2A37),
+  borderStrong: Color(0xFF4F6FEF),
+  text: Color(0xFFF5F4FA),
+  textSoft: Color(0xFFA8A6AF),
+  textMuted: Color(0xFF6F6D77),
+  accent: Color(0xFF6382FB),
+  onAccent: Color(0xFFFFFFFF),
+);
 
-  if (isDark) {
-    return PremiumPalette(
-      ink: cs.surfaceContainerLowest,
-      panel: cs.surface,
-      panelElevated: cs.surfaceContainerHigh,
-      panelSoft: cs.surfaceContainerLow,
-      border: cs.outlineVariant,
-      borderStrong: cs.tertiary,
-      text: cs.onSurface,
-      textSoft: cs.onSurfaceVariant,
-      textMuted: cs.onSurfaceVariant.withValues(alpha: 0.66),
-      accent: cs.primary,
-      onAccent: cs.onPrimary,
-    );
+const PremiumPalette _homePremiumLightPalette = PremiumPalette(
+  ink: Color(0xFFF8FAFC),
+  panel: Color(0xFFFFFFFF),
+  panelElevated: Color(0xFFF1F5FF),
+  panelSoft: Color(0xFFEEF3FF),
+  border: Color(0xFFE1E7F5),
+  borderStrong: Color(0xFF244CC8),
+  text: Color(0xFF1D1B25),
+  textSoft: Color(0xFF475569),
+  textMuted: Color(0xFF64748B),
+  accent: Color(0xFF2B5BE0),
+  onAccent: Color(0xFFFFFFFF),
+);
+
+class PremiumPaletteTheme extends InheritedWidget {
+  const PremiumPaletteTheme({
+    super.key,
+    required this.palette,
+    required super.child,
+  });
+
+  final PremiumPalette palette;
+
+  static PremiumPalette? maybeOf(BuildContext context) {
+    return context
+        .dependOnInheritedWidgetOfExactType<PremiumPaletteTheme>()
+        ?.palette;
   }
 
-  return PremiumPalette(
-    ink: cs.surfaceContainerLowest,
-    panel: cs.surface,
-    panelElevated: cs.surfaceContainerHigh,
-    panelSoft: cs.surfaceContainerLow,
-    border: cs.outlineVariant,
-    borderStrong: cs.primary,
-    text: cs.onSurface,
-    textSoft: cs.onSurfaceVariant,
-    textMuted: cs.onSurfaceVariant.withValues(alpha: 0.72),
-    accent: cs.primary,
-    onAccent: cs.onPrimary,
-  );
+  @override
+  bool updateShouldNotify(covariant PremiumPaletteTheme oldWidget) {
+    return oldWidget.palette != palette;
+  }
+}
+
+PremiumPalette premiumPaletteOf(BuildContext context) {
+  final scopedPalette = PremiumPaletteTheme.maybeOf(context);
+  if (scopedPalette != null) return scopedPalette;
+
+  return homePremiumPaletteOf(context);
+}
+
+PremiumPalette homePremiumPaletteOf(BuildContext context) {
+  return Theme.of(context).colorScheme.brightness == Brightness.dark
+      ? _homePremiumDarkPalette
+      : _homePremiumLightPalette;
 }
 
 extension PremiumPaletteContext on BuildContext {
@@ -70,33 +98,39 @@ extension PremiumPaletteContext on BuildContext {
 }
 
 class PremiumAtmosphere extends StatelessWidget {
-  const PremiumAtmosphere({super.key, required this.child});
+  const PremiumAtmosphere({super.key, required this.child, this.palette});
 
   final Widget child;
+  final PremiumPalette? palette;
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.premiumColors;
+    final resolvedPalette = palette ?? context.premiumColors;
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = colorScheme.brightness == Brightness.dark;
 
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: DecoratedBox(decoration: BoxDecoration(color: palette.ink)),
-        ),
-        Positioned.fill(
-          child: CustomPaint(
-            painter: _PremiumCircleMotifPainter(
-              isDark: isDark,
-              primary: colorScheme.error,
-              secondary: colorScheme.primary,
-              tertiary: colorScheme.tertiary,
+    return PremiumPaletteTheme(
+      palette: resolvedPalette,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: resolvedPalette.ink),
             ),
           ),
-        ),
-        Positioned.fill(child: child),
-      ],
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _PremiumCircleMotifPainter(
+                isDark: isDark,
+                primary: colorScheme.error,
+                secondary: resolvedPalette.accent,
+                tertiary: colorScheme.tertiary,
+              ),
+            ),
+          ),
+          Positioned.fill(child: child),
+        ],
+      ),
     );
   }
 }
@@ -220,7 +254,7 @@ class PremiumAppBar extends StatelessWidget {
           : IconButton(
               icon: const Icon(Icons.chevron_left_rounded),
               onPressed: onBack,
-              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+              tooltip: context.l10n.back,
             ),
       actions: actions,
       automaticallyImplyLeading: onBack == null,
@@ -243,6 +277,8 @@ class PremiumSectionLabel extends StatelessWidget {
         color: palette.textMuted,
         fontSize: 12,
         fontWeight: FontWeight.w800,
+        letterSpacing: 0.8,
+        wordSpacing: 1,
         height: 1,
       ),
     );

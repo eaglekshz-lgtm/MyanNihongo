@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/widgets/premium_surface.dart';
 import '../../../../../core/providers/meaning_language_provider.dart';
+import '../../../../../core/localization/app_localizations.dart';
 import '../../../data/models/vocabulary_item_model.dart';
 import 'example_sentences_bottom_sheet.dart';
 import 'learning_card_components.dart';
@@ -15,6 +16,7 @@ class AbsorbCardWidget extends ConsumerWidget {
   final AnimationController flipController;
   final Future<void> Function(String text)? onSpeak;
   final VoidCallback? onBookmarkToggle;
+  final Future<void> Function(VocabularyItemModel item)? onWrite;
   final Color? stackedTopColor;
 
   const AbsorbCardWidget({
@@ -24,6 +26,7 @@ class AbsorbCardWidget extends ConsumerWidget {
     required this.flipController,
     this.onSpeak,
     this.onBookmarkToggle,
+    this.onWrite,
     this.stackedTopColor,
   });
 
@@ -51,6 +54,7 @@ class AbsorbCardWidget extends ConsumerWidget {
                 isBookmarked: isBookmarked,
                 onSpeak: onSpeak,
                 onBookmarkToggle: onBookmarkToggle,
+                onWrite: onWrite,
                 meaningLanguage: meaningLanguage,
               ),
             ),
@@ -85,6 +89,7 @@ class StudyModeCardContent extends StatelessWidget {
   final bool isBookmarked;
   final Future<void> Function(String text)? onSpeak;
   final VoidCallback? onBookmarkToggle;
+  final Future<void> Function(VocabularyItemModel item)? onWrite;
   final MeaningLanguage meaningLanguage;
 
   const StudyModeCardContent({
@@ -94,6 +99,7 @@ class StudyModeCardContent extends StatelessWidget {
     required this.isBookmarked,
     this.onSpeak,
     this.onBookmarkToggle,
+    this.onWrite,
     required this.meaningLanguage,
   });
 
@@ -135,6 +141,7 @@ class StudyModeCardContent extends StatelessWidget {
           const SizedBox(height: 10),
           _AbsorbActionRow(
             onSpeak: onSpeak,
+            onWrite: onWrite,
             item: item,
             meaningLanguage: meaningLanguage,
             elevated: false,
@@ -205,7 +212,7 @@ class StudyModeCardContent extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            'No example sentences available',
+            context.l10n.noExampleSentencesAvailable,
             style: AppTheme.bodyLarge.copyWith(
               color: context.premiumColors.textSoft,
               fontWeight: FontWeight.w500,
@@ -215,7 +222,7 @@ class StudyModeCardContent extends StatelessWidget {
         ] else ...[
           Center(
             child: Text(
-              'Example Sentences',
+              context.l10n.exampleSentences,
               style: AppTheme.titleLarge.copyWith(
                 fontWeight: FontWeight.bold,
                 color: context.premiumColors.accent,
@@ -284,7 +291,7 @@ class StudyModeCardContent extends StatelessWidget {
         ),
       ),
       child: Text(
-        'Example ${index + 1}',
+        context.l10n.exampleNumber(index + 1),
         style: AppTheme.bodySmall.copyWith(
           fontSize: 13,
           fontWeight: FontWeight.w700,
@@ -335,7 +342,7 @@ class StudyModeCardContent extends StatelessWidget {
             _buildIconButton(
               context: context,
               icon: Icons.volume_up_rounded,
-              tooltip: 'Listen',
+              tooltip: context.l10n.listen,
               onTap: () => onSpeak!(sentence.japanese),
               iconColor: palette.accent,
               pressedColor: palette.accent,
@@ -345,7 +352,7 @@ class StudyModeCardContent extends StatelessWidget {
           _buildIconButton(
             context: context,
             icon: Icons.copy_rounded,
-            tooltip: 'Copy',
+            tooltip: context.l10n.copy,
             onTap: () => _copyToClipboard(context, sentence.japanese),
             iconColor: palette.textSoft,
             pressedColor: palette.textSoft,
@@ -387,7 +394,7 @@ class StudyModeCardContent extends StatelessWidget {
     Clipboard.setData(ClipboardData(text: text));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Text('Japanese sentence copied!'),
+        content: Text(context.l10n.japaneseSentenceCopied),
         duration: const Duration(seconds: 1),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -539,12 +546,14 @@ class _BookmarkButton extends StatelessWidget {
 
 class _AbsorbActionRow extends StatelessWidget {
   final Future<void> Function(String text)? onSpeak;
+  final Future<void> Function(VocabularyItemModel item)? onWrite;
   final VocabularyItemModel item;
   final MeaningLanguage meaningLanguage;
   final bool elevated;
 
   const _AbsorbActionRow({
     required this.onSpeak,
+    required this.onWrite,
     required this.item,
     required this.meaningLanguage,
     required this.elevated,
@@ -564,7 +573,7 @@ class _AbsorbActionRow extends StatelessWidget {
           children: [
             _AbsorbUtilityButton(
               icon: Icons.volume_up_rounded,
-              label: 'Listen',
+              label: context.l10n.listen,
               elevated: elevated,
               width: buttonWidth,
               onTap: onSpeak == null ? null : () => onSpeak!(item.word),
@@ -572,15 +581,15 @@ class _AbsorbActionRow extends StatelessWidget {
             const SizedBox(width: gap),
             _AbsorbUtilityButton(
               icon: Icons.edit_outlined,
-              label: 'Write',
+              label: context.l10n.trace,
               elevated: elevated,
               width: buttonWidth,
-              onTap: null,
+              onTap: onWrite == null ? null : () => onWrite!(item),
             ),
             const SizedBox(width: gap),
             _AbsorbUtilityButton(
               icon: Icons.format_quote_rounded,
-              label: 'Examples',
+              label: context.l10n.examples,
               elevated: elevated,
               width: buttonWidth,
               onTap: () => showExampleSentencesBottomSheet(

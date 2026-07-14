@@ -34,15 +34,10 @@ dependencies:
   # State Management
   flutter_riverpod: ^2.5.1
   flutter_tts: ^4.2.3
-  riverpod_annotation: ^2.3.5
 
   # Local Storage
   hive: ^2.2.3
   hive_flutter: ^1.1.0
-  path_provider: ^2.1.4
-
-  # Network
-  connectivity_plus: ^6.1.0
   
   # Supabase
   supabase_flutter: ^2.10.3
@@ -50,23 +45,14 @@ dependencies:
   # Environment variables
   flutter_dotenv: ^5.1.0
 
-  # UI & Design
-  material_color_utilities: ^0.11.1
-
   # Audio
   audioplayers: ^6.1.0
-
-  # Fonts
-  google_fonts: ^6.2.1
 
   # Utilities
   freezed_annotation: ^2.4.4
   json_annotation: ^4.9.0
   equatable: ^2.0.5
   
-  # The following adds the Cupertino Icons font to your application.
-  # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
   hugeicons: ^1.1.6
 
 dev_dependencies:
@@ -78,10 +64,6 @@ dev_dependencies:
   freezed: ^2.5.7
   json_serializable: ^6.8.0
   hive_generator: ^2.0.1
-  riverpod_generator: ^2.4.3
-
-  # Testing
-  mockito: ^5.4.4
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is
@@ -106,12 +88,30 @@ flutter:
     - assets/audio/
     - .env
 
-  # To add custom fonts to your application, add a fonts section here,
-  # Note: Font files need to be downloaded separately from Google Fonts
-  # fonts:
-  #   - family: NotoSansMyanmar
-  #     fonts:
-  #       - asset: assets/fonts/NotoSansMyanmar-Regular.ttf
-  #   - family: NotoSansJP
-  #     fonts:
-  #       - asset: assets/fonts/NotoSansJP-Regular.ttf
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter_18pt-Light.ttf
+          weight: 300
+        - asset: assets/fonts/Inter_18pt-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter_18pt-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter_18pt-SemiBold.ttf
+          weight: 600
+    - family: NotoSansMyanmar
+      fonts:
+        - asset: assets/fonts/NotoSansMyanmar-Light.ttf
+          weight: 300
+        - asset: assets/fonts/NotoSansMyanmar-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSansMyanmar-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/NotoSansMyanmar-SemiBold.ttf
+          weight: 600
+    - family: BIZUDGothic
+      fonts:
+        - asset: assets/fonts/BIZUDGothic-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/BIZUDGothic-Bold.ttf
+          weight: 700

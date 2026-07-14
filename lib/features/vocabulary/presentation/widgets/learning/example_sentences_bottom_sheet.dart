@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/meaning_language_provider.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/widgets/premium_surface.dart';
@@ -202,7 +203,7 @@ class ExampleSentencesBottomSheet extends StatelessWidget {
                     children: [
                       Flexible(
                         child: Text(
-                          'Example sentences',
+                          context.l10n.exampleSentences,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTheme.titleLarge.copyWith(
@@ -307,7 +308,7 @@ class _ExampleBlock extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'EXAMPLE ${index + 1}',
+                  context.l10n.exampleNumberUpper(index + 1),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.bodySmall.copyWith(
@@ -322,7 +323,7 @@ class _ExampleBlock extends StatelessWidget {
               const SizedBox(width: 12),
               _ExampleActionButton(
                 icon: Icons.copy_rounded,
-                tooltip: 'Copy',
+                tooltip: context.l10n.copy,
                 onPressed: () => _copyExampleSentence(context, translation),
                 enabledColor: accentColor,
                 disabledColor: quietText,
@@ -330,7 +331,7 @@ class _ExampleBlock extends StatelessWidget {
               const SizedBox(width: 8),
               _ExampleActionButton(
                 icon: Icons.volume_up_rounded,
-                tooltip: 'Listen',
+                tooltip: context.l10n.listen,
                 onPressed: onSpeak == null
                     ? null
                     : () => onSpeak!(sentence.japanese),
@@ -398,6 +399,7 @@ class _ExampleBlock extends StatelessWidget {
     String translation,
   ) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
+    final copiedMessage = context.l10n.exampleCopied;
     await Clipboard.setData(
       ClipboardData(text: '${sentence.japanese}\n$translation'),
     );
@@ -407,7 +409,7 @@ class _ExampleBlock extends StatelessWidget {
       ..showSnackBar(
         SnackBar(
           content: Text(
-            'Example copied',
+            copiedMessage,
             style: AppTheme.bodyMedium.copyWith(fontWeight: FontWeight.w700),
           ),
           behavior: SnackBarBehavior.floating,
@@ -495,20 +497,21 @@ class _HighlightedJapaneseText extends StatelessWidget {
         dictionaryForm: target,
       ),
     );
+    final baseStyle = AppTheme.japaneseText.copyWith(
+      color: foregroundColor,
+      fontSize: 21,
+      fontWeight: FontWeight.w700,
+      height: 1.55,
+    );
 
     return RichText(
       text: TextSpan(
-        style: AppTheme.japaneseText.copyWith(
-          color: foregroundColor,
-          fontSize: 21,
-          fontWeight: FontWeight.w700,
-          height: 1.55,
-        ),
+        style: baseStyle,
         children: segments.map((segment) {
           return TextSpan(
             text: segment.text,
             style: segment.highlighted
-                ? TextStyle(
+                ? baseStyle.copyWith(
                     color: highlightColor,
                     fontWeight: FontWeight.w900,
                     decoration: TextDecoration.underline,
@@ -566,7 +569,7 @@ class _EmptyExamples extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.all(40),
       child: Text(
-        'No example sentences available',
+        context.l10n.noExampleSentencesAvailable,
         style: AppTheme.titleMedium.copyWith(
           color: mutedText,
           fontSize: 16,

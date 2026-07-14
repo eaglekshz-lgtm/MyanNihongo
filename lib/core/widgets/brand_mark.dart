@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+import 'premium_surface.dart';
+
 class BrandMark extends StatelessWidget {
   const BrandMark({
     super.key,
@@ -16,6 +19,7 @@ class BrandMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = borderRadius ?? size * 0.28;
     final colorScheme = Theme.of(context).colorScheme;
+    final palette = homePremiumPaletteOf(context);
 
     return SizedBox(
       width: size,
@@ -47,12 +51,12 @@ class BrandMark extends StatelessWidget {
             child: _BrandCircle(size: size * 0.56, color: colorScheme.tertiary),
           ),
           Positioned(
-            child: _BrandCircle(size: size * 0.38, color: colorScheme.primary),
+            child: _BrandCircle(size: size * 0.38, color: palette.accent),
           ),
           if (showMonogram)
             Text(
               'MN',
-              style: TextStyle(
+              style: AppTheme.labelLarge.copyWith(
                 color: colorScheme.onPrimary,
                 fontSize: size * 0.20,
                 fontWeight: FontWeight.w900,

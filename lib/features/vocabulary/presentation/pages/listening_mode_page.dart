@@ -6,16 +6,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/routes/arguments/listening_mode_args.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../core/widgets/premium_surface.dart';
+import '../../../quiz/presentation/widgets/quiz_result_widgets.dart';
 import '../../../quiz/presentation/widgets/vocabulary_quiz_widgets.dart';
 import '../../data/models/vocabulary_item_model.dart';
-import '../../data/providers/srs_progress_provider.dart';
 import '../../data/providers/streak_provider.dart';
 import '../../data/providers/vocabulary_provider.dart';
-import '../../domain/services/srs_scheduler.dart';
 
 class ListeningModePage extends ConsumerStatefulWidget {
   const ListeningModePage({super.key});
@@ -25,9 +25,8 @@ class ListeningModePage extends ConsumerStatefulWidget {
 }
 
 class _ListeningModePageState extends ConsumerState<ListeningModePage> {
-  static const int _questionCount = 10;
+  static const int _defaultQuestionCount = 10;
   static const int _optionCount = 4;
-  static const int _sourceLimit = 50;
 
   final FlutterTts _tts = FlutterTts();
   final Random _random = Random();
@@ -35,14 +34,19 @@ class _ListeningModePageState extends ConsumerState<ListeningModePage> {
   final Set<String> _recordedVocabularyIds = {};
 
   String _level = 'N5';
+  int _questionCount = _defaultQuestionCount;
+  int? _availableWordCount;
   int _currentIndex = 0;
   int? _selectedAnswerIndex;
   Timer? _advanceTimer;
   Future<bool>? _ttsInitialization;
+  String? _preparedQuestionsKey;
+  String? _pendingQuestionsKey;
   bool _didExtractArgs = false;
   bool _isTtsReady = false;
   bool _isTtsPlaying = false;
   String? _ttsStatusMessage;
+  int _correctAnswers = 0;
 
   @override
   void initState() {
@@ -58,6 +62,8 @@ class _ListeningModePageState extends ConsumerState<ListeningModePage> {
     final args = ModalRoute.of(context)?.settings.arguments;
     if (args is ListeningModeArgs) {
       _level = args.level;
+      _questionCount = max(1, args.numberOfQuestions);
+      _availableWordCount = args.availableWordCount;
     } else if (args is String) {
       _level = args;
     }
@@ -99,8 +105,7 @@ class _ListeningModePageState extends ConsumerState<ListeningModePage> {
         setState(() {
           _isTtsReady = false;
           _isTtsPlaying = false;
-          _ttsStatusMessage =
-              'Japanese audio is unavailable on this device. Please install or enable a Japanese Text-to-Speech voice in Android settings.';
+          _ttsStatusMessage = context.l10n.japaneseAudioUnavailable;
         });
       });
 
@@ -123,8 +128,7 @@ class _ListeningModePageState extends ConsumerState<ListeningModePage> {
       if (mounted) {
         setState(() {
           _isTtsReady = false;
-          _ttsStatusMessage =
-              'Japanese audio is unavailable on this device. Please install or enable a Japanese Text-to-Speech voice in Android settings.';
+          _ttsStatusMessage = context.l10n.japaneseAudioUnavailable;
         });
       }
       return false;
@@ -146,8 +150,7 @@ class _ListeningModePageState extends ConsumerState<ListeningModePage> {
         if (!mounted) return;
         setState(() {
           _isTtsPlaying = false;
-          _ttsStatusMessage =
-              'Could not play Japanese audio. Check the device volume and Android Text-to-Speech settings.';
+          _ttsStatusMessage = context.l10n.couldNotPlayJapaneseAudio;
         });
       }
     } catch (e) {
@@ -155,8 +158,7 @@ class _ListeningModePageState extends ConsumerState<ListeningModePage> {
       if (!mounted) return;
       setState(() {
         _isTtsPlaying = false;
-        _ttsStatusMessage =
-            'Could not play Japanese audio. Check the device volume and Android Text-to-Speech settings.';
+        _ttsStatusMessage = context.l10n.couldNotPlayJapaneseAudio;
       });
     }
   }
@@ -182,9 +184,9 @@ class _ListeningModePageState extends ConsumerState<ListeningModePage> {
     throw StateError('Japanese Text-to-Speech voice is not installed.');
   }
 
-  void _prepareQuestions(List<VocabularyItemModel> vocabulary) {
-    if (_questions.isNotEmpty) return;
-
+  List<_ListeningQuestion> _buildQuestions(
+    List<VocabularyItemModel> vocabulary,
+  ) {
     final usableVocabulary =
         vocabulary
             .where(
@@ -198,6 +200,7 @@ class _ListeningModePageState extends ConsumerState<ListeningModePage> {
     final selectedItems = usableVocabulary
         .take(min(_questionCount, usableVocabulary.length))
         .toList();
+    final questions = <_ListeningQuestion>[];
 
     for (final item in selectedItems) {
       final correctMeaning = _listeningMeaning(item);
@@ -234,7 +237,7 @@ class _ListeningModePageState extends ConsumerState<ListeningModePage> {
 
       choices.shuffle(_random);
 
-      _questions.add(
+      questions.add(
         _ListeningQuestion(
           item: item,
           choices: choices,
@@ -242,6 +245,41 @@ class _ListeningModePageState extends ConsumerState<ListeningModePage> {
         ),
       );
     }
+
+    return questions;
+  }
+
+  void _scheduleQuestionPreparation(
+    List<VocabularyItemModel> vocabulary,
+    String questionsKey,
+  ) {
+    if (_preparedQuestionsKey == questionsKey ||
+        _pendingQuestionsKey == questionsKey) {
+      return;
+    }
+
+    _pendingQuestionsKey = questionsKey;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _preparedQuestionsKey == questionsKey) return;
+
+      final questions = _buildQuestions(vocabulary);
+      setState(() {
+        _questions
+          ..clear()
+          ..addAll(questions);
+        _recordedVocabularyIds.clear();
+        _currentIndex = 0;
+        _selectedAnswerIndex = null;
+        _correctAnswers = 0;
+        _preparedQuestionsKey = questionsKey;
+        _pendingQuestionsKey = null;
+      });
+    });
+  }
+
+  String _questionsKey(List<VocabularyItemModel> vocabulary) {
+    final ids = vocabulary.map((item) => item.id).join(',');
+    return '$_level|$_questionCount|$ids';
   }
 
   String _listeningMeaning(VocabularyItemModel item) {
@@ -258,15 +296,12 @@ class _ListeningModePageState extends ConsumerState<ListeningModePage> {
     final question = _questions[_currentIndex];
     final isCorrect = index == question.correctIndex;
 
-    unawaited(
-      _recordListeningOutcome(
-        question,
-        rating: isCorrect ? SrsRating.easy : SrsRating.hard,
-        isCorrect: isCorrect,
-      ),
-    );
+    unawaited(_recordListeningOutcome(question, isCorrect: isCorrect));
 
-    setState(() => _selectedAnswerIndex = index);
+    setState(() {
+      _selectedAnswerIndex = index;
+      if (isCorrect) _correctAnswers += 1;
+    });
     _advanceTimer?.cancel();
     _advanceTimer = Timer(const Duration(seconds: 1), _goNext);
   }
@@ -286,14 +321,16 @@ class _ListeningModePageState extends ConsumerState<ListeningModePage> {
     setState(() {
       _questions.clear();
       _recordedVocabularyIds.clear();
+      _preparedQuestionsKey = null;
+      _pendingQuestionsKey = null;
       _currentIndex = 0;
       _selectedAnswerIndex = null;
+      _correctAnswers = 0;
     });
   }
 
   Future<void> _recordListeningOutcome(
     _ListeningQuestion question, {
-    required SrsRating rating,
     required bool isCorrect,
   }) async {
     final vocabularyId = question.item.id.toString();
@@ -308,114 +345,128 @@ class _ListeningModePageState extends ConsumerState<ListeningModePage> {
     }
 
     try {
-      await ref
-          .read(srsReviewRecorderProvider)
-          .record(
-            vocabularyId: vocabularyId,
-            rating: rating,
-            level: question.item.tag,
-            wordType: question.item.partOfSpeech,
-          );
       await ref.read(userStreakProvider.notifier).recordStudySession();
     } catch (e) {
-      AppLogger.warning('SRS review save error: $e', 'ListeningMode');
+      AppLogger.warning('Streak save error: $e', 'ListeningMode');
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final vocabularyAsync = ref.watch(
-      vocabularyRangeProvider((level: _level, offset: 0, limit: _sourceLimit)),
-    );
+    final availableWordCount = _availableWordCount;
+    if (availableWordCount == null) {
+      final countAsync = ref.watch(vocabularyCountByLevelProvider(_level));
+      return Scaffold(
+        backgroundColor: context.premiumColors.ink,
+        body: PremiumAtmosphere(
+          child: SafeArea(
+            child: countAsync.when(
+              data: (sourceLimit) =>
+                  _buildPracticeForSourceLimit(context, sourceLimit),
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, _) => _ListeningLoadError(error: error),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: context.premiumColors.ink,
       body: PremiumAtmosphere(
         child: SafeArea(
-          child: vocabularyAsync.when(
-            data: (vocabulary) {
-              _prepareQuestions(vocabulary);
+          child: _buildPracticeForSourceLimit(context, availableWordCount),
+        ),
+      ),
+    );
+  }
 
-              if (_questions.isEmpty) {
-                return _EmptyListeningState(level: _level);
-              }
+  Widget _buildPracticeForSourceLimit(BuildContext context, int sourceLimit) {
+    final requestLimit = max(_questionCount, sourceLimit);
+    final vocabularyAsync = ref.watch(
+      vocabularyRangeProvider(
+        VocabularyRangeRequest(level: _level, offset: 0, limit: requestLimit),
+      ),
+    );
+    return vocabularyAsync.when(
+      data: (vocabulary) {
+        final questionsKey = _questionsKey(vocabulary);
+        if (_preparedQuestionsKey != questionsKey) {
+          _scheduleQuestionPreparation(vocabulary, questionsKey);
+          return const Center(child: CircularProgressIndicator());
+        }
 
-              if (_currentIndex >= _questions.length) {
-                return _ListeningCompletion(
-                  level: _level,
-                  totalQuestions: _questions.length,
-                  onRestart: _restart,
-                  onBack: () => Navigator.of(context).pop(),
-                );
-              }
+        if (_questions.isEmpty) {
+          return _EmptyListeningState(level: _level);
+        }
 
-              final question = _questions[_currentIndex];
-              return Column(
-                children: [
-                  _ListeningHeader(level: _level),
-                  _ListeningProgressBar(
-                    currentIndex: _currentIndex,
-                    totalCount: _questions.length,
-                  ),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 480),
-                          child: Column(
-                            children: [
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  'Question ${_currentIndex + 1} of ${_questions.length}',
-                                  style: AppTheme.bodySmall.copyWith(
-                                    color: context.premiumColors.textMuted,
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 13,
-                                    letterSpacing: 0,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              _ListeningPromptCard(
-                                question: question,
-                                hasAnswered: _selectedAnswerIndex != null,
-                                onPlay: _speakCurrentWord,
-                                isPlaying: _isTtsPlaying,
-                                statusMessage: _ttsStatusMessage,
-                              ),
-                              const SizedBox(height: 16),
-                              _ListeningChoices(
-                                question: question,
-                                selectedAnswerIndex: _selectedAnswerIndex,
-                                onChoiceSelected: _handleChoice,
-                              ),
-                            ],
+        if (_currentIndex >= _questions.length) {
+          return _ListeningCompletion(
+            level: _level,
+            totalQuestions: _questions.length,
+            correctAnswers: _correctAnswers,
+            onRestart: _restart,
+            onBack: () => Navigator.of(context).pop(),
+          );
+        }
+
+        final question = _questions[_currentIndex];
+        return Column(
+          children: [
+            _ListeningHeader(level: _level),
+            _ListeningProgressBar(
+              currentIndex: _currentIndex,
+              totalCount: _questions.length,
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: Column(
+                      children: [
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            context.l10n.questionProgress(
+                              _currentIndex + 1,
+                              _questions.length,
+                            ),
+                            style: AppTheme.bodySmall.copyWith(
+                              color: context.premiumColors.textMuted,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                              letterSpacing: 0,
+                            ),
                           ),
                         ),
-                      ),
+                        const SizedBox(height: 12),
+                        _ListeningPromptCard(
+                          question: question,
+                          hasAnswered: _selectedAnswerIndex != null,
+                          onPlay: _speakCurrentWord,
+                          isPlaying: _isTtsPlaying,
+                          statusMessage: _ttsStatusMessage,
+                        ),
+                        const SizedBox(height: 16),
+                        _ListeningChoices(
+                          question: question,
+                          selectedAnswerIndex: _selectedAnswerIndex,
+                          onChoiceSelected: _handleChoice,
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              );
-            },
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, _) => Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  'Error loading listening practice: $error',
-                  textAlign: TextAlign.center,
-                  style: AppTheme.bodyMedium.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),
             ),
-          ),
-        ),
-      ),
+          ],
+        );
+      },
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (error, _) => _ListeningLoadError(error: error),
     );
   }
 }
@@ -430,6 +481,28 @@ class _ListeningQuestion {
     required this.choices,
     required this.correctIndex,
   });
+}
+
+class _ListeningLoadError extends StatelessWidget {
+  const _ListeningLoadError({required this.error});
+
+  final Object error;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text(
+          context.l10n.errorLoadingListeningPractice(error),
+          textAlign: TextAlign.center,
+          style: AppTheme.bodyMedium.copyWith(
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _ListeningHeader extends StatelessWidget {
@@ -449,11 +522,11 @@ class _ListeningHeader extends StatelessWidget {
             onPressed: () => Navigator.of(context).pop(),
             icon: const Icon(Icons.chevron_left_rounded),
             color: cs.learningAppBarIcon,
-            tooltip: 'Back',
+            tooltip: context.l10n.back,
           ),
           Expanded(
             child: Text(
-              'Listening Mode',
+              context.l10n.practiceListening,
               textAlign: TextAlign.center,
               style: AppTheme.titleLarge.copyWith(
                 color: cs.learningAppBarForeground,
@@ -495,47 +568,31 @@ class _ListeningProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final progress = totalCount == 0 ? 0.0 : (currentIndex + 1) / totalCount;
+    if (totalCount == 0) return const SizedBox.shrink();
+
+    final colorScheme = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
+    final progress = (currentIndex + 1) / totalCount;
+    final segmentCount = totalCount < 5 ? totalCount : 5;
+    final filledSegments = (progress * segmentCount).ceil();
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(28, 10, 28, 0),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Text(
-                '${currentIndex + 1} / $totalCount',
-                style: AppTheme.bodyMedium.copyWith(
-                  color: cs.learningProgressForeground,
-                  fontSize: cs.learningProgressNumberFontSize,
-                  fontWeight: cs.learningProgressNumberFontWeight,
-                ),
-              ),
-              const Spacer(),
-              Text(
-                'Choose the meaning',
-                style: AppTheme.bodySmall.copyWith(
-                  color: cs.learningDifficultyMutedForeground,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(99),
-            child: Container(
-              height: 5,
-              color: cs.learningProgressTrack,
-              alignment: Alignment.centerLeft,
-              child: FractionallySizedBox(
-                widthFactor: progress.clamp(0.0, 1.0),
-                child: Container(color: cs.learningProgressFill(false)),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      child: Row(
+        children: List.generate(segmentCount, (index) {
+          final isFilled = index < filledSegments;
+          return Expanded(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              height: 4,
+              margin: EdgeInsets.only(right: index == segmentCount - 1 ? 0 : 6),
+              decoration: BoxDecoration(
+                color: isFilled ? colorScheme.tertiary : palette.panelSoft,
+                borderRadius: BorderRadius.circular(99),
               ),
             ),
-          ),
-        ],
+          );
+        }),
       ),
     );
   }
@@ -571,7 +628,7 @@ class _ListeningPromptCard extends StatelessWidget {
         border: Border.all(color: palette.border, width: 0.8),
         boxShadow: [
           BoxShadow(
-            color: cs.primary.withValues(alpha: 0.05),
+            color: palette.accent.withValues(alpha: 0.05),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -580,7 +637,7 @@ class _ListeningPromptCard extends StatelessWidget {
       child: Column(
         children: [
           Text(
-            'LISTEN AND CHOOSE',
+            context.l10n.listenAndChooseUpper,
             style: AppTheme.bodySmall.copyWith(
               color: palette.textMuted,
               fontSize: 10,
@@ -630,7 +687,6 @@ class _ListeningPlayPrompt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     final palette = context.premiumColors;
 
     return Column(
@@ -640,7 +696,7 @@ class _ListeningPlayPrompt extends StatelessWidget {
         Icon(Icons.headphones_rounded, color: palette.text, size: 42),
         const SizedBox(height: 14),
         Material(
-          color: cs.primary,
+          color: palette.accent,
           shape: const CircleBorder(),
           child: InkWell(
             customBorder: const CircleBorder(),
@@ -650,7 +706,7 @@ class _ListeningPlayPrompt extends StatelessWidget {
               height: 58,
               child: Icon(
                 isPlaying ? Icons.graphic_eq_rounded : Icons.volume_up_rounded,
-                color: cs.onPrimary,
+                color: palette.onAccent,
                 size: 28,
               ),
             ),
@@ -733,80 +789,100 @@ class _ListeningChoices extends StatelessWidget {
   }
 }
 
-class _ListeningCompletion extends StatelessWidget {
+class _ListeningCompletion extends StatefulWidget {
   final String level;
   final int totalQuestions;
+  final int correctAnswers;
   final VoidCallback onRestart;
   final VoidCallback onBack;
 
   const _ListeningCompletion({
     required this.level,
     required this.totalQuestions,
+    required this.correctAnswers,
     required this.onRestart,
     required this.onBack,
   });
 
   @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+  State<_ListeningCompletion> createState() => _ListeningCompletionState();
+}
 
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        children: [
-          _ListeningHeader(level: level),
-          const Spacer(),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(28),
-            decoration: BoxDecoration(
-              color: cs.learningFlashcardSurface,
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: cs.learningFlashcardBorder),
-            ),
-            child: Column(
-              children: [
-                Icon(Icons.headphones_rounded, color: cs.primary, size: 54),
-                const SizedBox(height: 18),
-                Text(
-                  'Listening complete',
-                  style: AppTheme.titleLarge.copyWith(
-                    color: cs.onSurface,
-                    fontWeight: FontWeight.w900,
+class _ListeningCompletionState extends State<_ListeningCompletion> {
+  late final ScrollController _scrollController;
+
+  int get _scorePercentage {
+    if (widget.totalQuestions <= 0) return 0;
+    return (widget.correctAnswers / widget.totalQuestions * 100).round();
+  }
+
+  bool get _isPassed => _scorePercentage >= 70;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        _ListeningHeader(level: widget.level),
+        Expanded(
+          child: Scrollbar(
+            controller: _scrollController,
+            thumbVisibility: true,
+            radius: const Radius.circular(999),
+            thickness: 3,
+            child: SingleChildScrollView(
+              controller: _scrollController,
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 400),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      QuizResultScoreCircle(
+                        animation: const AlwaysStoppedAnimation(1),
+                        scorePercentage: _scorePercentage,
+                        isPassed: _isPassed,
+                        correctAnswers: widget.correctAnswers,
+                        totalQuestions: widget.totalQuestions,
+                        resultLabel: context.l10n.listeningResultUpper,
+                      ),
+                      const SizedBox(height: 14),
+                      const QuizResultInsightsHeader(
+                        animation: AlwaysStoppedAnimation(1),
+                      ),
+                      const SizedBox(height: 8),
+                      QuizResultStatistics(
+                        animation: const AlwaysStoppedAnimation(1),
+                        scorePercentage: _scorePercentage,
+                        isPassed: _isPassed,
+                        level: widget.level,
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  '$totalQuestions questions finished',
-                  style: AppTheme.bodyMedium.copyWith(
-                    color: cs.onSurfaceVariant,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
-          const SizedBox(height: 24),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: onBack,
-                  child: const Text('Back'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: onRestart,
-                  child: const Text('Practice Again'),
-                ),
-              ),
-            ],
-          ),
-          const Spacer(),
-        ],
-      ),
+        ),
+        QuizResultActionBar(
+          animation: const AlwaysStoppedAnimation(1),
+          onRetakeQuiz: widget.onRestart,
+          onBackToSetup: widget.onBack,
+        ),
+      ],
     );
   }
 }
@@ -828,7 +904,7 @@ class _EmptyListeningState extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Text(
-                'No listening vocabulary available for $level yet.',
+                context.l10n.noListeningVocabularyFor(level),
                 textAlign: TextAlign.center,
                 style: AppTheme.bodyMedium.copyWith(color: cs.onSurface),
               ),

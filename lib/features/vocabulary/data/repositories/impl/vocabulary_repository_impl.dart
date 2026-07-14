@@ -192,6 +192,31 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
     final normalizedLevel = _normalizeLevel(filter.level);
     var cachedVocabulary = <VocabularyItemModel>[];
 
+    if (filter.hasRemoteFilter) {
+      try {
+        final vocabularyFromApi = await _remoteDataSource.getVocabularyByFilter(
+          VocabularyFilter(
+            level: normalizedLevel,
+            wordType: filter.wordType,
+            wordIds: filter.wordIds,
+            categoryIds: filter.categoryIds,
+          ),
+        );
+        if (vocabularyFromApi.isNotEmpty) {
+          await _localDataSource.saveVocabulary(
+            vocabularyFromApi,
+            replaceLevel: false,
+          );
+        }
+        return vocabularyFromApi;
+      } catch (apiError) {
+        AppLogger.warning(
+          'Remote filtered vocabulary load failed for $normalizedLevel: $apiError',
+          'VocabRepository',
+        );
+      }
+    }
+
     try {
       cachedVocabulary = await _localDataSource.getVocabularyByLevel(
         normalizedLevel,
@@ -201,7 +226,18 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
           'Using ${cachedVocabulary.length} cached $normalizedLevel items',
           'VocabRepository',
         );
-        return _filterVocabulary(cachedVocabulary, filter.wordType);
+        if (filter.hasRemoteFilter || _hasCategoryMetadata(cachedVocabulary)) {
+          return _filterVocabulary(
+            cachedVocabulary,
+            wordType: filter.wordType,
+            wordIds: filter.wordIds,
+          );
+        }
+
+        AppLogger.info(
+          'Cached $normalizedLevel items have no category metadata; refreshing category-sorted data',
+          'VocabRepository',
+        );
       }
     } catch (e) {
       AppLogger.warning(
@@ -212,13 +248,21 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
 
     try {
       final vocabularyFromApi = await _fetchAndReplaceLevel(normalizedLevel);
-      return _filterVocabulary(vocabularyFromApi, filter.wordType);
+      return _filterVocabulary(
+        vocabularyFromApi,
+        wordType: filter.wordType,
+        wordIds: filter.wordIds,
+      );
     } catch (apiError) {
       AppLogger.warning(
         'Remote vocabulary load failed for $normalizedLevel: $apiError',
         'VocabRepository',
       );
-      return _filterVocabulary(cachedVocabulary, filter.wordType);
+      return _filterVocabulary(
+        cachedVocabulary,
+        wordType: filter.wordType,
+        wordIds: filter.wordIds,
+      );
     }
   }
 
@@ -310,13 +354,58 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
   Future<List<VocabularyItemModel>> getVocabularyByLevelWithRange(
     String level,
     int offset,
-    int limit,
-  ) async {
+    int limit, {
+    String? wordType,
+    List<int> wordIds = const [],
+    List<int> categoryIds = const [],
+  }) async {
     if (limit <= 0) return [];
 
     final normalizedLevel = level.toUpperCase();
     final safeOffset = offset < 0 ? 0 : offset;
     var cachedVocabulary = <VocabularyItemModel>[];
+    final filter = VocabularyFilter(
+      level: normalizedLevel,
+      wordType: wordType,
+      wordIds: wordIds,
+      categoryIds: categoryIds,
+    );
+
+    if (filter.hasRemoteFilter || !_isAllWordType(wordType)) {
+      try {
+        final vocabulary = await _remoteDataSource
+            .getVocabularyByFilterWithRange(filter, safeOffset, limit);
+        if (vocabulary.isNotEmpty) {
+          await _localDataSource.saveVocabulary(
+            vocabulary,
+            replaceLevel: false,
+          );
+        }
+        return vocabulary;
+      } catch (e) {
+        AppLogger.warning(
+          'Filtered remote range load failed for $normalizedLevel: $e',
+          'VocabRepository',
+        );
+      }
+
+      try {
+        final allCachedVocabulary = await _localDataSource.getVocabularyByLevel(
+          normalizedLevel,
+        );
+        return _filterVocabulary(
+          allCachedVocabulary,
+          wordType: wordType,
+          wordIds: wordIds,
+        ).skip(safeOffset).take(limit).toList();
+      } catch (e) {
+        AppLogger.warning(
+          'Filtered cached range fallback failed for $normalizedLevel: $e',
+          'VocabRepository',
+        );
+        return const [];
+      }
+    }
 
     // First, return a complete cached range immediately when available.
     try {
@@ -327,11 +416,18 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
       );
 
       if (cachedVocabulary.length == limit) {
+        if (_hasCategoryMetadata(cachedVocabulary)) {
+          AppLogger.info(
+            'Using cached range for $normalizedLevel (offset: $safeOffset, limit: $limit)',
+            'VocabRepository',
+          );
+          return cachedVocabulary;
+        }
+
         AppLogger.info(
-          'Using cached range for $normalizedLevel (offset: $safeOffset, limit: $limit)',
+          'Cached range for $normalizedLevel has no category metadata; refreshing category-sorted data',
           'VocabRepository',
         );
-        return cachedVocabulary;
       }
 
       if (cachedVocabulary.isNotEmpty) {
@@ -509,8 +605,6 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
     int totalWords, {
     String? wordType,
     bool isCompleted = false,
-    int hardCount = 0,
-    int easyCount = 0,
   }) async {
     // Get existing progress or create new one
     var progress = await _localDataSource.getBlockProgress(blockId);
@@ -525,8 +619,6 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
         startIndex: startIndex,
         completedWords: completedWords,
         totalWords: totalWords,
-        hardCount: hardCount,
-        easyCount: easyCount,
         lastStudied: DateTime.now(),
         isCompleted: isCompleted,
         completionCount: isCompleted ? 1 : 0,
@@ -539,8 +631,6 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
       progress = progress.copyWith(
         completedWords: completedWords,
         totalWords: totalWords,
-        hardCount: hardCount,
-        easyCount: easyCount,
         lastStudied: DateTime.now(),
         isCompleted: nowCompleted,
         // Increment completion count if transitioning from incomplete to complete
@@ -573,8 +663,6 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
       // Reset progress while keeping completion history
       final resetProgress = progress.copyWith(
         completedWords: 0,
-        hardCount: 0,
-        easyCount: 0,
         lastStudied: DateTime.now(),
         isCompleted: false,
         // Keep completion count to track how many times user has completed this block
@@ -601,16 +689,30 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
     return wordType == null || wordType.toLowerCase() == 'all';
   }
 
+  bool _hasCategoryMetadata(List<VocabularyItemModel> vocabulary) {
+    return vocabulary.every((item) => item.categoryId != null);
+  }
+
   List<VocabularyItemModel> _filterVocabulary(
-    List<VocabularyItemModel> vocabulary,
+    List<VocabularyItemModel> vocabulary, {
     String? wordType,
-  ) {
+    List<int> wordIds = const [],
+  }) {
+    var filteredVocabulary = vocabulary;
+
+    if (wordIds.isNotEmpty) {
+      final allowedIds = wordIds.toSet();
+      filteredVocabulary = filteredVocabulary
+          .where((item) => allowedIds.contains(item.id))
+          .toList();
+    }
+
     if (_isAllWordType(wordType)) {
-      return vocabulary;
+      return filteredVocabulary;
     }
 
     final normalizedWordType = wordType!.toLowerCase();
-    return vocabulary
+    return filteredVocabulary
         .where((item) => item.partOfSpeech.toLowerCase() == normalizedWordType)
         .toList();
   }

@@ -5,9 +5,6 @@ import 'vocabulary_completion_screen.dart';
 class LearningCompletionScreen extends ConsumerWidget {
   final int totalCards;
   final int? blockNumber;
-  final int hardCount;
-  final int easyCount;
-  final bool showStats;
   final bool hasPlayedCompletionSound;
   final VoidCallback onSoundPlayed;
   final VoidCallback onFinish;
@@ -17,9 +14,6 @@ class LearningCompletionScreen extends ConsumerWidget {
     super.key,
     required this.totalCards,
     this.blockNumber,
-    required this.hardCount,
-    required this.easyCount,
-    this.showStats = true,
     required this.hasPlayedCompletionSound,
     required this.onSoundPlayed,
     required this.onFinish,
@@ -38,9 +32,6 @@ class LearningCompletionScreen extends ConsumerWidget {
     return VocabularyCompletionScreen(
       totalCards: totalCards,
       blockNumber: blockNumber,
-      hardCount: hardCount,
-      easyCount: easyCount,
-      showStats: showStats,
       onFinish: onFinish,
       onQuiz: onQuiz,
     );

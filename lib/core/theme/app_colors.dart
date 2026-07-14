@@ -9,9 +9,11 @@ class AppColors {
   static const Color educationBlueLight = Color(0xFF6F8CF0);
   static const Color educationBlueSoft = Color(0xFFEEF3FF);
   static const Color educationBlueMuted = Color(0xFF19346F);
+  static const Color darkAccentBlue = Color(0xFF6382FB);
+  static const Color darkAccentContainer = Color(0xFF20263C);
 
   static const Color successGreen = educationBlue;
-  static const Color successGreenDark = educationBlueLight;
+  static const Color successGreenDark = darkAccentBlue;
 
   // ── Warm amber — streak / progress signals only ─────────────────────────────
   static const Color warningAmber = Color(0xFFC9922A);
@@ -28,25 +30,19 @@ class AppColors {
   static const Color errorRed = Color(0xFFE14D5A);
   static const Color errorRedDark = Color(0xFFFF7A86);
 
-  // Legacy compatibility aliases
-  static const Color mastercardRed = educationBlueDark;
-  static const Color mastercardOrange = educationBlue;
-  static const Color mastercardGold = educationBlueLight;
-
-  // ── Dark theme surfaces (unchanged) ────────────────────────────────────────
-  static const Color pageBg = Color(0xFF0E1116);
-  static const Color surfaceDark = Color(0xFF0E1116);
-  static const Color borderDark = Color(0xFF252D38);
-  static const Color surfaceLight = Color(0xFF1F2733);
-  static const Color surfaceWhite = Color(0xFF161B23);
-  static const Color borderLight = Color(0xFF252D38);
-  static const Color divider = Color(0xFF202733);
-  static const Color textPrimary = Color(0xFFFFFFFF);
+  // ── Dark theme surfaces ───────────────────────────────────────────────────
+  static const Color pageBg = Color(0xFF0A0D14);
+  static const Color surfaceDark = Color(0xFF0A0D14);
+  static const Color borderDark = Color(0xFF26282E);
+  static const Color surfaceLight = Color(0xFF171922);
+  static const Color surfaceWhite = Color(0xFF14161C);
+  static const Color borderLight = Color(0xFF2F3039);
+  static const Color divider = Color(0xFF26282E);
+  static const Color textPrimary = Color(0xFFF4F5F7);
   static const Color textPrimaryInv = Color(0xFF111827);
-  static const Color textSecondary = Color(0xFFB3B3B3);
-  static const Color textTertiary = Color(0xFF737373);
-  static const Color textDisabled = Color(0xFF737373);
-  static const Color textMutedDark = Color(0xFFB3B3B3);
+  static const Color textSecondary = Color(0xFF828796);
+  static const Color textTertiary = Color(0xFF6E7482);
+  static const Color textDisabled = Color(0xFF6E7482);
 
   // ── Warm off-white light surfaces ──────────────────────────────────────────
   /// Page scaffold — warm off-white base, replaces cold #F8F9FA / #FFFFFF.
@@ -73,24 +69,10 @@ class AppColors {
   /// Tertiary / hint text for light warm surfaces.
   static const Color warmTextTertiary = Color(0xFF9A9690);
 
-  // ── Semantic aliases used throughout the app ────────────────────────────────
-  static const Color green = educationBlue;
-  static const Color greenLight = educationBlueLight;
-  static const Color greenDarkBg = Color(0xFF162F67);
-  static const Color greenTint = educationBlueSoft;
-  static const Color greenBorder = educationBlueLight;
-
-  static const Color amber = warningAmber;
-
-  static const Color orange = educationBlueDark;
-  static const Color orangeTint = Color(0xFFFFF6EA);
-  static const Color red = errorRed;
-  static const Color redTint = Color(0xFFFEE2E2);
-
-  static const Color easyColor = educationBlueLight;
-  static const Color easyBg = educationBlueSoft;
-  static const Color easyBorder = educationBlueLight;
-  static const Color hardColor = errorRed;
-  static const Color hardBg = Color(0xFFFEE2E2);
-  static const Color hardBorder = Color(0xFFFCA5A5);
+  // ── Soft semantic containers ──────────────────────────────────────────────
+  static const Color warningMuted = Color(0xFF451A03);
+  static const Color warningMutedLight = Color(0xFFFFF4E0);
+  static const Color errorMuted = Color(0xFF450A0A);
+  static const Color errorMutedLight = Color(0xFFFFEEF0);
+  static const Color successMuted = Color(0xFF0F2A5F);
 }

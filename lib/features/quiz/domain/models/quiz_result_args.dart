@@ -1,5 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'vocabulary_quiz_args.dart';
+
 part 'quiz_result_args.freezed.dart';
 
 /// Arguments for QuizResultPage
@@ -17,6 +19,9 @@ class QuizResultArgs with _$QuizResultArgs {
 
     /// Optional JLPT level of the quiz
     String? level,
+
+    /// Original quiz settings used to retry the same quiz directly.
+    VocabularyQuizArgs? retryArgs,
   }) = _QuizResultArgs;
 
   const QuizResultArgs._();

@@ -12,8 +12,7 @@ part of 'quiz_result_args.dart';
 T _$identity<T>(T value) => value;
 
 final _privateConstructorUsedError = UnsupportedError(
-  'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models',
-);
+    'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models');
 
 /// @nodoc
 mixin _$QuizResultArgs {
@@ -26,6 +25,9 @@ mixin _$QuizResultArgs {
   /// Optional JLPT level of the quiz
   String? get level => throw _privateConstructorUsedError;
 
+  /// Original quiz settings used to retry the same quiz directly.
+  VocabularyQuizArgs? get retryArgs => throw _privateConstructorUsedError;
+
   /// Create a copy of QuizResultArgs
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -36,11 +38,16 @@ mixin _$QuizResultArgs {
 /// @nodoc
 abstract class $QuizResultArgsCopyWith<$Res> {
   factory $QuizResultArgsCopyWith(
-    QuizResultArgs value,
-    $Res Function(QuizResultArgs) then,
-  ) = _$QuizResultArgsCopyWithImpl<$Res, QuizResultArgs>;
+          QuizResultArgs value, $Res Function(QuizResultArgs) then) =
+      _$QuizResultArgsCopyWithImpl<$Res, QuizResultArgs>;
   @useResult
-  $Res call({int totalQuestions, int correctAnswers, String? level});
+  $Res call(
+      {int totalQuestions,
+      int correctAnswers,
+      String? level,
+      VocabularyQuizArgs? retryArgs});
+
+  $VocabularyQuizArgsCopyWith<$Res>? get retryArgs;
 }
 
 /// @nodoc
@@ -61,37 +68,59 @@ class _$QuizResultArgsCopyWithImpl<$Res, $Val extends QuizResultArgs>
     Object? totalQuestions = null,
     Object? correctAnswers = null,
     Object? level = freezed,
+    Object? retryArgs = freezed,
   }) {
-    return _then(
-      _value.copyWith(
-            totalQuestions: null == totalQuestions
-                ? _value.totalQuestions
-                : totalQuestions // ignore: cast_nullable_to_non_nullable
-                      as int,
-            correctAnswers: null == correctAnswers
-                ? _value.correctAnswers
-                : correctAnswers // ignore: cast_nullable_to_non_nullable
-                      as int,
-            level: freezed == level
-                ? _value.level
-                : level // ignore: cast_nullable_to_non_nullable
-                      as String?,
-          )
-          as $Val,
-    );
+    return _then(_value.copyWith(
+      totalQuestions: null == totalQuestions
+          ? _value.totalQuestions
+          : totalQuestions // ignore: cast_nullable_to_non_nullable
+              as int,
+      correctAnswers: null == correctAnswers
+          ? _value.correctAnswers
+          : correctAnswers // ignore: cast_nullable_to_non_nullable
+              as int,
+      level: freezed == level
+          ? _value.level
+          : level // ignore: cast_nullable_to_non_nullable
+              as String?,
+      retryArgs: freezed == retryArgs
+          ? _value.retryArgs
+          : retryArgs // ignore: cast_nullable_to_non_nullable
+              as VocabularyQuizArgs?,
+    ) as $Val);
+  }
+
+  /// Create a copy of QuizResultArgs
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $VocabularyQuizArgsCopyWith<$Res>? get retryArgs {
+    if (_value.retryArgs == null) {
+      return null;
+    }
+
+    return $VocabularyQuizArgsCopyWith<$Res>(_value.retryArgs!, (value) {
+      return _then(_value.copyWith(retryArgs: value) as $Val);
+    });
   }
 }
 
 /// @nodoc
 abstract class _$$QuizResultArgsImplCopyWith<$Res>
     implements $QuizResultArgsCopyWith<$Res> {
-  factory _$$QuizResultArgsImplCopyWith(
-    _$QuizResultArgsImpl value,
-    $Res Function(_$QuizResultArgsImpl) then,
-  ) = __$$QuizResultArgsImplCopyWithImpl<$Res>;
+  factory _$$QuizResultArgsImplCopyWith(_$QuizResultArgsImpl value,
+          $Res Function(_$QuizResultArgsImpl) then) =
+      __$$QuizResultArgsImplCopyWithImpl<$Res>;
   @override
   @useResult
-  $Res call({int totalQuestions, int correctAnswers, String? level});
+  $Res call(
+      {int totalQuestions,
+      int correctAnswers,
+      String? level,
+      VocabularyQuizArgs? retryArgs});
+
+  @override
+  $VocabularyQuizArgsCopyWith<$Res>? get retryArgs;
 }
 
 /// @nodoc
@@ -99,9 +128,8 @@ class __$$QuizResultArgsImplCopyWithImpl<$Res>
     extends _$QuizResultArgsCopyWithImpl<$Res, _$QuizResultArgsImpl>
     implements _$$QuizResultArgsImplCopyWith<$Res> {
   __$$QuizResultArgsImplCopyWithImpl(
-    _$QuizResultArgsImpl _value,
-    $Res Function(_$QuizResultArgsImpl) _then,
-  ) : super(_value, _then);
+      _$QuizResultArgsImpl _value, $Res Function(_$QuizResultArgsImpl) _then)
+      : super(_value, _then);
 
   /// Create a copy of QuizResultArgs
   /// with the given fields replaced by the non-null parameter values.
@@ -111,34 +139,38 @@ class __$$QuizResultArgsImplCopyWithImpl<$Res>
     Object? totalQuestions = null,
     Object? correctAnswers = null,
     Object? level = freezed,
+    Object? retryArgs = freezed,
   }) {
-    return _then(
-      _$QuizResultArgsImpl(
-        totalQuestions: null == totalQuestions
-            ? _value.totalQuestions
-            : totalQuestions // ignore: cast_nullable_to_non_nullable
-                  as int,
-        correctAnswers: null == correctAnswers
-            ? _value.correctAnswers
-            : correctAnswers // ignore: cast_nullable_to_non_nullable
-                  as int,
-        level: freezed == level
-            ? _value.level
-            : level // ignore: cast_nullable_to_non_nullable
-                  as String?,
-      ),
-    );
+    return _then(_$QuizResultArgsImpl(
+      totalQuestions: null == totalQuestions
+          ? _value.totalQuestions
+          : totalQuestions // ignore: cast_nullable_to_non_nullable
+              as int,
+      correctAnswers: null == correctAnswers
+          ? _value.correctAnswers
+          : correctAnswers // ignore: cast_nullable_to_non_nullable
+              as int,
+      level: freezed == level
+          ? _value.level
+          : level // ignore: cast_nullable_to_non_nullable
+              as String?,
+      retryArgs: freezed == retryArgs
+          ? _value.retryArgs
+          : retryArgs // ignore: cast_nullable_to_non_nullable
+              as VocabularyQuizArgs?,
+    ));
   }
 }
 
 /// @nodoc
 
 class _$QuizResultArgsImpl extends _QuizResultArgs {
-  const _$QuizResultArgsImpl({
-    required this.totalQuestions,
-    required this.correctAnswers,
-    this.level,
-  }) : super._();
+  const _$QuizResultArgsImpl(
+      {required this.totalQuestions,
+      required this.correctAnswers,
+      this.level,
+      this.retryArgs})
+      : super._();
 
   /// Total number of questions in the quiz
   @override
@@ -152,9 +184,13 @@ class _$QuizResultArgsImpl extends _QuizResultArgs {
   @override
   final String? level;
 
+  /// Original quiz settings used to retry the same quiz directly.
+  @override
+  final VocabularyQuizArgs? retryArgs;
+
   @override
   String toString() {
-    return 'QuizResultArgs(totalQuestions: $totalQuestions, correctAnswers: $correctAnswers, level: $level)';
+    return 'QuizResultArgs(totalQuestions: $totalQuestions, correctAnswers: $correctAnswers, level: $level, retryArgs: $retryArgs)';
   }
 
   @override
@@ -166,12 +202,14 @@ class _$QuizResultArgsImpl extends _QuizResultArgs {
                 other.totalQuestions == totalQuestions) &&
             (identical(other.correctAnswers, correctAnswers) ||
                 other.correctAnswers == correctAnswers) &&
-            (identical(other.level, level) || other.level == level));
+            (identical(other.level, level) || other.level == level) &&
+            (identical(other.retryArgs, retryArgs) ||
+                other.retryArgs == retryArgs));
   }
 
   @override
-  int get hashCode =>
-      Object.hash(runtimeType, totalQuestions, correctAnswers, level);
+  int get hashCode => Object.hash(
+      runtimeType, totalQuestions, correctAnswers, level, retryArgs);
 
   /// Create a copy of QuizResultArgs
   /// with the given fields replaced by the non-null parameter values.
@@ -180,17 +218,15 @@ class _$QuizResultArgsImpl extends _QuizResultArgs {
   @pragma('vm:prefer-inline')
   _$$QuizResultArgsImplCopyWith<_$QuizResultArgsImpl> get copyWith =>
       __$$QuizResultArgsImplCopyWithImpl<_$QuizResultArgsImpl>(
-        this,
-        _$identity,
-      );
+          this, _$identity);
 }
 
 abstract class _QuizResultArgs extends QuizResultArgs {
-  const factory _QuizResultArgs({
-    required final int totalQuestions,
-    required final int correctAnswers,
-    final String? level,
-  }) = _$QuizResultArgsImpl;
+  const factory _QuizResultArgs(
+      {required final int totalQuestions,
+      required final int correctAnswers,
+      final String? level,
+      final VocabularyQuizArgs? retryArgs}) = _$QuizResultArgsImpl;
   const _QuizResultArgs._() : super._();
 
   /// Total number of questions in the quiz
@@ -204,6 +240,10 @@ abstract class _QuizResultArgs extends QuizResultArgs {
   /// Optional JLPT level of the quiz
   @override
   String? get level;
+
+  /// Original quiz settings used to retry the same quiz directly.
+  @override
+  VocabularyQuizArgs? get retryArgs;
 
   /// Create a copy of QuizResultArgs
   /// with the given fields replaced by the non-null parameter values.

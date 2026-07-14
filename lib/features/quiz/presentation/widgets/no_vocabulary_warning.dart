@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/enums/app_enums.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/premium_surface.dart';
 
@@ -10,7 +11,7 @@ class NoVocabularyWarning extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final levelText = selectedLevel?.code ?? 'All Levels';
+    final levelText = selectedLevel?.code ?? context.l10n.allLevels;
     final colorScheme = Theme.of(context).colorScheme;
 
     return Container(
@@ -43,7 +44,7 @@ class NoVocabularyWarning extends StatelessWidget {
           const SizedBox(width: 14),
           Expanded(
             child: Text(
-              'No vocabulary available for $levelText.',
+              context.l10n.noVocabularyAvailableFor(levelText),
               style: AppTheme.bodySmall.copyWith(
                 color: colorScheme.warning,
                 fontSize: 13,

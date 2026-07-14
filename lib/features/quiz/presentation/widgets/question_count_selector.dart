@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/premium_surface.dart';
@@ -80,6 +81,7 @@ class _QuestionCountSelectorState extends State<QuestionCountSelector> {
       double.infinity,
     );
     final sliderValue = _currentValue.clamp(sliderMin, sliderMax);
+    final l10n = context.l10n;
 
     return Container(
       width: double.infinity,
@@ -99,7 +101,7 @@ class _QuestionCountSelectorState extends State<QuestionCountSelector> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Question Count',
+                      l10n.questionCount,
                       style: AppTextStyles.titleMedium.copyWith(
                         color: palette.text,
                         fontSize: 15,
@@ -109,7 +111,7 @@ class _QuestionCountSelectorState extends State<QuestionCountSelector> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${widget.maxQuestions} words available',
+                      l10n.wordsAvailable(widget.maxQuestions),
                       style: AppTheme.bodySmall.copyWith(
                         color: palette.textMuted,
                         fontSize: 12,

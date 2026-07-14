@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import '../../../../core/constants/app_constants.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../core/widgets/premium_surface.dart';
@@ -12,12 +16,9 @@ import '../../../quiz/data/providers/vocabulary_quiz_controller.dart';
 import '../../../quiz/domain/models/vocabulary_quiz_args.dart';
 import '../../data/models/vocabulary_filter.dart';
 import '../../data/models/vocabulary_item_model.dart';
-import '../../data/providers/srs_progress_provider.dart';
 import '../../data/providers/streak_provider.dart';
 import '../../data/providers/vocabulary_learning_controller.dart';
 import '../../data/providers/vocabulary_provider.dart';
-import '../../domain/services/srs_scheduler.dart';
-import '../../domain/services/vocabulary_study_flow.dart';
 import '../constants/vocabulary_learning_constants.dart';
 import '../widgets/learning/learning_completion_screen.dart';
 import '../widgets/learning/learning_screen.dart';
@@ -35,11 +36,9 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
   final AudioPlayer _audioPlayer = AudioPlayer();
   final FlutterTts _tts = FlutterTts();
   late AnimationController _flipController;
-  late AnimationController _flashController;
-  Color? _flashColor;
-  bool _isSwipeLeft = false;
 
   VocabularyLearningConfig? _config;
+  bool _autoRevealMeaning = false;
 
   @override
   void initState() {
@@ -48,10 +47,6 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
       vsync: this,
       duration: VocabularyLearningConstants.flipDuration,
     );
-    _flashController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 450),
-    );
     _initializeTts();
   }
 
@@ -59,8 +54,8 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_config == null) {
-      final args =
-          ModalRoute.of(context)!.settings.arguments as VocabularyLearningArgs?;
+      final routeArgs = ModalRoute.of(context)?.settings.arguments;
+      final args = routeArgs is VocabularyLearningArgs ? routeArgs : null;
       _config = VocabularyLearningConfig.fromArgs(args);
     }
   }
@@ -70,7 +65,6 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
     _audioPlayer.dispose();
     _tts.stop();
     _flipController.dispose();
-    _flashController.dispose();
     super.dispose();
   }
 
@@ -85,20 +79,29 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
     }
   }
 
-  String _getAppBarTitle(VocabularyLearningConfig config) {
+  String _getAppBarTitle(
+    VocabularyLearningConfig config,
+    AppLocalizations l10n,
+  ) {
     if (config.hasBlock) {
       final startWord = config.startIndex! + 1;
       final endWord = config.startIndex! + config.batchSize!;
-      return 'Words $startWord-$endWord';
+      return l10n.wordsTitleRange(startWord: startWord, endWord: endWord);
     }
-    return 'Vocabulary Learning';
+    return l10n.studyVocabulary;
   }
 
-  String _getAppBarSubtitle(VocabularyLearningConfig config) {
+  String _getAppBarSubtitle(
+    VocabularyLearningConfig config,
+    AppLocalizations l10n,
+  ) {
     if (!config.hasBlock) return config.level;
 
     final chapterNumber = (config.startIndex! / 200).floor() + 1;
-    return 'CHAPTER $chapterNumber · ${config.level} · ${VocabularyStudyFlow.modeLabel(config.studyFlow)}';
+    return l10n.learningSetSubtitle(
+      chapterNumber: chapterNumber,
+      level: config.level,
+    );
   }
 
   Future<void> _speak(String text) async {
@@ -111,7 +114,7 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
   }
 
   void _handleFlipTap() {
-    if ((_config?.learningMode ?? 'recall') == 'recall') {
+    if ((_config?.learningMode ?? 'reveal') == 'reveal') {
       if (_flipController.value < 1) {
         _flipController.forward();
       }
@@ -133,6 +136,15 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
     }
   }
 
+  void _toggleAutoRevealMeaning() {
+    setState(() => _autoRevealMeaning = !_autoRevealMeaning);
+    if (_autoRevealMeaning) {
+      _flipController.forward();
+      return;
+    }
+    _flipController.reverse();
+  }
+
   Future<void> _playCompletionSound() async {
     try {
       await _audioPlayer.play(AssetSource('audio/complete.wav'));
@@ -141,71 +153,8 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
     }
   }
 
-  void _triggerFlash(Color color, {bool swipeLeft = false}) {
-    _flashColor = color;
-    _isSwipeLeft = swipeLeft;
-    _flashController.forward(from: 0.0);
-  }
-
-  /// Swipe Left = Hard, then advance.
-  Future<void> _handleSwipeLeft(
-    VocabularyLearningConfig config,
-    VocabularyItemModel currentItem,
-    int totalVocabularyLength,
-  ) async {
-    if (!config.isReviewFlow) return;
-
-    _triggerFlash(
-      Theme.of(context).colorScheme.learningHardFlash,
-      swipeLeft: true,
-    );
-    _flipController.value = 0;
-    await _recordSrsReview(currentItem, SrsRating.hard);
-    await ref
-        .read(vocabularyLearningControllerProvider(config).notifier)
-        .goNext(totalVocabularyLength, isHard: true);
-  }
-
-  /// Swipe Right = Easy, then advance.
-  Future<void> _handleSwipeRight(
-    VocabularyLearningConfig config,
-    VocabularyItemModel currentItem,
-    int totalVocabularyLength,
-  ) async {
-    if (!config.isReviewFlow) return;
-
-    _triggerFlash(
-      Theme.of(context).colorScheme.learningEasyFlash,
-      swipeLeft: false,
-    );
-    _flipController.value = 0;
-    await _recordSrsReview(currentItem, SrsRating.easy);
-    await ref
-        .read(vocabularyLearningControllerProvider(config).notifier)
-        .goNext(totalVocabularyLength, isHard: false);
-  }
-
-  Future<void> _recordSrsReview(
-    VocabularyItemModel item,
-    SrsRating rating,
-  ) async {
-    try {
-      await ref
-          .read(srsReviewRecorderProvider)
-          .record(
-            vocabularyId: item.id.toString(),
-            rating: rating,
-            level: item.tag,
-            wordType: item.partOfSpeech,
-          );
-      await ref.read(userStreakProvider.notifier).recordStudySession();
-    } catch (e) {
-      AppLogger.warning('SRS review save error: $e', 'VocabLearning');
-    }
-  }
-
   Future<void> _handlePreviousCard(VocabularyLearningConfig config) async {
-    _flipController.value = 0;
+    _flipController.value = _autoRevealMeaning ? 1 : 0;
     ref.read(vocabularyLearningControllerProvider(config).notifier).goBack();
   }
 
@@ -213,7 +162,7 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
     VocabularyLearningConfig config,
     int totalVocabularyLength,
   ) async {
-    _flipController.value = 0;
+    _flipController.value = _autoRevealMeaning ? 1 : 0;
     await ref
         .read(vocabularyLearningControllerProvider(config).notifier)
         .goNext(totalVocabularyLength);
@@ -244,37 +193,82 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
     );
   }
 
+  Future<void> _finishCompletedStudy(VocabularyLearningConfig config) async {
+    if (config.hasBlock) {
+      final prefs = ref.read(appPreferencesBoxProvider);
+
+      await Future.wait([
+        prefs.put(PreferenceKeys.selectedLevel, config.level),
+        prefs.put(PreferenceKeys.lastStudyLevel, config.level),
+        prefs.put(PreferenceKeys.lastLearningMode, config.learningMode),
+        prefs.put(PreferenceKeys.lastStudyStartIndex, config.startIndex!),
+        prefs.put(PreferenceKeys.lastStudyBatchSize, config.batchSize!),
+      ]);
+
+      ref.invalidate(blockProgressProvider);
+    }
+
+    if (!mounted) return;
+    if (config.returnHomeOnFinish) {
+      Navigator.of(
+        context,
+      ).pushNamedAndRemoveUntil(RouteNames.home, (route) => false);
+      return;
+    }
+
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+      return;
+    }
+
+    navigator.pushNamedAndRemoveUntil(RouteNames.home, (route) => false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final config = _config;
     if (config == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    final l10n = context.l10n;
 
     final vocabularyAsync = config.hasBlock
         ? ref.watch(
-            vocabularyRangeProvider((
-              level: config.level,
-              offset: config.startIndex!,
-              limit: config.batchSize!,
-            )),
+            vocabularyRangeProvider(
+              VocabularyRangeRequest(
+                level: config.level,
+                offset: config.startIndex!,
+                limit: config.batchSize!,
+                wordType: config.wordType,
+                wordIds: config.wordIds,
+                categoryIds: config.categoryIds,
+              ),
+            ),
           )
         : ref.watch(
             vocabularyByLevelAndTypeProvider(
               VocabularyFilter(
                 level: config.level,
                 wordType: config.wordType ?? 'all',
+                wordIds: config.wordIds,
+                categoryIds: config.categoryIds,
               ),
             ),
           );
 
     if (config.hasBlock && vocabularyAsync.hasValue) {
       ref.watch(
-        prefetchVocabularyRangeProvider((
-          level: config.level,
-          offset: config.startIndex! + config.batchSize!,
-          limit: config.batchSize!,
-        )),
+        prefetchVocabularyRangeProvider(
+          VocabularyRangeRequest(
+            level: config.level,
+            offset: config.startIndex! + config.batchSize!,
+            limit: config.batchSize!,
+            wordType: config.wordType,
+            wordIds: config.wordIds,
+            categoryIds: config.categoryIds,
+          ),
+        ),
       );
     }
 
@@ -285,15 +279,37 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
     return Scaffold(
       backgroundColor: context.premiumColors.ink,
       appBar: AppBar(
+        actions: [
+          IconButton(
+            tooltip: _autoRevealMeaning
+                ? l10n.hideMeaningsByDefault
+                : l10n.revealMeaningsByDefault,
+            onPressed: _toggleAutoRevealMeaning,
+            icon: Icon(
+              _autoRevealMeaning
+                  ? Icons.visibility_off_rounded
+                  : Icons.visibility_rounded,
+            ),
+          ),
+        ],
         title: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(_getAppBarTitle(config)),
             Text(
-              _getAppBarSubtitle(config).toUpperCase(),
+              _getAppBarTitle(config, l10n),
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0,
+                height: 1.05,
+              ),
+            ),
+            Text(
+              _getAppBarSubtitle(config, l10n),
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0,
+                height: 1.1,
               ),
             ),
           ],
@@ -311,7 +327,6 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
                 ],
               ),
             ),
-            Positioned.fill(child: _buildFlashOverlay()),
           ],
         ),
       ),
@@ -320,62 +335,7 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
 
   Widget _buildLoading() {
     return Center(
-      child: CircularProgressIndicator(
-        color: Theme.of(context).colorScheme.primary,
-      ),
-    );
-  }
-
-  Widget _buildFlashOverlay() {
-    return AnimatedBuilder(
-      animation: _flashController,
-      builder: (context, _) {
-        if (!_flashController.isAnimating && _flashController.isDismissed) {
-          return const SizedBox.shrink();
-        }
-        final flashColor =
-            _flashColor ?? Theme.of(context).colorScheme.transparent;
-        // Quick flash curve: peak at 15%, then fade out
-        final t = _flashController.value;
-        final double opacity;
-        if (t < 0.15) {
-          opacity = (t / 0.15) * 0.35;
-        } else {
-          opacity = (1.0 - ((t - 0.15) / 0.85)) * 0.35;
-        }
-        final clampedOpacity = opacity.clamp(0.0, 1.0);
-
-        return IgnorePointer(
-          child: Stack(
-            children: [
-              Container(
-                color: flashColor.withValues(alpha: clampedOpacity * 0.05),
-              ),
-              Positioned(
-                left: _isSwipeLeft ? 0 : null,
-                right: _isSwipeLeft ? null : 0,
-                top: 0,
-                bottom: 0,
-                width: 6,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: flashColor.withValues(alpha: clampedOpacity),
-                    boxShadow: [
-                      BoxShadow(
-                        color: flashColor.withValues(
-                          alpha: clampedOpacity * 0.42,
-                        ),
-                        blurRadius: 18,
-                        spreadRadius: 4,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+      child: CircularProgressIndicator(color: context.premiumColors.accent),
     );
   }
 
@@ -390,12 +350,14 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
 
     final vocabularyError = vocabularyAsync.error;
     if (vocabularyError != null) {
-      return _LearningMessage(message: 'Error: $vocabularyError');
+      return _LearningMessage(
+        message: context.l10n.errorLabel(vocabularyError),
+      );
     }
 
     final learningError = learningAsync.error;
     if (learningError != null) {
-      return _LearningMessage(message: 'Error: $learningError');
+      return _LearningMessage(message: context.l10n.errorLabel(learningError));
     }
 
     final allVocabulary = vocabularyAsync.valueOrNull ?? const [];
@@ -413,15 +375,13 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
     VocabularyLearningState learningState,
   ) {
     if (allVocabulary.isEmpty) {
-      return const _LearningMessage(message: 'No vocabulary items available');
+      return _LearningMessage(message: context.l10n.noVocabularyItemsAvailable);
     }
 
     final vocabulary = allVocabulary;
 
     if (vocabulary.isEmpty) {
-      return const _LearningMessage(
-        message: 'No vocabulary items in this batch',
-      );
+      return _LearningMessage(message: context.l10n.noVocabularyItemsInBatch);
     }
 
     if (learningState.viewingIndex >= vocabulary.length) {
@@ -439,9 +399,6 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
     return LearningCompletionScreen(
       totalCards: totalCards,
       blockNumber: config.blockNumber,
-      hardCount: learningState.hardCount,
-      easyCount: learningState.easyCount,
-      showStats: config.isReviewFlow,
       hasPlayedCompletionSound: learningState.hasPlayedCompletionSound,
       onSoundPlayed: () {
         if (!learningState.hasPlayedCompletionSound) {
@@ -452,11 +409,9 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
         }
       },
       onFinish: () {
-        Navigator.of(
-          context,
-        ).pushNamedAndRemoveUntil(RouteNames.home, (route) => false);
+        unawaited(_finishCompletedStudy(config));
       },
-      onQuiz: config.isCardsFlow && config.hasBlock
+      onQuiz: config.hasBlock
           ? () => _openCurrentSetQuiz(config, totalCards)
           : null,
     );
@@ -474,22 +429,11 @@ class _VocabularyLearningPageState extends ConsumerState<VocabularyLearningPage>
       isFinishing: learningState.isFinishing,
       level: config.level,
       learningMode: config.learningMode,
-      studyFlow: config.studyFlow,
       flipController: _flipController,
       onSpeak: _speak,
       onFlipTap: _handleFlipTap,
       onPrevious: () => _handlePreviousCard(config),
       onNext: () => _handleNextCard(config, vocabulary.length),
-      onSwipeLeft: () => _handleSwipeLeft(
-        config,
-        vocabulary[learningState.viewingIndex],
-        vocabulary.length,
-      ),
-      onSwipeRight: () => _handleSwipeRight(
-        config,
-        vocabulary[learningState.viewingIndex],
-        vocabulary.length,
-      ),
     );
   }
 }

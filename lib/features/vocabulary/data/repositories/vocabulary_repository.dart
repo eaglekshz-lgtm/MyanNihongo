@@ -54,8 +54,11 @@ abstract class VocabularyRepository {
   Future<List<VocabularyItemModel>> getVocabularyByLevelWithRange(
     String level,
     int offset,
-    int limit,
-  );
+    int limit, {
+    String? wordType,
+    List<int> wordIds = const [],
+    List<int> categoryIds = const [],
+  });
 
   /// Get all vocabulary items
   Future<List<VocabularyItemModel>> getAllVocabulary();
@@ -102,8 +105,6 @@ abstract class VocabularyRepository {
     int totalWords, {
     String? wordType,
     bool isCompleted = false,
-    int hardCount = 0,
-    int easyCount = 0,
   });
 
   /// Reset block progress to start over

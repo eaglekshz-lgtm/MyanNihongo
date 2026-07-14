@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
 import 'route_names.dart';
 import '../../features/vocabulary/presentation/pages/home_page.dart';
-import '../../features/vocabulary/presentation/pages/level_selection_page.dart';
 import '../../features/vocabulary/presentation/pages/learning_mode_config_page.dart';
-import '../../features/vocabulary/presentation/pages/batch_selection_page.dart';
 import '../../features/vocabulary/presentation/pages/vocabulary_learning_page.dart';
 import '../../features/vocabulary/presentation/pages/bookmarked_vocabulary_page.dart';
+import '../../features/vocabulary/presentation/pages/listening_setup_page.dart';
 import '../../features/vocabulary/presentation/pages/listening_mode_page.dart';
-import '../../features/vocabulary/presentation/pages/srs_due_review_page.dart';
-import '../../features/vocabulary/presentation/pages/weak_words_page.dart';
 import '../../features/quiz/presentation/pages/quiz_setup_page.dart';
 import '../../features/quiz/presentation/pages/quiz_result_page.dart';
 import '../../features/quiz/presentation/pages/vocabulary_quiz_page.dart';
@@ -25,16 +22,12 @@ class AppRoutes {
       case RouteNames.home:
         return _buildRoute(const HomePage(), settings);
 
-      case RouteNames.levelSelection:
-        return _buildRoute(const LevelSelectionPage(), settings);
-
       case RouteNames.learningModeConfig:
+      case '/learning-mode-config':
         return _buildRoute(const LearningModeConfigPage(), settings);
 
-      case RouteNames.batchSelection:
-        return _buildRoute(const BatchSelectionPage(), settings);
-
       case RouteNames.vocabularyLearning:
+      case '/vocabulary-learning':
         return _buildRoute(const VocabularyLearningPage(), settings);
 
       case RouteNames.vocabularyQuiz:
@@ -43,14 +36,11 @@ class AppRoutes {
       case RouteNames.bookmarkedVocabulary:
         return _buildRoute(const BookmarkedVocabularyPage(), settings);
 
+      case RouteNames.listeningSetup:
+        return _buildRoute(const ListeningSetupPage(), settings);
+
       case RouteNames.listeningMode:
         return _buildRoute(const ListeningModePage(), settings);
-
-      case RouteNames.srsDueReview:
-        return _buildRoute(const SrsDueReviewPage(), settings);
-
-      case RouteNames.weakWords:
-        return _buildRoute(const WeakWordsPage(), settings);
 
       case RouteNames.quizSetup:
         return _buildRoute(const QuizSetupPage(), settings);

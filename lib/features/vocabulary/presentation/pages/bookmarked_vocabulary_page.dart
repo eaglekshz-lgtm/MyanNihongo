@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:hugeicons/hugeicons.dart';
+
+import '../../../../core/enums/app_enums.dart';
+import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/logger.dart';
+import '../../../../core/widgets/premium_surface.dart';
 import '../../data/models/vocabulary_item_model.dart';
 import '../../data/providers/bookmark_providers.dart';
-import '../../../../core/widgets/glass_container.dart';
-import '../../../../core/widgets/premium_surface.dart';
 import '../constants/vocabulary_learning_constants.dart';
-import '../widgets/learning/absorb_card_widget.dart';
+import '../widgets/learning/learning_screen.dart';
 
 class BookmarkedVocabularyPage extends ConsumerWidget {
   const BookmarkedVocabularyPage({super.key});
@@ -16,16 +21,11 @@ class BookmarkedVocabularyPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bookmarkedVocabularyAsync = ref.watch(bookmarkedVocabularyProvider);
-    final bookmarkCountAsync = ref.watch(bookmarkCountProvider);
 
     return Scaffold(
       backgroundColor: context.premiumColors.ink,
       appBar: AppBar(
-        title: bookmarkCountAsync.when(
-          data: (count) => Text('Bookmarked Words ($count)'),
-          loading: () => const Text('Bookmarked Words'),
-          error: (_, __) => const Text('Bookmarked Words'),
-        ),
+        title: Text(context.l10n.savedWords),
         centerTitle: true,
         backgroundColor: context.premiumColors.ink,
         foregroundColor: context.premiumColors.text,
@@ -33,31 +33,62 @@ class BookmarkedVocabularyPage extends ConsumerWidget {
         actions: [
           bookmarkedVocabularyAsync.when(
             data: (vocabulary) => vocabulary.isNotEmpty
-                ? Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        icon: HugeIcon(
-                          icon: HugeIcons.strokeRoundedCode,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ? PopupMenuButton<_SavedWordsAction>(
+                    tooltip: context.l10n.savedWordsActions,
+                    color: context.premiumColors.panelElevated,
+                    surfaceTintColor: Theme.of(context).colorScheme.transparent,
+                    onSelected: (action) {
+                      switch (action) {
+                        case _SavedWordsAction.copy:
+                          _showExtractDialog(context, vocabulary);
+                        case _SavedWordsAction.clear:
+                          _showClearConfirmation(context, ref);
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      PopupMenuItem(
+                        value: _SavedWordsAction.copy,
+                        child: Row(
+                          children: [
+                            const Icon(Icons.copy_rounded),
+                            const SizedBox(width: 12),
+                            Text(context.l10n.copyList),
+                          ],
                         ),
-                        tooltip: 'Extract Bookmarks',
-                        onPressed: () =>
-                            _showExtractDialog(context, vocabulary),
                       ),
-                      IconButton(
-                        icon: HugeIcon(
-                          icon: HugeIcons.strokeRoundedDelete02,
-                          color: Theme.of(context).colorScheme.error,
+                      PopupMenuItem(
+                        value: _SavedWordsAction.clear,
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.delete_outline_rounded,
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              context.l10n.clearSavedWords,
+                              style: AppTheme.bodyMedium.copyWith(
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                            ),
+                          ],
                         ),
-                        tooltip: 'Clear all bookmarks',
-                        onPressed: () => _showClearConfirmation(context, ref),
                       ),
                     ],
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Text(
+                        context.l10n.edit,
+                        style: AppTheme.titleMedium.copyWith(
+                          color: context.premiumColors.accent,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
                   )
                 : const SizedBox.shrink(),
             loading: () => const SizedBox.shrink(),
-            error: (_, __) => const SizedBox.shrink(),
+            error: (_, _) => const SizedBox.shrink(),
           ),
         ],
       ),
@@ -67,36 +98,25 @@ class BookmarkedVocabularyPage extends ConsumerWidget {
             if (vocabulary.isEmpty) {
               return const _EmptyStateWidget();
             }
-            return _VocabularyListWidget(vocabulary: vocabulary);
+            return _SavedWordsListView(vocabulary: vocabulary);
           },
-          loading: () => const Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                CircularProgressIndicator(),
-                SizedBox(height: 16),
-                Text('Loading bookmarked words...'),
-              ],
-            ),
-          ),
-          error: (error, stack) => _ErrorStateWidget(error: error.toString()),
+          loading: () => const _LoadingStateWidget(),
+          error: (error, _) => _ErrorStateWidget(error: error.toString()),
         ),
       ),
     );
   }
 
   void _showClearConfirmation(BuildContext context, WidgetRef ref) {
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Clear All Bookmarks?'),
-        content: const Text(
-          'Are you sure you want to remove all bookmarked words? This action cannot be undone.',
-        ),
+        title: Text(context.l10n.clearSavedWordsQuestion),
+        content: Text(context.l10n.clearSavedWordsContent),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -107,11 +127,13 @@ class BookmarkedVocabularyPage extends ConsumerWidget {
               ref.invalidate(allBookmarksProvider);
               ref.invalidate(bookmarkCountProvider);
               ref.invalidate(bookmarkedVocabularyProvider);
+              ref.invalidate(bookmarkedIdsProvider);
+              ref.invalidate(bookmarkNotifierProvider);
 
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: const Text('All bookmarks cleared'),
+                    content: Text(context.l10n.savedWordsCleared),
                     backgroundColor: Theme.of(context).colorScheme.success,
                   ),
                 );
@@ -121,7 +143,7 @@ class BookmarkedVocabularyPage extends ConsumerWidget {
               backgroundColor: Theme.of(context).colorScheme.error,
             ),
             child: Text(
-              'Clear All',
+              context.l10n.clear,
               style: AppTheme.bodyMedium.copyWith(
                 color: Theme.of(context).colorScheme.fixedWhite,
               ),
@@ -142,10 +164,10 @@ class BookmarkedVocabularyPage extends ConsumerWidget {
     }
     final markdownContent = buffer.toString();
 
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Extracted Bookmarks'),
+        title: Text(context.l10n.copySavedWords),
         content: Container(
           width: double.maxFinite,
           padding: const EdgeInsets.all(12),
@@ -161,14 +183,19 @@ class BookmarkedVocabularyPage extends ConsumerWidget {
           child: SingleChildScrollView(
             child: SelectableText(
               markdownContent,
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+              style: AppTheme.bodySmall.copyWith(
+                color: Theme.of(context).colorScheme.onSurface,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                height: 1.45,
+              ),
             ),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+            child: Text(context.l10n.close),
           ),
           ElevatedButton.icon(
             onPressed: () {
@@ -182,7 +209,7 @@ class BookmarkedVocabularyPage extends ConsumerWidget {
                         color: Theme.of(context).colorScheme.onInverseSurface,
                       ),
                       const SizedBox(width: 8),
-                      const Text('Copied to clipboard'),
+                      Text(context.l10n.savedWordsCopied),
                     ],
                   ),
                   backgroundColor: Theme.of(context).colorScheme.inverseSurface,
@@ -196,7 +223,7 @@ class BookmarkedVocabularyPage extends ConsumerWidget {
               icon: HugeIcons.strokeRoundedCopy01,
               color: Theme.of(context).colorScheme.onPrimary,
             ),
-            label: const Text('Copy All'),
+            label: Text(context.l10n.copyList),
           ),
         ],
       ),
@@ -204,61 +231,858 @@ class BookmarkedVocabularyPage extends ConsumerWidget {
   }
 }
 
-// Private Widget Classes
+enum _SavedWordsAction { copy, clear }
+
+enum _SavedWordsSort {
+  recentlyAdded('Recently added'),
+  reading('A-Z by reading'),
+  level('By level');
+
+  const _SavedWordsSort(this.label);
+
+  final String label;
+}
+
+class _SavedWordsListView extends StatefulWidget {
+  const _SavedWordsListView({required this.vocabulary});
+
+  final List<VocabularyItemModel> vocabulary;
+
+  @override
+  State<_SavedWordsListView> createState() => _SavedWordsListViewState();
+}
+
+class _SavedWordsListViewState extends State<_SavedWordsListView> {
+  final TextEditingController _searchController = TextEditingController();
+  _SavedWordsSort _sort = _SavedWordsSort.recentlyAdded;
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final visibleVocabulary = _visibleVocabulary;
+    final wordCount = widget.vocabulary.length;
+
+    return SafeArea(
+      bottom: false,
+      child: CustomScrollView(
+        physics: const BouncingScrollPhysics(),
+        slivers: [
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              22,
+              14,
+              22,
+              visibleVocabulary.isEmpty ? 28 : 16,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _SavedWordsSummary(count: wordCount),
+                      const SizedBox(height: 24),
+                      _SavedWordsSearchField(
+                        controller: _searchController,
+                        onChanged: (value) => setState(() => _query = value),
+                      ),
+                      const SizedBox(height: 30),
+                      _SavedWordsToolbar(
+                        sort: _sort,
+                        visibleCount: visibleVocabulary.length,
+                        totalCount: wordCount,
+                        onSortChanged: (sort) => setState(() => _sort = sort),
+                      ),
+                      const SizedBox(height: 16),
+                      if (visibleVocabulary.isEmpty)
+                        _NoSearchResults(query: _query),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (visibleVocabulary.isNotEmpty)
+            _SavedWordsGroupedList(
+              vocabulary: visibleVocabulary,
+              onTap: (item) => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => _SavedWordsDetailPage(
+                    vocabulary: visibleVocabulary,
+                    initialIndex: visibleVocabulary.indexOf(item),
+                  ),
+                ),
+              ),
+            ),
+          if (visibleVocabulary.isNotEmpty)
+            const SliverToBoxAdapter(child: SizedBox(height: 28)),
+        ],
+      ),
+    );
+  }
+
+  List<VocabularyItemModel> get _visibleVocabulary {
+    final normalizedQuery = _query.trim().toLowerCase();
+    final filtered = normalizedQuery.isEmpty
+        ? List<VocabularyItemModel>.of(widget.vocabulary)
+        : widget.vocabulary.where((item) {
+            final searchableText = [
+              item.word,
+              item.reading,
+              item.tag,
+              item.partOfSpeech,
+              item.translations.english,
+              item.translations.burmese,
+            ].join(' ').toLowerCase();
+            return searchableText.contains(normalizedQuery);
+          }).toList();
+
+    switch (_sort) {
+      case _SavedWordsSort.recentlyAdded:
+        return filtered;
+      case _SavedWordsSort.reading:
+        return filtered..sort((a, b) {
+          final readingComparison = a.reading.compareTo(b.reading);
+          if (readingComparison != 0) return readingComparison;
+          return a.word.compareTo(b.word);
+        });
+      case _SavedWordsSort.level:
+        return filtered..sort((a, b) {
+          final levelComparison = a.tag.compareTo(b.tag);
+          if (levelComparison != 0) return levelComparison;
+          return a.reading.compareTo(b.reading);
+        });
+    }
+  }
+}
+
+class _SavedWordsSummary extends StatelessWidget {
+  const _SavedWordsSummary({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+    final summary = context.l10n.savedWordsSummary(count);
+    final countText = '$count';
+    final suffix = summary.startsWith(countText)
+        ? summary.substring(countText.length)
+        : ' $summary';
+
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: '$count',
+            style: AppTextStyles.titleMedium.copyWith(
+              color: palette.accent,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              height: 1.2,
+            ),
+          ),
+          TextSpan(text: suffix),
+        ],
+      ),
+      style: AppTextStyles.titleMedium.copyWith(
+        color: palette.textMuted,
+        fontSize: 16,
+        fontWeight: FontWeight.w700,
+        height: 1.25,
+      ),
+    );
+  }
+}
+
+class _SavedWordsSearchField extends StatelessWidget {
+  const _SavedWordsSearchField({
+    required this.controller,
+    required this.onChanged,
+  });
+
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+
+    return SizedBox(
+      height: 54,
+      child: TextField(
+        controller: controller,
+        onChanged: onChanged,
+        textInputAction: TextInputAction.search,
+        style: AppTheme.bodyLarge.copyWith(
+          color: palette.text,
+          fontWeight: FontWeight.w600,
+        ),
+        decoration: InputDecoration(
+          hintText: context.l10n.searchSavedWords,
+          hintStyle: AppTheme.bodyLarge.copyWith(
+            color: palette.textMuted,
+            fontWeight: FontWeight.w700,
+          ),
+          prefixIcon: Icon(
+            Icons.search_rounded,
+            color: palette.textMuted,
+            size: 24,
+          ),
+          prefixIconConstraints: const BoxConstraints(
+            minWidth: 50,
+            minHeight: 54,
+          ),
+          filled: true,
+          fillColor: palette.panel,
+          contentPadding: const EdgeInsets.fromLTRB(0, 0, 16, 1),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(15),
+            borderSide: BorderSide(color: palette.border),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(15),
+            borderSide: BorderSide(color: palette.accent, width: 1.2),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SavedWordsToolbar extends StatelessWidget {
+  const _SavedWordsToolbar({
+    required this.sort,
+    required this.visibleCount,
+    required this.totalCount,
+    required this.onSortChanged,
+  });
+
+  final _SavedWordsSort sort;
+  final int visibleCount;
+  final int totalCount;
+  final ValueChanged<_SavedWordsSort> onSortChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+    final resultLabel = visibleCount == totalCount
+        ? context.l10n.wordCount(totalCount)
+        : context.l10n.visibleWordCount(
+            visibleCount: visibleCount,
+            totalCount: totalCount,
+          );
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                context.l10n.allWordsUpper,
+                style: AppTextStyles.eyebrow.copyWith(
+                  color: palette.textMuted,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  height: 1,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '$resultLabel • ${context.l10n.savedWordsSortLabel(sort)}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: palette.textSoft,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  height: 1.15,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        PopupMenuButton<_SavedWordsSort>(
+          initialValue: sort,
+          tooltip: context.l10n.filterSavedWords,
+          color: palette.panelElevated,
+          elevation: 0,
+          constraints: const BoxConstraints(minWidth: 244, maxWidth: 270),
+          offset: const Offset(0, 8),
+          position: PopupMenuPosition.under,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: palette.border, width: 1),
+          ),
+          surfaceTintColor: Theme.of(context).colorScheme.transparent,
+          onSelected: onSortChanged,
+          itemBuilder: (context) => _SavedWordsSort.values.map((option) {
+            final isSelected = option == sort;
+            return PopupMenuItem(
+              value: option,
+              height: 48,
+              padding: const EdgeInsets.symmetric(horizontal: 9),
+              child: Container(
+                height: 38,
+                padding: const EdgeInsets.symmetric(horizontal: 11),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? palette.accent.withValues(alpha: 0.20)
+                      : Theme.of(context).colorScheme.transparent,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      _sortIcon(option),
+                      color: isSelected ? palette.accent : palette.textMuted,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 11),
+                    Expanded(
+                      child: Text(
+                        context.l10n.savedWordsSortLabel(option),
+                        style: AppTheme.titleMedium.copyWith(
+                          color: isSelected ? palette.text : palette.textSoft,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          height: 1.1,
+                        ),
+                      ),
+                    ),
+                    if (isSelected) ...[
+                      const SizedBox(width: 8),
+                      Icon(
+                        Icons.check_rounded,
+                        color: palette.accent,
+                        size: 18,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          }).toList(),
+          child: Container(
+            height: 42,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: palette.accent.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: palette.accent.withValues(alpha: 0.22)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.tune_rounded, color: palette.accent, size: 20),
+                const SizedBox(width: 7),
+                Text(
+                  context.l10n.filter,
+                  style: AppTheme.titleMedium.copyWith(
+                    color: palette.text,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    height: 1,
+                  ),
+                ),
+                const SizedBox(width: 2),
+                Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  color: palette.textMuted,
+                  size: 20,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  IconData _sortIcon(_SavedWordsSort sort) {
+    switch (sort) {
+      case _SavedWordsSort.recentlyAdded:
+        return Icons.schedule_rounded;
+      case _SavedWordsSort.reading:
+        return Icons.sort_by_alpha_rounded;
+      case _SavedWordsSort.level:
+        return Icons.layers_outlined;
+    }
+  }
+}
+
+class _SavedWordsGroupedList extends StatelessWidget {
+  const _SavedWordsGroupedList({required this.vocabulary, required this.onTap});
+
+  final List<VocabularyItemModel> vocabulary;
+  final ValueChanged<VocabularyItemModel> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+
+    return SliverPadding(
+      padding: const EdgeInsets.symmetric(horizontal: 22),
+      sliver: SliverList.builder(
+        itemCount: vocabulary.length,
+        itemBuilder: (context, index) {
+          final isFirst = index == 0;
+          final isLast = index == vocabulary.length - 1;
+          final radius = BorderRadius.vertical(
+            top: isFirst ? const Radius.circular(18) : Radius.zero,
+            bottom: isLast ? const Radius.circular(18) : Radius.zero,
+          );
+
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: palette.panel,
+                  borderRadius: radius,
+                  border: Border.all(color: palette.border),
+                ),
+                child: ClipRRect(
+                  borderRadius: radius,
+                  child: _SavedWordTile(
+                    item: vocabulary[index],
+                    onTap: () => onTap(vocabulary[index]),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _NoSearchResults extends StatelessWidget {
+  const _NoSearchResults({required this.query});
+
+  final String query;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+
+    return PremiumPanel(
+      radius: 18,
+      shadow: false,
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+      child: Text(
+        query.trim().isEmpty
+            ? context.l10n.noSavedWordsFound
+            : context.l10n.noSavedWordsMatch(query.trim()),
+        textAlign: TextAlign.center,
+        style: AppTheme.bodyMedium.copyWith(
+          color: palette.textMuted,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+class _LevelBadge extends StatelessWidget {
+  const _LevelBadge({required this.level});
+
+  final String level;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+
+    return Container(
+      width: 42,
+      height: 42,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: palette.accent.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: palette.accent.withValues(alpha: 0.18),
+          width: 0.8,
+        ),
+      ),
+      child: Text(
+        level.trim().isEmpty ? 'N?' : level.toUpperCase(),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: AppTextStyles.titleMedium.copyWith(
+          color: palette.accent,
+          fontSize: 15,
+          fontWeight: FontWeight.w800,
+          height: 1,
+        ),
+      ),
+    );
+  }
+}
+
+class _SavedWordTile extends StatelessWidget {
+  const _SavedWordTile({required this.item, required this.onTap});
+
+  final VocabularyItemModel item;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+    final word = item.word.trim().isEmpty ? item.reading : item.word;
+    final reading = item.reading.trim();
+    final meaning = item.translations.burmese.trim().isNotEmpty
+        ? item.translations.burmese.trim()
+        : item.translations.english.trim();
+
+    return InkWell(
+      onTap: onTap,
+      child: SizedBox(
+        height: 80,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              _LevelBadge(level: item.tag),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      word,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.japaneseText.copyWith(
+                        color: palette.text,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        height: 1.05,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      _tileSubtitle(reading: reading, meaning: meaning),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: palette.textMuted,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        height: 1.1,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: palette.textMuted,
+                size: 28,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _tileSubtitle({required String reading, required String meaning}) {
+    if (reading.isEmpty) return meaning;
+    if (meaning.isEmpty) return reading;
+    return '$reading · $meaning';
+  }
+}
+
+class _SavedWordsDetailPage extends StatefulWidget {
+  const _SavedWordsDetailPage({
+    required this.vocabulary,
+    required this.initialIndex,
+  });
+
+  final List<VocabularyItemModel> vocabulary;
+  final int initialIndex;
+
+  @override
+  State<_SavedWordsDetailPage> createState() => _SavedWordsDetailPageState();
+}
+
+class _SavedWordsDetailPageState extends State<_SavedWordsDetailPage> {
+  bool _autoRevealMeaning = false;
+
+  void _toggleAutoRevealMeaning() {
+    setState(() => _autoRevealMeaning = !_autoRevealMeaning);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: context.premiumColors.ink,
+      appBar: AppBar(
+        title: Text(context.l10n.savedWord),
+        backgroundColor: context.premiumColors.ink,
+        foregroundColor: context.premiumColors.text,
+        surfaceTintColor: Theme.of(context).colorScheme.transparent,
+        actions: [
+          IconButton(
+            tooltip: _autoRevealMeaning
+                ? context.l10n.hideMeaningsTooltip
+                : context.l10n.revealMeaningsTooltip,
+            onPressed: _toggleAutoRevealMeaning,
+            icon: Icon(
+              _autoRevealMeaning
+                  ? Icons.visibility_off_rounded
+                  : Icons.visibility_rounded,
+            ),
+          ),
+        ],
+      ),
+      body: PremiumAtmosphere(
+        child: _SavedWordsLearningView(
+          vocabulary: widget.vocabulary,
+          initialIndex: widget.initialIndex,
+          autoRevealMeaning: _autoRevealMeaning,
+        ),
+      ),
+    );
+  }
+}
+
+class _SavedWordsLearningView extends ConsumerStatefulWidget {
+  const _SavedWordsLearningView({
+    required this.vocabulary,
+    required this.initialIndex,
+    required this.autoRevealMeaning,
+  });
+
+  final List<VocabularyItemModel> vocabulary;
+  final int initialIndex;
+  final bool autoRevealMeaning;
+
+  @override
+  ConsumerState<_SavedWordsLearningView> createState() =>
+      _SavedWordsLearningViewState();
+}
+
+class _SavedWordsLearningViewState
+    extends ConsumerState<_SavedWordsLearningView>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _flipController;
+  final FlutterTts _tts = FlutterTts();
+  int _viewingIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _viewingIndex = widget.initialIndex.clamp(0, widget.vocabulary.length - 1);
+    _flipController = AnimationController(
+      vsync: this,
+      duration: VocabularyLearningConstants.flipDuration,
+    );
+    _flipController.value = widget.autoRevealMeaning ? 1 : 0;
+    _initializeTts();
+  }
+
+  @override
+  void didUpdateWidget(covariant _SavedWordsLearningView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_viewingIndex >= widget.vocabulary.length) {
+      _viewingIndex = (widget.vocabulary.length - 1).clamp(0, 1 << 30);
+      _flipController.value = widget.autoRevealMeaning ? 1 : 0;
+    }
+
+    if (oldWidget.autoRevealMeaning != widget.autoRevealMeaning) {
+      if (widget.autoRevealMeaning) {
+        _flipController.forward();
+      } else {
+        _flipController.reverse();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _tts.stop();
+    _flipController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _initializeTts() async {
+    try {
+      await _tts.setLanguage(VocabularyLearningConstants.japaneseLanguage);
+      await _tts.setSpeechRate(VocabularyLearningConstants.ttsSpeechRate);
+      await _tts.setVolume(VocabularyLearningConstants.ttsVolume);
+      await _tts.setPitch(VocabularyLearningConstants.ttsPitch);
+    } catch (e) {
+      AppLogger.warning('TTS init error: $e', 'SavedWords');
+    }
+  }
+
+  Future<void> _speak(String text) async {
+    try {
+      await _tts.stop();
+      await _tts.speak(text);
+    } catch (e) {
+      AppLogger.warning('TTS speak error: $e', 'SavedWords');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LearningScreen(
+      vocabulary: widget.vocabulary,
+      viewingIndex: _viewingIndex,
+      lastCompletedCount: _viewingIndex,
+      isFinishing: false,
+      level: context.l10n.saved,
+      learningMode: CardStyle.revealMode.code,
+      flipController: _flipController,
+      onSpeak: _speak,
+      onFlipTap: _handleFlipTap,
+      onPrevious: _viewingIndex > 0 ? _goPrevious : null,
+      onNext: _viewingIndex < widget.vocabulary.length - 1 ? _goNext : null,
+    );
+  }
+
+  void _handleFlipTap() {
+    if (_flipController.value < 1) {
+      _flipController.forward();
+      return;
+    }
+    _flipController.reverse();
+  }
+
+  void _goPrevious() {
+    if (_viewingIndex <= 0) return;
+    setState(() {
+      _viewingIndex -= 1;
+      _flipController.value = widget.autoRevealMeaning ? 1 : 0;
+    });
+  }
+
+  void _goNext() {
+    if (_viewingIndex >= widget.vocabulary.length - 1) return;
+    setState(() {
+      _viewingIndex += 1;
+      _flipController.value = widget.autoRevealMeaning ? 1 : 0;
+    });
+  }
+}
+
+class _LoadingStateWidget extends StatelessWidget {
+  const _LoadingStateWidget();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+
+    return SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 320),
+          child: PremiumPanel(
+            radius: 20,
+            shadow: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox.square(
+                  dimension: 34,
+                  child: CircularProgressIndicator(strokeWidth: 3),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  context.l10n.loadingSavedWords,
+                  style: AppTheme.bodyMedium.copyWith(
+                    color: palette.textSoft,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class _EmptyStateWidget extends StatelessWidget {
   const _EmptyStateWidget();
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            HugeIcon(
-              icon: HugeIcons.strokeRoundedBookmark01,
-              size: 120.0,
-              color: Theme.of(
-                context,
-              ).colorScheme.outline.withValues(alpha: 0.3),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'No Bookmarks Yet',
-              style: AppTheme.headlineMedium.copyWith(
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurface.withValues(alpha: 0.6),
+    final palette = context.premiumColors;
+
+    return SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: PremiumPanel(
+              radius: 22,
+              padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 58,
+                    height: 58,
+                    decoration: BoxDecoration(
+                      color: palette.accent.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: palette.accent.withValues(alpha: 0.18),
+                      ),
+                    ),
+                    child: Icon(
+                      Icons.bookmark_border_rounded,
+                      size: 30,
+                      color: palette.accent,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    context.l10n.noSavedWordsYet,
+                    textAlign: TextAlign.center,
+                    style: AppTheme.titleLarge.copyWith(
+                      color: palette.text,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    context.l10n.savedVocabularyAppearHere,
+                    textAlign: TextAlign.center,
+                    style: AppTheme.bodyMedium.copyWith(
+                      color: palette.textMuted,
+                      height: 1.35,
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  FilledButton.icon(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.chevron_left_rounded),
+                    label: Text(context.l10n.back),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 12),
-            Text(
-              'Bookmark words while learning to review them later',
-              style: AppTheme.bodyMedium.copyWith(
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurface.withValues(alpha: 0.5),
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 32),
-            ElevatedButton.icon(
-              onPressed: () => Navigator.pop(context),
-              icon: HugeIcon(
-                icon: HugeIcons.strokeRoundedArrowLeft01,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-              label: const Text('Back to Home'),
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 32,
-                  vertical: 16,
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -272,805 +1096,67 @@ class _ErrorStateWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            HugeIcon(
-              icon: HugeIcons.strokeRoundedAlertCircle,
-              size: 80.0,
-              color: Theme.of(context).colorScheme.error,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Error Loading Bookmarks',
-              style: AppTheme.titleLarge.copyWith(
-                color: Theme.of(context).colorScheme.error,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Theme.of(
-                  context,
-                ).colorScheme.errorContainer.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.error.withValues(alpha: 0.3),
-                ),
-              ),
+    final cs = Theme.of(context).colorScheme;
+    final palette = context.premiumColors;
+
+    return SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 380),
+            child: PremiumPanel(
+              radius: 22,
+              padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
+              borderColor: cs.error.withValues(alpha: 0.24),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: cs.error.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: cs.error.withValues(alpha: 0.18),
+                      ),
+                    ),
+                    child: HugeIcon(
+                      icon: HugeIcons.strokeRoundedAlertCircle,
+                      size: 28.0,
+                      color: cs.error,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
                   Text(
-                    'Error Details',
-                    style: AppTheme.bodySmall.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).colorScheme.onErrorContainer,
+                    context.l10n.couldNotLoadSavedWords,
+                    textAlign: TextAlign.center,
+                    style: AppTheme.titleLarge.copyWith(
+                      color: palette.text,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     error,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
                     style: AppTheme.bodySmall.copyWith(
-                      color: Theme.of(context).colorScheme.error,
+                      color: palette.textMuted,
+                      height: 1.35,
                     ),
+                  ),
+                  const SizedBox(height: 22),
+                  FilledButton.icon(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.chevron_left_rounded),
+                    label: Text(context.l10n.back),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 24),
-            ElevatedButton.icon(
-              onPressed: () => Navigator.pop(context),
-              icon: HugeIcon(
-                icon: HugeIcons.strokeRoundedArrowLeft01,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-              label: const Text('Back to Home'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Vocabulary list widget with header and scrollable items
-class _VocabularyListWidget extends StatefulWidget {
-  const _VocabularyListWidget({required this.vocabulary});
-
-  final List<VocabularyItemModel> vocabulary;
-
-  @override
-  State<_VocabularyListWidget> createState() => _VocabularyListWidgetState();
-}
-
-class _VocabularyListWidgetState extends State<_VocabularyListWidget> {
-  String _selectedFilter = 'All';
-
-  List<String> get _availableFilters {
-    final filters = <String>{};
-    for (final item in widget.vocabulary) {
-      filters.add(_VocabularyCardWidget._getJlptLevel(item));
-      if (item.partOfSpeech.isNotEmpty) {
-        filters.add(item.partOfSpeech.trim());
-      }
-    }
-
-    final jlptOrder = ['N5', 'N4', 'N3', 'N2', 'N1'];
-    final sortedFilters = filters.toList()
-      ..sort((a, b) {
-        final aIsJlpt = a.startsWith('N') && a.length == 2;
-        final bIsJlpt = b.startsWith('N') && b.length == 2;
-
-        if (aIsJlpt && bIsJlpt) {
-          return jlptOrder.indexOf(a).compareTo(jlptOrder.indexOf(b));
-        } else if (aIsJlpt) {
-          return -1;
-        } else if (bIsJlpt) {
-          return 1;
-        }
-        return a.compareTo(b);
-      });
-
-    return ['All', ...sortedFilters];
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
-    final filteredVocabulary = widget.vocabulary.where((item) {
-      if (_selectedFilter == 'All') return true;
-      if (_selectedFilter.startsWith('N') && _selectedFilter.length == 2) {
-        return _VocabularyCardWidget._getJlptLevel(item) == _selectedFilter;
-      }
-      return item.partOfSpeech.trim() == _selectedFilter;
-    }).toList();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Header with count and Filter button
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-          child: Row(
-            children: [
-              Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  color: cs.primary,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                '${filteredVocabulary.length} words bookmarked',
-                style: AppTheme.titleMedium.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: cs.primary,
-                ),
-              ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: cs.surfaceContainerHighest.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    HugeIcon(
-                      icon: HugeIcons.strokeRoundedSlidersHorizontal,
-                      size: 16.0,
-                      color: cs.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Filter',
-                      style: AppTheme.labelLarge.copyWith(
-                        color: cs.onSurfaceVariant,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        // Filter chips row
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-          child: Row(
-            children: _availableFilters.map((filter) {
-              final isSelected = filter == _selectedFilter;
-              return Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: InkWell(
-                  onTap: () => setState(() => _selectedFilter = filter),
-                  borderRadius: BorderRadius.circular(24),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? cs.primary
-                          : cs.surfaceContainerHighest.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(
-                        color: isSelected
-                            ? cs.primary
-                            : cs.outline.withValues(alpha: 0.1),
-                      ),
-                    ),
-                    child: Text(
-                      filter,
-                      style: AppTheme.labelLarge.copyWith(
-                        color: isSelected ? cs.onPrimary : cs.onSurfaceVariant,
-                        fontWeight: isSelected
-                            ? FontWeight.w700
-                            : FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-
-        // List of vocabulary
-        Expanded(
-          child: filteredVocabulary.isEmpty
-              ? Center(
-                  child: Text(
-                    'No words found for this filter.',
-                    style: AppTheme.bodyLarge.copyWith(
-                      color: cs.onSurface.withValues(alpha: 0.5),
-                    ),
-                  ),
-                )
-              : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  itemCount: filteredVocabulary.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final item = filteredVocabulary[index];
-                    return _VocabularyCardWidget(
-                      item: item,
-                      vocabulary: filteredVocabulary,
-                      index: index,
-                    );
-                  },
-                ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Individual vocabulary card widget with detailed information
-class _VocabularyCardWidget extends StatelessWidget {
-  const _VocabularyCardWidget({
-    required this.item,
-    required this.vocabulary,
-    required this.index,
-  });
-
-  final VocabularyItemModel item;
-  final List<VocabularyItemModel> vocabulary;
-  final int index;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final level = _getJlptLevel(item);
-
-    return Material(
-      color: cs.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(24),
-        onTap: () => _openDetail(context),
-        child: GlassContainer(
-          blur: 0.0,
-          tintColor: cs.primary,
-          tintOpacity: 0.10,
-          borderRadius: BorderRadius.circular(24),
-          borderColor: cs.primary.withValues(alpha: 0.15),
-          borderWidth: 1.0,
-          shadow: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: _BookmarkListText(item: item)),
-                    const SizedBox(width: 12),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: _JlptChip(level: level),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                _PartOfSpeechChip(label: item.partOfSpeech),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _openDetail(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => _BookmarkedVocabularyDetailPage(
-          vocabulary: vocabulary,
-          initialIndex: index,
-        ),
-      ),
-    );
-  }
-
-  static String _getJlptLevel(VocabularyItemModel item) {
-    final tag = item.tag.trim().toUpperCase();
-    if (RegExp(r'^N[1-5]$').hasMatch(tag)) return tag;
-
-    if (item.id < 1000) {
-      return 'N5';
-    } else if (item.id < 2000) {
-      return 'N4';
-    } else if (item.id < 3000) {
-      return 'N3';
-    } else if (item.id < 4000) {
-      return 'N2';
-    } else {
-      return 'N1';
-    }
-  }
-}
-
-class _BookmarkListText extends StatelessWidget {
-  const _BookmarkListText({required this.item});
-
-  final VocabularyItemModel item;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final displayWord = item.word.trim().isEmpty
-        ? item.reading.trim()
-        : item.word.trim();
-    final subtitle = item.translations.burmese.trim();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          displayWord,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: AppTheme.japaneseText.copyWith(
-            color: cs.onSurface,
-            fontSize: 18,
-            fontWeight: FontWeight.w900,
-            height: 1.2,
-          ),
-        ),
-        if (subtitle.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: AppTheme.burmeseText.copyWith(
-              color: cs.onSurface.withValues(alpha: 0.62),
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              height: 1.45,
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _PartOfSpeechChip extends StatelessWidget {
-  const _PartOfSpeechChip({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final trimmedLabel = label.trim();
-
-    if (trimmedLabel.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: cs.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        trimmedLabel,
-        style: AppTheme.bodySmall.copyWith(
-          color: cs.primary.withValues(alpha: 0.82),
-          fontWeight: FontWeight.w700,
-          fontSize: 12,
-        ),
-      ),
-    );
-  }
-}
-
-class _JlptChip extends StatelessWidget {
-  const _JlptChip({required this.level});
-
-  final String level;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final color = switch (level) {
-      'N1' => cs.jlptN1,
-      'N2' => cs.jlptN2,
-      'N3' => cs.jlptN3,
-      'N4' => cs.jlptN4,
-      _ => cs.jlptN5,
-    };
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.26)),
-      ),
-      child: Text(
-        level,
-        style: AppTheme.bodySmall.copyWith(
-          color: color,
-          fontWeight: FontWeight.w900,
-          fontSize: 12,
-          height: 1,
-        ),
-      ),
-    );
-  }
-}
-
-class _BookmarkedVocabularyDetailPage extends ConsumerStatefulWidget {
-  const _BookmarkedVocabularyDetailPage({
-    required this.vocabulary,
-    required this.initialIndex,
-  });
-
-  final List<VocabularyItemModel> vocabulary;
-  final int initialIndex;
-
-  @override
-  ConsumerState<_BookmarkedVocabularyDetailPage> createState() =>
-      _BookmarkedVocabularyDetailPageState();
-}
-
-class _BookmarkedVocabularyDetailPageState
-    extends ConsumerState<_BookmarkedVocabularyDetailPage>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _flipController;
-  late int _currentIndex;
-
-  VocabularyItemModel get _currentItem => widget.vocabulary[_currentIndex];
-
-  @override
-  void initState() {
-    super.initState();
-    _currentIndex = widget.initialIndex;
-    _flipController = AnimationController(
-      vsync: this,
-      duration: VocabularyLearningConstants.flipDuration,
-    );
-  }
-
-  @override
-  void dispose() {
-    _flipController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final item = _currentItem;
-    final isBookmarkedAsync = ref.watch(
-      isVocabularyBookmarkedProvider(item.id.toString()),
-    );
-    final isBookmarked = isBookmarkedAsync.valueOrNull ?? true;
-
-    return Scaffold(
-      backgroundColor: context.premiumColors.ink,
-      appBar: AppBar(
-        title: const Text('Card Detail'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: Center(
-              child: _JlptChip(
-                level: _VocabularyCardWidget._getJlptLevel(item),
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: PremiumAtmosphere(
-        child: SafeArea(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: _FlashcardDetailHeader(
-                  reading: item.reading,
-                  currentIndex: _currentIndex + 1,
-                  totalCount: widget.vocabulary.length,
-                ),
-              ),
-              const SizedBox(height: 14),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.translucent,
-                    onTap: _toggleFlip,
-                    child: Center(
-                      child: AbsorbCardWidget(
-                        key: ValueKey('bookmark-absorb-${item.id}'),
-                        item: item,
-                        isBookmarked: isBookmarked,
-                        flipController: _flipController,
-                        stackedTopColor: context.premiumColors.accent,
-                        onBookmarkToggle: () {
-                          final notifier = ref.read(
-                            bookmarkNotifierProvider.notifier,
-                          );
-                          notifier.toggleBookmark(item.id.toString());
-                        },
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              _BookmarkCardNavigation(
-                canGoPrevious: _currentIndex > 0,
-                canGoNext: _currentIndex < widget.vocabulary.length - 1,
-                onPrevious: () => _goTo(_currentIndex - 1),
-                onNext: () => _goTo(_currentIndex + 1),
-              ),
-              const SizedBox(height: 18),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _toggleFlip() {
-    if (_flipController.status == AnimationStatus.dismissed ||
-        _flipController.value == 0) {
-      _flipController.forward();
-    } else if (_flipController.status == AnimationStatus.completed ||
-        _flipController.value == 1) {
-      _flipController.reverse();
-    } else {
-      if (_flipController.value < 0.5) {
-        _flipController.forward();
-      } else {
-        _flipController.reverse();
-      }
-    }
-  }
-
-  void _goTo(int index) {
-    if (index < 0 || index >= widget.vocabulary.length) return;
-
-    setState(() {
-      _currentIndex = index;
-      _flipController.value = 0;
-    });
-  }
-}
-
-class _FlashcardDetailHeader extends StatelessWidget {
-  const _FlashcardDetailHeader({
-    required this.reading,
-    required this.currentIndex,
-    required this.totalCount,
-  });
-
-  final String reading;
-  final int currentIndex;
-  final int totalCount;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final palette = context.premiumColors;
-
-    return PremiumPanel(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      radius: 22,
-      color: colorScheme.brightness == Brightness.dark
-          ? palette.panel.withValues(alpha: 0.74)
-          : palette.panel,
-      shadow: false,
-      child: Row(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: colorScheme.success.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: colorScheme.success.withValues(alpha: 0.20),
-                width: 0.8,
-              ),
-            ),
-            child: Icon(
-              Icons.menu_book_rounded,
-              color: colorScheme.success,
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  reading,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.japaneseText.copyWith(
-                    color: palette.text,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    height: 1.1,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  'Tap the card to flip',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.bodySmall.copyWith(
-                    color: palette.textMuted,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    height: 1,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: colorScheme.brightness == Brightness.dark
-                  ? palette.panelSoft.withValues(alpha: 0.82)
-                  : palette.panel,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: palette.border, width: 0.8),
-            ),
-            child: Text(
-              '$currentIndex/$totalCount',
-              style: AppTheme.bodySmall.copyWith(
-                color: colorScheme.success,
-                fontSize: 12,
-                fontWeight: FontWeight.w900,
-                height: 1,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BookmarkCardNavigation extends StatelessWidget {
-  const _BookmarkCardNavigation({
-    required this.canGoPrevious,
-    required this.canGoNext,
-    required this.onPrevious,
-    required this.onNext,
-  });
-
-  final bool canGoPrevious;
-  final bool canGoNext;
-  final VoidCallback onPrevious;
-  final VoidCallback onNext;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final palette = context.premiumColors;
-
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: palette.panel.withValues(alpha: 0.88),
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: palette.border, width: 0.8),
-        boxShadow: [
-          BoxShadow(
-            color: colorScheme.success.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _NavigationButton(
-              icon: HugeIcons.strokeRoundedArrowLeft01,
-              label: 'Previous',
-              enabled: canGoPrevious,
-              onTap: onPrevious,
-            ),
-          ),
-          Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(
-              color: palette.borderStrong,
-              shape: BoxShape.circle,
-            ),
-          ),
-          Expanded(
-            child: _NavigationButton(
-              icon: HugeIcons.strokeRoundedArrowRight01,
-              label: 'Next',
-              enabled: canGoNext,
-              trailingIcon: true,
-              onTap: onNext,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _NavigationButton extends StatelessWidget {
-  const _NavigationButton({
-    required this.icon,
-    required this.label,
-    required this.enabled,
-    required this.onTap,
-    this.trailingIcon = false,
-  });
-
-  final List<List<dynamic>> icon;
-  final String label;
-  final bool enabled;
-  final VoidCallback onTap;
-  final bool trailingIcon;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final palette = context.premiumColors;
-    final color = enabled
-        ? colorScheme.success
-        : palette.textMuted.withValues(alpha: 0.45);
-    final iconWidget = HugeIcon(icon: icon, color: color, size: 24.0);
-    final labelWidget = Text(
-      label,
-      style: AppTheme.bodyLarge.copyWith(
-        color: color,
-        fontSize: 16,
-        fontWeight: FontWeight.w800,
-      ),
-    );
-
-    return Material(
-      color: Theme.of(context).colorScheme.transparent,
-      child: InkWell(
-        onTap: enabled ? onTap : null,
-        borderRadius: BorderRadius.circular(22),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: trailingIcon
-                ? [labelWidget, const SizedBox(width: 6), iconWidget]
-                : [iconWidget, const SizedBox(width: 6), labelWidget],
           ),
         ),
       ),

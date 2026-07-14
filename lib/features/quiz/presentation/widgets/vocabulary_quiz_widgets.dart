@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/premium_surface.dart';
@@ -28,7 +29,7 @@ class QuizProgressHeader extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Question $currentQuestion of $totalQuestions',
+                context.l10n.questionProgress(currentQuestion, totalQuestions),
                 style: AppTextStyles.bodySmall.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.w600,
@@ -64,9 +65,7 @@ class QuizProgressHeader extends StatelessWidget {
                   value: value,
                   minHeight: 4,
                   backgroundColor: palette.panelSoft,
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    Theme.of(context).colorScheme.primary,
-                  ),
+                  valueColor: AlwaysStoppedAnimation<Color>(palette.accent),
                 ),
               );
             },
@@ -217,6 +216,7 @@ class QuizOptionButton extends StatelessWidget {
             duration: const Duration(milliseconds: 200),
             curve: Curves.easeOutCubic,
             width: double.infinity,
+            constraints: const BoxConstraints(minHeight: 66),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: _bgColor(palette, colorScheme),
@@ -264,20 +264,30 @@ class QuizOptionButton extends StatelessWidget {
                   child: Text(
                     option,
                     style: AppTheme.bodyLarge.copyWith(
-                      fontWeight: isSelected
-                          ? FontWeight.w700
-                          : FontWeight.w500,
+                      fontWeight: FontWeight.w600,
                       color: _textColor(palette, colorScheme),
                       fontSize: 15,
                       letterSpacing: 0,
+                      height: 1.25,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                // Trailing icon / idle circle
+                SizedBox.square(
+                  dimension: 24,
+                  child: Center(
+                    child: Icon(
+                      icon ?? Icons.circle_outlined,
+                      color: icon == null
+                          ? palette.border
+                          : _trailingIconColor(colorScheme),
+                      size: 22,
                     ),
                   ),
                 ),
-                // Trailing icon / idle circle
-                if (icon != null)
-                  Icon(icon, color: _trailingIconColor(colorScheme), size: 22)
-                else
-                  Icon(Icons.circle_outlined, color: palette.border, size: 20),
               ],
             ),
           ),

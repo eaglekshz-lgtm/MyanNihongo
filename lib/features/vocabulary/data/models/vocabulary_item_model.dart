@@ -92,6 +92,21 @@ class VocabularyItemModel {
   final QuizDataModel? quizzes;
   @HiveField(7)
   final String tag;
+  @HiveField(8)
+  @JsonKey(name: 'category_id')
+  final int? categoryId;
+  @HiveField(9)
+  @JsonKey(name: 'category_code')
+  final String? categoryCode;
+  @HiveField(10)
+  @JsonKey(name: 'category_name')
+  final String? categoryName;
+  @HiveField(11)
+  @JsonKey(name: 'category_tier')
+  final String? categoryTier;
+  @HiveField(12)
+  @JsonKey(name: 'category_rank')
+  final int? categoryRank;
 
   VocabularyItemModel({
     required this.id,
@@ -102,10 +117,36 @@ class VocabularyItemModel {
     required this.exampleSentences,
     this.quizzes,
     required this.tag,
+    this.categoryId,
+    this.categoryCode,
+    this.categoryName,
+    this.categoryTier,
+    this.categoryRank,
   });
 
   factory VocabularyItemModel.fromJson(Map<String, dynamic> json) =>
       _$VocabularyItemModelFromJson(json);
+  factory VocabularyItemModel.fromCategoryJoinJson(Map<String, dynamic> json) {
+    final rawWord = json['japanese_words'];
+    final rawCategory = json['categories'];
+    final wordJson = rawWord is Map<String, dynamic>
+        ? Map<String, dynamic>.from(rawWord)
+        : Map<String, dynamic>.from(json);
+    final categoryJson = rawCategory is Map<String, dynamic>
+        ? rawCategory
+        : const <String, dynamic>{};
+
+    wordJson['category_id'] = json['category_id'] ?? categoryJson['id'];
+    wordJson['category_code'] = categoryJson['code'];
+    wordJson['category_name'] = categoryJson['name'];
+    wordJson['category_tier'] = categoryJson['tier'];
+    wordJson['category_rank'] = json['rank'];
+
+    return VocabularyItemModel.fromJson(wordJson);
+  }
+
+  String get displayCategory => categoryName ?? partOfSpeech;
+
   Map<String, dynamic> toJson() => _$VocabularyItemModelToJson(this);
 }
 
@@ -271,13 +312,18 @@ class SafeVocabularyItemModelAdapter extends TypeAdapter<VocabularyItemModel> {
       exampleSentences: _readExampleSentences(fields[5]),
       quizzes: fields[6] is QuizDataModel ? fields[6] as QuizDataModel : null,
       tag: _asString(fields[7], fallback: 'N5').toUpperCase(),
+      categoryId: _asNullableInt(fields[8]),
+      categoryCode: _asNullableString(fields[9]),
+      categoryName: _asNullableString(fields[10]),
+      categoryTier: _asNullableString(fields[11]),
+      categoryRank: _asNullableInt(fields[12]),
     );
   }
 
   @override
   void write(BinaryWriter writer, VocabularyItemModel obj) {
     writer
-      ..writeByte(8)
+      ..writeByte(13)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -293,7 +339,17 @@ class SafeVocabularyItemModelAdapter extends TypeAdapter<VocabularyItemModel> {
       ..writeByte(6)
       ..write(obj.quizzes)
       ..writeByte(7)
-      ..write(obj.tag);
+      ..write(obj.tag)
+      ..writeByte(8)
+      ..write(obj.categoryId)
+      ..writeByte(9)
+      ..write(obj.categoryCode)
+      ..writeByte(10)
+      ..write(obj.categoryName)
+      ..writeByte(11)
+      ..write(obj.categoryTier)
+      ..writeByte(12)
+      ..write(obj.categoryRank);
   }
 
   TranslationModel _readTranslation(Object? value) {
@@ -326,4 +382,18 @@ int _asInt(Object? value, {int fallback = 0}) {
   if (value is num) return value.toInt();
   if (value is String) return int.tryParse(value) ?? fallback;
   return fallback;
+}
+
+int? _asNullableInt(Object? value) {
+  if (value == null) return null;
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  if (value is String) return int.tryParse(value);
+  return null;
+}
+
+String? _asNullableString(Object? value) {
+  if (value == null) return null;
+  final string = value.toString();
+  return string.isEmpty ? null : string;
 }

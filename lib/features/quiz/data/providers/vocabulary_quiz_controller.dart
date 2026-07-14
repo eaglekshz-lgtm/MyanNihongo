@@ -5,9 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/logger.dart';
 import '../../../vocabulary/data/models/vocabulary_item_model.dart';
-import '../../../vocabulary/data/providers/srs_progress_provider.dart';
 import '../../../vocabulary/data/providers/vocabulary_provider.dart';
-import '../../../vocabulary/domain/services/srs_scheduler.dart';
 import '../../domain/models/vocabulary_quiz_args.dart';
 import 'quiz_providers.dart';
 
@@ -163,7 +161,6 @@ final vocabularyQuizControllerProvider = StateNotifierProvider.autoDispose
       AsyncValue<VocabularyQuizState>,
       VocabularyQuizConfig
     >((ref, config) {
-      ref.keepAlive();
       return VocabularyQuizController(ref, config);
     });
 
@@ -181,11 +178,13 @@ class VocabularyQuizController
     try {
       final vocabulary = _config.hasRange
           ? await _ref.read(
-              vocabularyRangeProvider((
-                level: _config.level,
-                offset: _config.startIndex!,
-                limit: _config.batchSize!,
-              )).future,
+              vocabularyRangeProvider(
+                VocabularyRangeRequest(
+                  level: _config.level,
+                  offset: _config.startIndex!,
+                  limit: _config.batchSize!,
+                ),
+              ).future,
             )
           : await _ref.read(
               quizVocabularyProvider((
@@ -278,6 +277,17 @@ class VocabularyQuizController
     );
   }
 
+  void restartQuiz() {
+    final currentState = state.valueOrNull;
+    if (currentState == null) return;
+
+    state = AsyncValue.data(
+      VocabularyQuizState.initial(
+        _config,
+      ).copyWith(questions: currentState.questions),
+    );
+  }
+
   Future<bool?> selectAnswer(String answer) async {
     final currentState = state.valueOrNull;
     if (currentState == null ||
@@ -330,23 +340,6 @@ class VocabularyQuizController
       _ref.invalidate(userProgressProvider(item.id.toString()));
     } catch (e) {
       AppLogger.warning('Progress save error: $e', 'VocabularyQuiz');
-    }
-
-    await _saveSrsReview(item, isCorrect);
-  }
-
-  Future<void> _saveSrsReview(VocabularyItemModel item, bool isCorrect) async {
-    try {
-      await _ref
-          .read(srsReviewRecorderProvider)
-          .record(
-            vocabularyId: item.id.toString(),
-            rating: isCorrect ? SrsRating.easy : SrsRating.hard,
-            level: item.tag,
-            wordType: item.partOfSpeech,
-          );
-    } catch (e) {
-      AppLogger.warning('SRS save error: $e', 'VocabularyQuiz');
     }
   }
 }

@@ -36,7 +36,7 @@ class StreakCardWidget extends ConsumerWidget {
     return Column(
       children: [
         _StreakHeroCard(stats: stats),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         _WeekStreakSummary(daysStudiedThisWeek: daysStudiedThisWeek),
       ],
     );
@@ -55,21 +55,21 @@ class _StreakHeroCard extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 17),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 13),
       decoration: BoxDecoration(
         color: palette.panelElevated,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: palette.border, width: 0.8),
         boxShadow: _streakCardShadow(context),
       ),
       child: Row(
         children: [
           Container(
-            width: 46,
-            height: 46,
+            width: 42,
+            height: 42,
             decoration: BoxDecoration(
               color: colorScheme.warning.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(15),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: colorScheme.warning.withValues(alpha: 0.28),
                 width: 0.8,
@@ -79,10 +79,10 @@ class _StreakHeroCard extends StatelessWidget {
             child: Icon(
               Icons.local_fire_department_rounded,
               color: colorScheme.warning,
-              size: 23,
+              size: 21,
             ),
           ),
-          const SizedBox(width: 13),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -100,7 +100,7 @@ class _StreakHeroCard extends StatelessWidget {
                     height: 1.12,
                   ),
                 ),
-                const SizedBox(height: 7),
+                const SizedBox(height: 5),
                 Text(
                   'Study daily to build momentum',
                   maxLines: 1,
@@ -115,14 +115,14 @@ class _StreakHeroCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Container(
-            height: 42,
-            constraints: const BoxConstraints(minWidth: 54),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            height: 38,
+            constraints: const BoxConstraints(minWidth: 50),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
               color: colorScheme.successMuted,
-              borderRadius: BorderRadius.circular(15),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: colorScheme.success.withValues(alpha: 0.22),
                 width: 0.8,
@@ -157,10 +157,10 @@ class _WeekStreakSummary extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
         color: palette.panel,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: palette.border, width: 0.8),
       ),
       child: Row(

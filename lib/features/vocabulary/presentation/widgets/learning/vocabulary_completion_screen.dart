@@ -1,15 +1,13 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:myan_nihongo/core/localization/app_localizations.dart';
 import 'package:myan_nihongo/core/theme/app_theme.dart';
 import 'package:myan_nihongo/core/widgets/premium_surface.dart';
 
 class VocabularyCompletionScreen extends StatelessWidget {
   final int totalCards;
   final int? blockNumber;
-  final int hardCount;
-  final int easyCount;
-  final bool showStats;
   final VoidCallback onFinish;
   final VoidCallback? onQuiz;
 
@@ -17,9 +15,6 @@ class VocabularyCompletionScreen extends StatelessWidget {
     super.key,
     required this.totalCards,
     this.blockNumber,
-    required this.hardCount,
-    required this.easyCount,
-    this.showStats = true,
     required this.onFinish,
     this.onQuiz,
   });
@@ -53,12 +48,6 @@ class VocabularyCompletionScreen extends StatelessWidget {
                     totalCards: totalCards,
                     blockNumber: blockNumber,
                   ),
-                  const SizedBox(height: 22),
-                  if (showStats)
-                    _CompletionStats(
-                      hardCount: hardCount,
-                      easyCount: easyCount,
-                    ),
                   const SizedBox(height: 28),
                   _CompletionActions(onFinish: onFinish, onQuiz: onQuiz),
                 ],
@@ -281,7 +270,7 @@ class _CompletionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(
-      'Great Job!',
+      context.l10n.greatJob,
       style: AppTheme.headlineLarge.copyWith(
         color: context.premiumColors.text,
         fontWeight: FontWeight.w900,
@@ -312,114 +301,28 @@ class _CompletionMessage extends StatelessWidget {
       children: [
         if (blockNumber != null) ...[
           Text(
-            'You\'ve completed Set $blockNumber!',
+            context.l10n.completedSet(blockNumber!),
             style: textStyle,
             textAlign: TextAlign.center,
           ),
         ] else ...[
           Text(
-            'You\'ve completed all words!',
+            context.l10n.completedAllWords,
             style: textStyle,
             textAlign: TextAlign.center,
           ),
         ],
         Text(
-          '$totalCards vocabulary cards learned.',
+          context.l10n.vocabularyCardsLearned(totalCards),
           style: textStyle,
           textAlign: TextAlign.center,
         ),
         Text(
-          'Keep up the excellent work!',
+          context.l10n.keepUpExcellentWork,
           style: textStyle,
           textAlign: TextAlign.center,
         ),
       ],
-    );
-  }
-}
-
-class _CompletionStats extends StatelessWidget {
-  final int hardCount;
-  final int easyCount;
-
-  const _CompletionStats({required this.hardCount, required this.easyCount});
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.premiumColors;
-    final hardColor = Theme.of(context).colorScheme.error;
-    final easyColor = palette.accent;
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        _StatPill(
-          icon: Icons.close_rounded,
-          count: hardCount,
-          label: 'Hard',
-          color: hardColor,
-          backgroundColor: palette.panelSoft,
-        ),
-        const SizedBox(width: 16),
-        _StatPill(
-          icon: Icons.check_rounded,
-          count: easyCount,
-          label: 'Easy',
-          color: easyColor,
-          backgroundColor: palette.panelSoft,
-        ),
-      ],
-    );
-  }
-}
-
-class _StatPill extends StatelessWidget {
-  final IconData icon;
-  final int count;
-  final String label;
-  final Color color;
-  final Color backgroundColor;
-
-  const _StatPill({
-    required this.icon,
-    required this.count,
-    required this.label,
-    required this.color,
-    required this.backgroundColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: color),
-          const SizedBox(width: 6),
-          Text(
-            '$count',
-            style: AppTheme.titleMedium.copyWith(
-              color: color,
-              fontWeight: FontWeight.w900,
-              fontSize: 16,
-            ),
-          ),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: AppTheme.bodyMedium.copyWith(
-              color: color,
-              fontWeight: FontWeight.w700,
-              fontSize: 14,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -480,7 +383,7 @@ class _CompletionActions extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    hasQuiz ? 'Go to Quiz' : 'Finish',
+                    hasQuiz ? context.l10n.takeTest : context.l10n.finish,
                     style: AppTheme.bodyLarge.copyWith(
                       fontWeight: FontWeight.w800,
                       fontSize: 15,
@@ -517,7 +420,7 @@ class _CompletionActions extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      'Finish',
+                      context.l10n.finish,
                       style: AppTheme.bodyMedium.copyWith(
                         color: secondaryText,
                         fontWeight: FontWeight.w800,

@@ -7,7 +7,7 @@ import 'package:myan_nihongo/core/theme/app_theme.dart';
 import 'package:myan_nihongo/core/widgets/premium_surface.dart';
 import '../../../data/models/vocabulary_item_model.dart';
 import 'learning_card_components.dart';
-import 'recall_card_widget.dart';
+import 'reveal_card_widget.dart';
 import 'absorb_card_widget.dart';
 
 class SwipeableVocabularyCard extends StatefulWidget {
@@ -25,6 +25,7 @@ class SwipeableVocabularyCard extends StatefulWidget {
   final Color? leftSwipeColor;
   final Color? rightSwipeColor;
   final VoidCallback? onBookmarkToggle;
+  final Future<void> Function(VocabularyItemModel item)? onWrite;
   final VoidCallback onSwipeLeft;
   final VoidCallback onSwipeRight;
   final Function(double progress, bool isRight)? onSwipeUpdate;
@@ -46,6 +47,7 @@ class SwipeableVocabularyCard extends StatefulWidget {
     this.leftSwipeColor,
     this.rightSwipeColor,
     this.onBookmarkToggle,
+    this.onWrite,
     required this.onSwipeLeft,
     required this.onSwipeRight,
     this.onSwipeUpdate,
@@ -69,9 +71,12 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
   static const double _swipeThreshold = 96.0;
   static const double _maxRotation = 0.16;
   static const double _cardRadius = 28.0;
-  static const double _maxCardWidth = 390.0;
+  static const double _phoneMaxCardWidth = 390.0;
+  static const double _tabletPortraitMaxCardWidth = 620.0;
+  static const double _tabletLandscapeMaxCardWidth = 640.0;
   static const double _minCardHeight = 340.0;
-  static const double _maxCardHeight = 520.0;
+  static const double _phoneMaxCardHeight = 520.0;
+  static const double _tabletMaxCardHeight = 700.0;
 
   @override
   void dispose() {
@@ -226,8 +231,11 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
     final availableHeight = constraints.maxHeight.isFinite
         ? constraints.maxHeight
         : screenSize.height * 0.62;
+    final maxCardHeight = screenSize.shortestSide >= 700
+        ? _tabletMaxCardHeight
+        : _phoneMaxCardHeight;
     final lowerBound = math.min(_minCardHeight, availableHeight);
-    final upperBound = math.min(_maxCardHeight, availableHeight);
+    final upperBound = math.min(maxCardHeight, availableHeight);
     final desiredHeight = availableHeight * 0.96;
 
     return desiredHeight.clamp(lowerBound, upperBound);
@@ -244,9 +252,20 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
     return LayoutBuilder(
       builder: (context, constraints) {
         final screenSize = MediaQuery.sizeOf(context);
+        final maxCardWidth =
+            screenSize.width >= 840 && screenSize.width > screenSize.height
+            ? _tabletLandscapeMaxCardWidth
+            : screenSize.width >= 700
+            ? _tabletPortraitMaxCardWidth
+            : _phoneMaxCardWidth;
+        final targetCardWidth = screenSize.width >= 700
+            ? math.min(screenSize.width * 0.72, maxCardWidth)
+            : maxCardWidth;
         final cardWidth = math.min(
-          constraints.maxWidth.isFinite ? constraints.maxWidth : _maxCardWidth,
-          _maxCardWidth,
+          constraints.maxWidth.isFinite
+              ? constraints.maxWidth
+              : targetCardWidth,
+          targetCardWidth,
         );
         final cardHeight = _resolveCardHeight(constraints, screenSize);
         final previewItem = _previewItem;
@@ -455,8 +474,8 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
               baseColor
         : baseColor;
 
-    return widget.learningMode == CardStyle.recallMode.code
-        ? RecallCardWidget(
+    return widget.learningMode == CardStyle.revealMode.code
+        ? RevealCardWidget(
             item: widget.item,
             isBookmarked: isBookmarked,
             flipController: widget.flipController,
@@ -470,6 +489,7 @@ class _SwipeableVocabularyCardState extends State<SwipeableVocabularyCard>
             flipController: widget.flipController,
             onSpeak: widget.onSpeak,
             onBookmarkToggle: widget.onBookmarkToggle,
+            onWrite: widget.onWrite,
             stackedTopColor: stackedTopColor,
           );
   }

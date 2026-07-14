@@ -268,13 +268,16 @@ class VocabularyLocalDataSource {
         if (parsed != null) ids.add(parsed);
       }
     }
-    ids.sort();
     return ids;
   }
 
   Future<void> _writeLevelIndex(String level, Iterable<int> ids) async {
-    final sortedIds = ids.toSet().toList()..sort();
-    await _appPreferencesBox.put(_levelIndexKey(level), sortedIds);
+    final uniqueIds = <int>[];
+    final seenIds = <int>{};
+    for (final id in ids) {
+      if (seenIds.add(id)) uniqueIds.add(id);
+    }
+    await _appPreferencesBox.put(_levelIndexKey(level), uniqueIds);
   }
 
   List<int>? _readQuizIndex(String level) {
@@ -350,18 +353,21 @@ class VocabularyLocalDataSource {
   }
 
   Future<Map<String, List<int>>> _doRebuildAllLevelIndexes() async {
-    final indexes = <String, List<int>>{};
+    final indexes = <String, List<VocabularyItemModel>>{};
     for (final key in _vocabularyBox.keys) {
       final item = await _vocabularyBox.get(key);
       if (item == null) continue;
 
       final normalizedLevel = item.tag.toUpperCase();
-      (indexes[normalizedLevel] ??= <int>[]).add(item.id);
+      (indexes[normalizedLevel] ??= <VocabularyItemModel>[]).add(item);
     }
 
+    final idIndexes = <String, List<int>>{};
     for (final entry in indexes.entries) {
-      entry.value.sort();
-      await _writeLevelIndex(entry.key, entry.value);
+      entry.value.sort(_compareVocabularyOrder);
+      final ids = entry.value.map((item) => item.id).toList();
+      idIndexes[entry.key] = ids;
+      await _writeLevelIndex(entry.key, ids);
     }
 
     AppLogger.info(
@@ -369,7 +375,24 @@ class VocabularyLocalDataSource {
       'LocalDataSource',
     );
 
-    return indexes;
+    return idIndexes;
+  }
+
+  int _compareVocabularyOrder(
+    VocabularyItemModel left,
+    VocabularyItemModel right,
+  ) {
+    final leftCategoryId = left.categoryId ?? 1 << 30;
+    final rightCategoryId = right.categoryId ?? 1 << 30;
+    final categoryComparison = leftCategoryId.compareTo(rightCategoryId);
+    if (categoryComparison != 0) return categoryComparison;
+
+    final leftRank = left.categoryRank ?? 1 << 30;
+    final rightRank = right.categoryRank ?? 1 << 30;
+    final rankComparison = leftRank.compareTo(rightRank);
+    if (rankComparison != 0) return rankComparison;
+
+    return left.id.compareTo(right.id);
   }
 
   Future<Map<String, int>> _getOrBuildAllQuizCounts() async {

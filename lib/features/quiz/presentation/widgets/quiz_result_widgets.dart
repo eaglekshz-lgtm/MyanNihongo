@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/premium_surface.dart';
@@ -16,24 +17,37 @@ class QuizResultScoreCircle extends StatelessWidget {
     required this.animation,
     required this.scorePercentage,
     required this.isPassed,
+    required this.correctAnswers,
+    required this.totalQuestions,
+    this.resultLabel = 'QUIZ RESULT',
   });
 
   final Animation<double> animation;
   final int scorePercentage;
   final bool isPassed;
+  final int correctAnswers;
+  final int totalQuestions;
+  final String resultLabel;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final palette = context.premiumColors;
-    final scoreColor = isPassed ? colorScheme.success : colorScheme.warning;
-    final statusLabel = isPassed ? 'Passed' : 'Practice';
+    final scoreColor = isPassed ? colorScheme.success : colorScheme.error;
+    final statusColor = isPassed ? colorScheme.success : colorScheme.warning;
+    final l10n = context.l10n;
+    final statusLabel = isPassed ? l10n.passed : l10n.practiceStatus;
+    final effectiveResultLabel = switch (resultLabel) {
+      'LISTENING RESULT' => l10n.listeningResultUpper,
+      'QUIZ RESULT' => l10n.quizResultUpper,
+      _ => resultLabel,
+    };
 
     return AnimatedBuilder(
       animation: animation,
       builder: (context, child) {
         return PremiumPanel(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
           radius: 18,
           color: palette.panel,
           borderColor: colorScheme.brightness == Brightness.dark
@@ -47,14 +61,14 @@ class QuizResultScoreCircle extends StatelessWidget {
                     width: 8,
                     height: 8,
                     decoration: BoxDecoration(
-                      color: scoreColor,
+                      color: statusColor,
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'QUIZ RESULT',
+                      effectiveResultLabel,
                       style: AppTextStyles.eyebrow.copyWith(
                         color: palette.textMuted,
                         fontSize: 10,
@@ -66,32 +80,31 @@ class QuizResultScoreCircle extends StatelessWidget {
                   ),
                   _ResultStatusPill(
                     label: statusLabel,
-                    color: scoreColor,
+                    color: statusColor,
                     icon: isPassed ? Icons.check_rounded : Icons.replay_rounded,
                   ),
                 ],
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 18),
               Stack(
                 alignment: Alignment.center,
                 children: [
                   Container(
-                    width: 146,
-                    height: 146,
+                    width: 136,
+                    height: 136,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: palette.panelElevated,
-                      border: Border.all(color: palette.border, width: 1),
+                      color: colorScheme.transparent,
                     ),
                   ),
                   SizedBox(
-                    width: 146,
-                    height: 146,
+                    width: 136,
+                    height: 136,
                     child: CustomPaint(
                       painter: _CircularProgressPainter(
                         progress: animation.value * (scorePercentage / 100),
                         color: scoreColor,
-                        trackColor: palette.panelSoft,
+                        trackColor: palette.border.withValues(alpha: 0.72),
                       ),
                     ),
                   ),
@@ -101,7 +114,7 @@ class QuizResultScoreCircle extends StatelessWidget {
                       Text(
                         '${(animation.value * scorePercentage).round()}%',
                         style: AppTextStyles.headingLarge.copyWith(
-                          fontSize: 36,
+                          fontSize: 34,
                           fontWeight: FontWeight.w800,
                           color: palette.text,
                           letterSpacing: 0,
@@ -110,7 +123,7 @@ class QuizResultScoreCircle extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Accuracy',
+                        l10n.accuracy,
                         style: AppTextStyles.bodySmall.copyWith(
                           color: palette.textMuted,
                           fontWeight: FontWeight.w700,
@@ -123,7 +136,7 @@ class QuizResultScoreCircle extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
               ClipRRect(
                 borderRadius: BorderRadius.circular(6),
                 child: LinearProgressIndicator(
@@ -133,11 +146,11 @@ class QuizResultScoreCircle extends StatelessWidget {
                   backgroundColor: palette.border.withValues(alpha: 0.72),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               Row(
                 children: [
                   Text(
-                    'Passing score',
+                    l10n.passingScore,
                     style: AppTextStyles.bodySmall.copyWith(
                       color: palette.textMuted,
                       fontWeight: FontWeight.w600,
@@ -159,6 +172,18 @@ class QuizResultScoreCircle extends StatelessWidget {
                   ),
                 ],
               ),
+              const SizedBox(height: 14),
+              Divider(color: palette.border, height: 1),
+              const SizedBox(height: 14),
+              _ResultEncouragementRow(isPassed: isPassed, color: scoreColor),
+              const SizedBox(height: 14),
+              Divider(color: palette.border, height: 1),
+              const SizedBox(height: 12),
+              _ResultAnswerSummaryRow(
+                correctAnswers: correctAnswers,
+                totalQuestions: totalQuestions,
+                color: scoreColor,
+              ),
             ],
           ),
         );
@@ -167,135 +192,112 @@ class QuizResultScoreCircle extends StatelessWidget {
   }
 }
 
-// ============================================================================
-// Message Card
-// ============================================================================
-
-class QuizResultMessageCard extends StatelessWidget {
-  const QuizResultMessageCard({
-    super.key,
-    required this.isPassed,
-    required this.correctAnswers,
-    required this.totalQuestions,
-    required this.animation,
-  });
+class _ResultEncouragementRow extends StatelessWidget {
+  const _ResultEncouragementRow({required this.isPassed, required this.color});
 
   final bool isPassed;
-  final int correctAnswers;
-  final int totalQuestions;
-  final Animation<double> animation;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     final palette = context.premiumColors;
-    final statusColor = isPassed ? colorScheme.success : colorScheme.warning;
+    final l10n = context.l10n;
+    final title = isPassed ? l10n.excellentWork : l10n.keepPracticing;
+    final message = isPassed
+        ? l10n.passedKeepReviewing
+        : l10n.reviewMissedWords;
 
-    return FadeTransition(
-      opacity: animation,
-      child: PremiumPanel(
-        padding: const EdgeInsets.all(18),
-        radius: 18,
-        color: palette.panelElevated,
-        borderColor: palette.border,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: statusColor.withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    isPassed
-                        ? Icons.emoji_events_rounded
-                        : Icons.fitness_center_rounded,
-                    color: statusColor,
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    isPassed ? 'Excellent Work!' : 'Keep Going!',
-                    style: AppTextStyles.headingLarge.copyWith(
-                      color: palette.text,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 20,
-                      letterSpacing: 0,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              isPassed
-                  ? "You've mastered this quiz!"
-                  : 'Practice makes perfect!',
-              style: AppTextStyles.bodySmall.copyWith(
-                color: palette.textMuted,
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                letterSpacing: 0,
-              ),
-            ),
-            const SizedBox(height: 14),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: palette.ink.withValues(alpha: 0.56),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: palette.border, width: 0.8),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.check_circle_rounded,
-                    color: statusColor,
-                    size: 17,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '$correctAnswers / $totalQuestions',
-                    style: AppTextStyles.titleMedium.copyWith(
-                      color: palette.text,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                      letterSpacing: 0,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'correct answers',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: palette.textMuted,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                        letterSpacing: 0,
-                      ),
-                    ),
-                  ),
-                  Icon(
-                    isPassed
-                        ? Icons.keyboard_arrow_up_rounded
-                        : Icons.chevron_right_rounded,
-                    color: statusColor,
-                    size: 18,
-                  ),
-                ],
-              ),
-            ),
-          ],
+    return Row(
+      children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(
+            isPassed
+                ? Icons.emoji_events_rounded
+                : Icons.fitness_center_rounded,
+            color: color,
+            size: 22,
+          ),
         ),
-      ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: AppTextStyles.headingLarge.copyWith(
+                  color: palette.text,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                  letterSpacing: 0,
+                  height: 1.08,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                message,
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: palette.textMuted,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12,
+                  letterSpacing: 0,
+                  height: 1.25,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ResultAnswerSummaryRow extends StatelessWidget {
+  const _ResultAnswerSummaryRow({
+    required this.correctAnswers,
+    required this.totalQuestions,
+    required this.color,
+  });
+
+  final int correctAnswers;
+  final int totalQuestions;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.premiumColors;
+
+    return Row(
+      children: [
+        Icon(Icons.check_circle_outline_rounded, color: color, size: 18),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            context.l10n.correctAnswersSummary(
+              correctAnswers: correctAnswers,
+              totalQuestions: totalQuestions,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.titleMedium.copyWith(
+              color: palette.text,
+              fontWeight: FontWeight.w800,
+              fontSize: 14,
+              letterSpacing: 0,
+              height: 1,
+            ),
+          ),
+        ),
+        Icon(Icons.chevron_right_rounded, color: palette.textMuted, size: 22),
+      ],
     );
   }
 }
@@ -356,7 +358,7 @@ class QuizResultInsightsHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return FadeTransition(
       opacity: animation,
-      child: const PremiumSectionLabel('Performance insights'),
+      child: PremiumSectionLabel(context.l10n.performanceInsights),
     );
   }
 }
@@ -382,36 +384,61 @@ class QuizResultStatistics extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final statusColor = isPassed ? colorScheme.success : colorScheme.warning;
+    final statusColor = isPassed ? colorScheme.success : colorScheme.error;
+    final iconColor = colorScheme.tertiary;
+    final palette = context.premiumColors;
+
+    final rows = <Widget>[
+      if (level != null)
+        QuizResultStatisticCard(
+          icon: Icons.school_rounded,
+          label: context.l10n.jlptLevel,
+          value: level!.toUpperCase(),
+          accentColor: iconColor,
+        ),
+      QuizResultStatisticCard(
+        icon: Icons.trending_up_rounded,
+        label: context.l10n.accuracyRate,
+        value: '$scorePercentage%',
+        accentColor: iconColor,
+        valueColor: statusColor,
+        isAccentValue: true,
+      ),
+      QuizResultStatisticCard(
+        icon: isPassed ? Icons.check_circle_rounded : Icons.timer_outlined,
+        label: context.l10n.status,
+        value: isPassed
+            ? context.l10n.passed
+            : context.l10n.keepPracticingValue,
+        accentColor: iconColor,
+        valueColor: statusColor,
+        isPillValue: !isPassed,
+        isAccentValue: isPassed,
+      ),
+    ];
 
     return FadeTransition(
       opacity: animation,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (level != null) ...[
-            QuizResultStatisticCard(
-              icon: Icons.school_rounded,
-              label: 'Difficulty Level',
-              value: level!.toUpperCase(),
-              accentColor: colorScheme.tertiary,
-            ),
-            const SizedBox(height: 10),
+      child: PremiumPanel(
+        padding: EdgeInsets.zero,
+        radius: 18,
+        color: palette.panel,
+        borderColor: palette.border,
+        shadow: false,
+        child: Column(
+          children: [
+            for (var index = 0; index < rows.length; index++) ...[
+              rows[index],
+              if (index != rows.length - 1)
+                Divider(
+                  color: palette.border,
+                  height: 1,
+                  indent: 32,
+                  endIndent: 0,
+                ),
+            ],
           ],
-          QuizResultStatisticCard(
-            icon: Icons.trending_up_rounded,
-            label: 'Accuracy Rate',
-            value: '$scorePercentage%',
-            accentColor: statusColor,
-          ),
-          const SizedBox(height: 10),
-          QuizResultStatisticCard(
-            icon: isPassed ? Icons.check_circle_rounded : Icons.timer_outlined,
-            label: 'Result',
-            value: isPassed ? 'Passed' : 'Keep Practicing',
-            accentColor: statusColor,
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -428,67 +455,94 @@ class QuizResultStatisticCard extends StatelessWidget {
     required this.label,
     required this.value,
     required this.accentColor,
+    this.valueColor,
+    this.isPillValue = false,
+    this.isAccentValue = false,
   });
 
   final IconData icon;
   final String label;
   final String value;
   final Color accentColor;
+  final Color? valueColor;
+  final bool isPillValue;
+  final bool isAccentValue;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.premiumColors;
+    final resolvedValueColor = valueColor ?? accentColor;
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: palette.panelElevated,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: palette.border, width: 0.8),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
         children: [
           Container(
-            width: 42,
-            height: 42,
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
               color: accentColor.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: accentColor.withValues(alpha: 0.22),
-                width: 0.8,
-              ),
             ),
             child: Icon(icon, color: accentColor, size: 21),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Text(
-                  label,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: palette.textMuted,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12,
-                    letterSpacing: 0,
-                    height: 1,
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.titleMedium.copyWith(
+                      color: palette.text,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                      letterSpacing: 0,
+                      height: 1.1,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.titleMedium.copyWith(
-                    color: palette.text,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 17,
-                    letterSpacing: 0,
-                    height: 1,
+                const SizedBox(width: 10),
+                if (isPillValue)
+                  Container(
+                    constraints: const BoxConstraints(maxWidth: 128),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: resolvedValueColor.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.titleMedium.copyWith(
+                        color: resolvedValueColor,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
+                        letterSpacing: 0,
+                        height: 1,
+                      ),
+                    ),
+                  )
+                else
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: AppTextStyles.titleMedium.copyWith(
+                      color: isAccentValue ? resolvedValueColor : palette.text,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                      letterSpacing: 0,
+                      height: 1,
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -507,12 +561,12 @@ class QuizResultActionBar extends StatelessWidget {
     super.key,
     required this.animation,
     required this.onRetakeQuiz,
-    required this.onBackHome,
+    required this.onBackToSetup,
   });
 
   final Animation<double> animation;
   final VoidCallback onRetakeQuiz;
-  final VoidCallback onBackHome;
+  final VoidCallback onBackToSetup;
 
   @override
   Widget build(BuildContext context) {
@@ -520,7 +574,7 @@ class QuizResultActionBar extends StatelessWidget {
     final palette = context.premiumColors;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
       decoration: BoxDecoration(
         color: palette.panel,
         border: Border(top: BorderSide(color: palette.border, width: 0.8)),
@@ -541,21 +595,24 @@ class QuizResultActionBar extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 400),
             child: FadeTransition(
               opacity: animation,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+              child: Row(
                 children: [
-                  _ResultActionButton(
-                    icon: Icons.refresh_rounded,
-                    label: 'Take Another Quiz',
-                    onPressed: onRetakeQuiz,
-                    isPrimary: true,
+                  Expanded(
+                    child: _ResultActionButton(
+                      icon: Icons.refresh_rounded,
+                      label: context.l10n.retry,
+                      onPressed: onRetakeQuiz,
+                      isPrimary: true,
+                    ),
                   ),
-                  const SizedBox(height: 10),
-                  _ResultActionButton(
-                    icon: Icons.home_rounded,
-                    label: 'Back to Home',
-                    onPressed: onBackHome,
-                    isPrimary: false,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _ResultActionButton(
+                      icon: Icons.arrow_back_rounded,
+                      label: context.l10n.back,
+                      onPressed: onBackToSetup,
+                      isPrimary: false,
+                    ),
                   ),
                 ],
               ),
@@ -583,40 +640,69 @@ class _ResultActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.premiumColors;
+    final colorScheme = Theme.of(context).colorScheme;
     final bg = isPrimary ? palette.accent : palette.panelSoft;
     final fg = isPrimary ? palette.onAccent : palette.textSoft;
-    final borderColor = isPrimary ? palette.accent : palette.border;
+    final borderColor = isPrimary
+        ? palette.onAccent.withValues(alpha: 0.22)
+        : palette.border.withValues(alpha: 0.92);
+    final shadowColor = isPrimary ? palette.accent : colorScheme.shadow;
 
-    return SizedBox(
-      width: double.infinity,
-      height: 54,
-      child: ElevatedButton(
-        onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: bg,
-          foregroundColor: fg,
-          elevation: 0,
-          padding: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
+    return Material(
+      color: Theme.of(context).colorScheme.transparent,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(14),
+        splashColor: fg.withValues(alpha: isPrimary ? 0.12 : 0.08),
+        highlightColor: fg.withValues(alpha: isPrimary ? 0.08 : 0.05),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOutCubic,
+          width: double.infinity,
+          height: 44,
+          decoration: BoxDecoration(
+            color: bg,
             borderRadius: BorderRadius.circular(12),
-            side: BorderSide(color: borderColor),
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 20, color: fg),
-            const SizedBox(width: 8),
-            Text(
-              label,
-              style: AppTheme.bodyLarge.copyWith(
-                color: fg,
-                fontWeight: FontWeight.w800,
-                fontSize: 16,
-                letterSpacing: 0,
+            border: Border.all(color: borderColor, width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: shadowColor.withValues(
+                  alpha: isPrimary
+                      ? colorScheme.brightness == Brightness.dark
+                            ? 0.20
+                            : 0.14
+                      : colorScheme.brightness == Brightness.dark
+                      ? 0.16
+                      : 0.06,
+                ),
+                blurRadius: isPrimary ? 12 : 8,
+                offset: const Offset(0, 5),
+                spreadRadius: isPrimary ? -9 : -7,
               ),
-            ),
-          ],
+            ],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 18, color: fg),
+              const SizedBox(width: 7),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.bodyLarge.copyWith(
+                    color: fg,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
+                    letterSpacing: 0,
+                    height: 1,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

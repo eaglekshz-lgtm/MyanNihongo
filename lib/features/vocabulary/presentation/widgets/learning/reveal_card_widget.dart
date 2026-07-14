@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../core/providers/meaning_language_provider.dart';
+import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/utils/romaji_converter.dart';
 import '../../../../../core/widgets/premium_surface.dart';
@@ -9,7 +10,7 @@ import '../../../data/models/vocabulary_item_model.dart';
 import 'learning_card_components.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// RecallCardWidget
+// RevealCardWidget
 // ─────────────────────────────────────────────────────────────────────────────
 // Layout:
 //
@@ -22,7 +23,7 @@ import 'learning_card_components.dart';
 //  └──────────────────────────────────────────┘
 // ─────────────────────────────────────────────────────────────────────────────
 
-class RecallCardWidget extends ConsumerWidget {
+class RevealCardWidget extends ConsumerWidget {
   final VocabularyItemModel item;
   final bool isBookmarked;
   final AnimationController flipController;
@@ -30,7 +31,7 @@ class RecallCardWidget extends ConsumerWidget {
   final VoidCallback? onBookmarkToggle;
   final Color? stackedTopColor;
 
-  const RecallCardWidget({
+  const RevealCardWidget({
     super.key,
     required this.item,
     required this.isBookmarked,
@@ -52,7 +53,7 @@ class RecallCardWidget extends ConsumerWidget {
             flipController.value.clamp(0.0, 1.0),
           );
 
-          return RecallRevealCardContent(
+          return RevealCardContent(
             item: item,
             isBookmarked: isBookmarked,
             revealValue: revealValue,
@@ -67,7 +68,7 @@ class RecallCardWidget extends ConsumerWidget {
   }
 }
 
-class RecallRevealCardContent extends StatelessWidget {
+class RevealCardContent extends StatelessWidget {
   final VocabularyItemModel item;
   final bool isBookmarked;
   final double revealValue;
@@ -76,7 +77,7 @@ class RecallRevealCardContent extends StatelessWidget {
   final VoidCallback? onBookmarkToggle;
   final Color? stackedTopColor;
 
-  const RecallRevealCardContent({
+  const RevealCardContent({
     super.key,
     required this.item,
     required this.isBookmarked,
@@ -256,7 +257,7 @@ class _RevealPrompt extends StatelessWidget {
         Icon(Icons.keyboard_arrow_down_rounded, color: promptColor, size: 20),
         const SizedBox(width: 4),
         Text(
-          'Tap to reveal meaning',
+          context.l10n.tapToRevealMeaning,
           style: AppTheme.bodyLarge.copyWith(
             color: promptColor,
             fontSize: 14,

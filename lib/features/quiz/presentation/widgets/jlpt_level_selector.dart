@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/enums/app_enums.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/premium_surface.dart';
 
@@ -78,6 +79,8 @@ class JlptLevelSelector extends StatelessWidget {
               Row(
                 children: _levels.map((level) {
                   final isSelected = level.level == selectedLevel;
+                  const selectedPrimary = Color(0xFFFFFFFF);
+                  const selectedSecondary = Color(0xD9FFFFFF);
 
                   return Expanded(
                     child: Material(
@@ -98,7 +101,7 @@ class JlptLevelSelector extends StatelessWidget {
                               curve: Curves.easeOutCubic,
                               style: AppTheme.titleLarge.copyWith(
                                 color: isSelected
-                                    ? palette.onAccent
+                                    ? selectedPrimary
                                     : palette.textMuted,
                                 fontSize: level.level == null ? 14 : 16,
                                 fontWeight: FontWeight.w700,
@@ -117,7 +120,7 @@ class JlptLevelSelector extends StatelessWidget {
                               curve: Curves.easeOutCubic,
                               style: AppTheme.bodySmall.copyWith(
                                 color: isSelected
-                                    ? palette.onAccent.withValues(alpha: 0.72)
+                                    ? selectedSecondary
                                     : palette.textMuted,
                                 fontSize: 10,
                                 fontWeight: FontWeight.w600,
@@ -125,7 +128,11 @@ class JlptLevelSelector extends StatelessWidget {
                                 height: 1,
                               ),
                               child: Text(
-                                isSelected ? 'Active' : level.description,
+                                isSelected
+                                    ? context.l10n.active
+                                    : context.l10n.quizLevelTabDescription(
+                                        level.level,
+                                      ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),

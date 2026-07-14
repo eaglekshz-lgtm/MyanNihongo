@@ -27,8 +27,8 @@ class QuizSetupState extends Equatable {
   /// Initial state factory
   factory QuizSetupState.initial() {
     return const QuizSetupState(
-      selectedLevel: null,
-      numberOfQuestions: 50,
+      selectedLevel: JlptLevel.n5,
+      numberOfQuestions: 10,
       showBurmeseMeaning: false,
       quizType: QuizType.kanjiToHiragana,
     );
@@ -64,7 +64,7 @@ class QuizSetupState extends Equatable {
 class QuizSetupNotifier extends StateNotifier<QuizSetupState> {
   QuizSetupNotifier() : super(QuizSetupState.initial());
 
-  static const int defaultQuestionCount = 50;
+  static const int defaultQuestionCount = 10;
 
   /// Update selected JLPT level
   void setLevel(JlptLevel? level) {

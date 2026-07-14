@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/premium_surface.dart';
+import '../../../../core/widgets/responsive_content_rail.dart';
 
 class StartQuizButton extends StatelessWidget {
   const StartQuizButton({
@@ -19,7 +21,7 @@ class StartQuizButton extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final palette = context.premiumColors;
     final background = isEnabled ? palette.accent : palette.panelSoft;
-    final foreground = isEnabled ? palette.onAccent : palette.textMuted;
+    final foreground = isEnabled ? Colors.white : palette.textMuted;
     final borderColor = isEnabled ? palette.accent : palette.border;
 
     return Container(
@@ -39,52 +41,49 @@ class StartQuizButton extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 400),
-            child: SizedBox(
-              width: double.infinity,
-              height: 54,
-              child: ElevatedButton(
-                onPressed: isEnabled ? onPressed : null,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: background,
-                  disabledBackgroundColor: background,
-                  foregroundColor: foreground,
-                  disabledForegroundColor: foreground,
-                  padding: EdgeInsets.zero,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(color: borderColor),
+        child: ResponsiveContentRail(
+          child: SizedBox(
+            width: double.infinity,
+            height: 54,
+            child: ElevatedButton(
+              onPressed: isEnabled ? onPressed : null,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: background,
+                disabledBackgroundColor: background,
+                foregroundColor: foreground,
+                disabledForegroundColor: foreground,
+                padding: EdgeInsets.zero,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(color: borderColor),
+                ),
+                elevation: 0,
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    isLoading
+                        ? Icons.hourglass_top_rounded
+                        : Icons.play_arrow_rounded,
+                    color: foreground,
+                    size: 24,
                   ),
-                  elevation: 0,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      isLoading
-                          ? Icons.hourglass_top_rounded
-                          : Icons.play_arrow_rounded,
+                  const SizedBox(width: 8),
+                  Text(
+                    isLoading
+                        ? context.l10n.loadingTest
+                        : isEnabled
+                        ? context.l10n.startTest
+                        : context.l10n.noVocabularyAvailable,
+                    style: AppTheme.bodyLarge.copyWith(
                       color: foreground,
-                      size: 24,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                      letterSpacing: 0,
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      isLoading
-                          ? 'Loading quiz...'
-                          : isEnabled
-                          ? 'Start Quiz'
-                          : 'No vocabulary available',
-                      style: AppTheme.bodyLarge.copyWith(
-                        color: foreground,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16,
-                        letterSpacing: 0,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

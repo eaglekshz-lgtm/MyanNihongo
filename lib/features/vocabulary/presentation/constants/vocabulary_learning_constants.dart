@@ -1,7 +1,7 @@
 class VocabularyLearningConstants {
   // Default Values
   static const String defaultLevel = 'N5';
-  static const String defaultLearningMode = 'recall';
+  static const String defaultLearningMode = 'reveal';
 
   // UI Constants
   static const double cardPadding = 32.0;

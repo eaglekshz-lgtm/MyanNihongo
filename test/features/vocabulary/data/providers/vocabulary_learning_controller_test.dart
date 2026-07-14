@@ -13,15 +13,7 @@ import 'package:myan_nihongo/features/vocabulary/presentation/constants/vocabula
 
 const config = VocabularyLearningConfig(
   level: 'N5',
-  learningMode: 'recall',
-  startIndex: 0,
-  batchSize: 2,
-);
-
-const cardsConfig = VocabularyLearningConfig(
-  level: 'N5',
-  learningMode: 'recall',
-  studyFlow: 'cards',
+  learningMode: 'reveal',
   startIndex: 0,
   batchSize: 2,
 );
@@ -37,25 +29,13 @@ void main() {
 
       expect(state.viewingIndex, 0);
       expect(state.lastCompletedCount, 0);
-      expect(repository.savedBlockProgress!.blockId, 'N5_all_1');
-      expect(repository.savedBlockProgress!.totalWords, 2);
-    });
-
-    test('card study creates separate block progress from review', () async {
-      final repository = _FakeVocabularyRepository();
-      final container = _createContainer(repository);
-      addTearDown(container.dispose);
-
-      final state = await _readLoaded(container, cardsConfig);
-
-      expect(state.viewingIndex, 0);
       expect(repository.savedBlockProgress!.blockId, 'cards_N5_all_1');
       expect(repository.savedBlockProgress!.totalWords, 2);
     });
 
     test('resumes an incomplete block from completed words', () async {
       final repository = _FakeVocabularyRepository(
-        initialBlockProgress: _blockProgress(completedWords: 1, hardCount: 1),
+        initialBlockProgress: _blockProgress(completedWords: 1),
       );
       final container = _createContainer(repository);
       addTearDown(container.dispose);
@@ -64,8 +44,6 @@ void main() {
 
       expect(state.viewingIndex, 1);
       expect(state.lastCompletedCount, 1);
-      expect(state.hardCount, 1);
-      expect(state.easyCount, 0);
     });
 
     test('goNext advances and persists completed count', () async {
@@ -94,14 +72,12 @@ void main() {
       expect(state.viewingIndex, 1);
       expect(state.lastCompletedCount, 1);
       expect(repository.savedBlockProgress!.completedWords, 1);
-      expect(repository.savedBlockProgress!.hardCount, 0);
-      expect(repository.savedBlockProgress!.easyCount, 0);
       expect(repository.savedBlockProgress!.isCompleted, isFalse);
     });
 
-    test('goNext persists hard and easy counts across resume', () async {
+    test('goNext completes a block from the final card', () async {
       final repository = _FakeVocabularyRepository(
-        initialBlockProgress: _blockProgress(completedWords: 1, hardCount: 1),
+        initialBlockProgress: _blockProgress(completedWords: 1),
       );
       final container = _createContainer(repository);
       addTearDown(container.dispose);
@@ -116,7 +92,7 @@ void main() {
       );
       await _readLoaded(container);
 
-      await notifier.goNext(2, isHard: false);
+      await notifier.goNext(2);
       await Future<void>.delayed(
         VocabularyLearningConstants.successAnimationDuration +
             const Duration(milliseconds: 10),
@@ -127,10 +103,6 @@ void main() {
           .value!;
 
       expect(state.viewingIndex, 2);
-      expect(state.hardCount, 1);
-      expect(state.easyCount, 1);
-      expect(repository.savedBlockProgress!.hardCount, 1);
-      expect(repository.savedBlockProgress!.easyCount, 1);
       expect(repository.savedBlockProgress!.isCompleted, isTrue);
     });
 
@@ -154,11 +126,9 @@ void main() {
             .read(vocabularyLearningControllerProvider(config))
             .value!;
 
-        expect(repository.resetBlockIds, ['N5_all_1']);
+        expect(repository.resetBlockIds, ['cards_N5_all_1']);
         expect(state.viewingIndex, 0);
         expect(state.lastCompletedCount, 0);
-        expect(state.hardCount, 0);
-        expect(state.easyCount, 0);
         expect(state.hasPlayedCompletionSound, isFalse);
       },
     );
@@ -199,21 +169,15 @@ Future<VocabularyLearningState> _readLoaded(
   }
 }
 
-BlockProgressModel _blockProgress({
-  int completedWords = 0,
-  int hardCount = 0,
-  int easyCount = 0,
-}) {
+BlockProgressModel _blockProgress({int completedWords = 0}) {
   return BlockProgressModel(
-    blockId: 'N5_all_1',
+    blockId: 'cards_N5_all_1',
     blockNumber: 1,
     level: 'N5',
     startIndex: 0,
     totalWords: 2,
     completedWords: completedWords,
     completionCount: 0,
-    hardCount: hardCount,
-    easyCount: easyCount,
     lastStudied: DateTime(2026),
     isCompleted: false,
   );
@@ -256,8 +220,6 @@ class _FakeVocabularyRepository implements VocabularyRepository {
     int totalWords, {
     String? wordType,
     bool isCompleted = false,
-    int hardCount = 0,
-    int easyCount = 0,
   }) async {
     final progress = BlockProgressModel(
       blockId: blockId,
@@ -268,8 +230,6 @@ class _FakeVocabularyRepository implements VocabularyRepository {
       totalWords: totalWords,
       completedWords: completedWords,
       completionCount: isCompleted ? 1 : 0,
-      hardCount: hardCount,
-      easyCount: easyCount,
       lastStudied: DateTime(2026),
       isCompleted: isCompleted,
     );
@@ -282,8 +242,6 @@ class _FakeVocabularyRepository implements VocabularyRepository {
     resetBlockIds.add(blockId);
     savedBlockProgress = savedBlockProgress?.copyWith(
       completedWords: 0,
-      hardCount: 0,
-      easyCount: 0,
       isCompleted: false,
     );
   }
@@ -315,8 +273,11 @@ class _FakeVocabularyRepository implements VocabularyRepository {
   Future<List<VocabularyItemModel>> getVocabularyByLevelWithRange(
     String level,
     int offset,
-    int limit,
-  ) async => throw UnimplementedError();
+    int limit, {
+    String? wordType,
+    List<int> wordIds = const [],
+    List<int> categoryIds = const [],
+  }) async => throw UnimplementedError();
 
   @override
   Future<List<VocabularyItemModel>> getAllVocabulary() async =>

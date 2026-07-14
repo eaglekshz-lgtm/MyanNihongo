@@ -202,7 +202,57 @@ class VocabularySyncController extends StateNotifier<VocabularySyncState> {
 // Vocabulary Data Providers
 // ============================================================================
 
-typedef VocabularyRangeRequest = ({String level, int offset, int limit});
+class VocabularyRangeRequest {
+  VocabularyRangeRequest({
+    required this.level,
+    required this.offset,
+    required this.limit,
+    this.wordType,
+    List<int> wordIds = const [],
+    List<int> categoryIds = const [],
+  }) : wordIds = List.unmodifiable(wordIds),
+       categoryIds = List.unmodifiable(categoryIds);
+
+  final String level;
+  final int offset;
+  final int limit;
+  final String? wordType;
+  final List<int> wordIds;
+  final List<int> categoryIds;
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is VocabularyRangeRequest &&
+        other.level == level &&
+        other.offset == offset &&
+        other.limit == limit &&
+        other.wordType == wordType &&
+        _intListsEqual(other.wordIds, wordIds) &&
+        _intListsEqual(other.categoryIds, categoryIds);
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    level,
+    offset,
+    limit,
+    wordType,
+    Object.hashAll(wordIds),
+    Object.hashAll(categoryIds),
+  );
+
+  static bool _intListsEqual(List<int> left, List<int> right) {
+    if (identical(left, right)) return true;
+    if (left.length != right.length) return false;
+
+    for (var i = 0; i < left.length; i++) {
+      if (left[i] != right[i]) return false;
+    }
+
+    return true;
+  }
+}
 
 /// Provider for getting vocabulary by level with API fallback to local file
 /// Uses autoDispose to prevent memory leaks when navigating away
@@ -225,6 +275,9 @@ final vocabularyRangeProvider = FutureProvider.family
         request.level,
         request.offset,
         request.limit,
+        wordType: request.wordType,
+        wordIds: request.wordIds,
+        categoryIds: request.categoryIds,
       );
     });
 
@@ -236,6 +289,9 @@ final prefetchVocabularyRangeProvider = FutureProvider.family
         request.level,
         request.offset,
         request.limit,
+        wordType: request.wordType,
+        wordIds: request.wordIds,
+        categoryIds: request.categoryIds,
       );
       return true;
     });

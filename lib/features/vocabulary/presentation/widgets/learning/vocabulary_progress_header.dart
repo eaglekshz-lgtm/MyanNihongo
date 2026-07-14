@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/widgets/premium_surface.dart';
 
@@ -82,7 +83,7 @@ class VocabularyProgressHeader extends StatelessWidget {
             ),
           ),
           const TextSpan(text: ' / '),
-          TextSpan(text: '$totalCount words'),
+          TextSpan(text: context.l10n.progressWords(totalCount)),
         ],
       ),
     );
@@ -104,7 +105,7 @@ class VocabularyProgressHeader extends StatelessWidget {
           ),
           child: Text(
             level,
-            style: TextStyle(
+            style: AppTheme.labelLarge.copyWith(
               color: palette.accent,
               fontSize: 12,
               fontWeight: FontWeight.w900,

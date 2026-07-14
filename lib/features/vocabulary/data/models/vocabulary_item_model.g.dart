@@ -289,6 +289,11 @@ VocabularyItemModel _$VocabularyItemModelFromJson(Map<String, dynamic> json) =>
           ? null
           : QuizDataModel.fromJson(json['quizzes'] as Map<String, dynamic>),
       tag: json['tag'] as String,
+      categoryId: (json['category_id'] as num?)?.toInt(),
+      categoryCode: json['category_code'] as String?,
+      categoryName: json['category_name'] as String?,
+      categoryTier: json['category_tier'] as String?,
+      categoryRank: (json['category_rank'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$VocabularyItemModelToJson(
@@ -304,4 +309,9 @@ Map<String, dynamic> _$VocabularyItemModelToJson(
       .toList(),
   'quizzes': instance.quizzes?.toJson(),
   'tag': instance.tag,
+  'category_id': instance.categoryId,
+  'category_code': instance.categoryCode,
+  'category_name': instance.categoryName,
+  'category_tier': instance.categoryTier,
+  'category_rank': instance.categoryRank,
 };

@@ -25,8 +25,6 @@ class BlockProgressModelAdapter extends TypeAdapter<BlockProgressModel> {
       totalWords: fields[5] as int,
       completedWords: fields[6] as int,
       completionCount: fields[7] as int,
-      hardCount: (fields[10] as int?) ?? 0,
-      easyCount: (fields[11] as int?) ?? 0,
       lastStudied: fields[8] as DateTime,
       isCompleted: fields[9] as bool,
     );
@@ -35,7 +33,7 @@ class BlockProgressModelAdapter extends TypeAdapter<BlockProgressModel> {
   @override
   void write(BinaryWriter writer, BlockProgressModel obj) {
     writer
-      ..writeByte(12)
+      ..writeByte(10)
       ..writeByte(0)
       ..write(obj.blockId)
       ..writeByte(1)
@@ -55,11 +53,7 @@ class BlockProgressModelAdapter extends TypeAdapter<BlockProgressModel> {
       ..writeByte(8)
       ..write(obj.lastStudied)
       ..writeByte(9)
-      ..write(obj.isCompleted)
-      ..writeByte(10)
-      ..write(obj.hardCount)
-      ..writeByte(11)
-      ..write(obj.easyCount);
+      ..write(obj.isCompleted);
   }
 
   @override
@@ -87,8 +81,6 @@ BlockProgressModel _$BlockProgressModelFromJson(Map<String, dynamic> json) =>
       totalWords: (json['totalWords'] as num).toInt(),
       completedWords: (json['completedWords'] as num).toInt(),
       completionCount: (json['completionCount'] as num).toInt(),
-      hardCount: (json['hardCount'] as num?)?.toInt() ?? 0,
-      easyCount: (json['easyCount'] as num?)?.toInt() ?? 0,
       lastStudied: DateTime.parse(json['lastStudied'] as String),
       isCompleted: json['isCompleted'] as bool,
     );
@@ -103,8 +95,6 @@ Map<String, dynamic> _$BlockProgressModelToJson(BlockProgressModel instance) =>
       'totalWords': instance.totalWords,
       'completedWords': instance.completedWords,
       'completionCount': instance.completionCount,
-      'hardCount': instance.hardCount,
-      'easyCount': instance.easyCount,
       'lastStudied': instance.lastStudied.toIso8601String(),
       'isCompleted': instance.isCompleted,
     };
